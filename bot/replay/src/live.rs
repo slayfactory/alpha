@@ -11,6 +11,7 @@ use alpha_bot::coin::{listed, toward_extreme};
 use alpha_bot::types::{Side, E8};
 use anyhow::{Context, Result};
 
+use crate::grid::Grid;
 use crate::rows::{self, coins_of, held_usd, usd, word, Row, RowKind, Tape, ROOM};
 
 /// The bars a coin needs after a start of the program, lost prints or a silence.
@@ -517,6 +518,8 @@ pub struct Outcome {
     pub room: Option<(usize, usize)>,
     /// Beside our replay alone: (coins of the saved tick file of the day, of them held to the store's prints).
     pub ticks: Option<(usize, usize)>,
+    /// What is said of the saved ticks and stops nothing.
+    pub remarks: Vec<String>,
 }
 
 impl Outcome {
@@ -558,7 +561,9 @@ impl Outcome {
         }
         match self.ticks {
             Some((0, _)) => {
-                s.push_str("the exchange's tick of that day: NOT SAVED, no price is held to it\n")
+                s.push_str(
+                    "the exchange's tick of that day: NOT SAVED, a price off ours is held to the prints' grid\n",
+                )
             }
             Some((saved, held)) => {
                 let _ = writeln!(
@@ -567,6 +572,9 @@ impl Outcome {
                 );
             }
             None => {}
+        }
+        for remark in &self.remarks {
+            let _ = writeln!(s, "  remark: {remark}");
         }
         for (head, pick) in [("named", 0), ("not listening", 1), ("unexplained", 2)] {
             let mut by: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -659,6 +667,8 @@ struct Reader<'a> {
     said: Vec<bool>,
     money: Option<Money>,
     tried: usize,
+    /// coin -> its grid of the day, read once.
+    grids: BTreeMap<String, Option<Grid>>,
 }
 
 impl<'a> Reader<'a> {
@@ -671,12 +681,14 @@ impl<'a> Reader<'a> {
             said: vec![false; record.kept.len()],
             money: None,
             tried: 0,
+            grids: BTreeMap::new(),
         }
     }
 
     /// The order's price where the record's rows hold it: the live program rounds by today's tick, the replay by the 80 % step.
-    fn order_price(&self, r: &Row, s: &Sent) -> Option<Verdict> {
-        let row = self.record.rows.iter().find(|x| {
+    fn order_price(&mut self, r: &Row, s: &Sent) -> Option<Verdict> {
+        let record = self.record;
+        let row = record.rows.iter().find(|x| {
             x.kind == RowKind::Send && x.coin == r.coin && x.side == r.side && x.ms == r.ms
         });
         let Some(theirs) = row else {
@@ -684,57 +696,91 @@ impl<'a> Reader<'a> {
             return Some(Verdict::Unexplained(why));
         };
         let off = (theirs.price - r.price).abs();
-        let differs = || {
-            let why = "the order's price differs".to_string();
-            Some(Verdict::Unexplained(why))
+        // With the exchange's tick of the day saved the price has one right value (16A.2), however near ours another is. With
+        // no file the day's grid of the prints stands for it, and is asked only where the price is not ours.
+        let saved = self.record.ticks.get(&r.coin).copied();
+        if saved.is_none() && off < near(r) {
+            return None;
+        }
+        let tick = match self.grid_of(&r.coin, r.ms) {
+            Some(grid) => Some(grid.at(r.ms)),
+            None => saved,
         };
-        // With the exchange's tick of the day saved the price has one right value (16A.2), however near ours another is.
-        if let Some(&tick) = self.record.ticks.get(&r.coin) {
-            return if theirs.price != toward_extreme(r.side, s.extreme, tick) {
+        let by_it = tick.filter(|&t| theirs.price == toward_extreme(r.side, s.extreme, t));
+        match by_it {
+            Some(_) if off < near(r) => None,
+            Some(tick) if off <= r.step.max(tick) => {
+                let why = if saved.is_some() {
+                    "the order's price: today's tick, one step"
+                } else {
+                    "the order's price: the grid of the day's prints, one step, no tick file"
+                };
+                Some(Verdict::Named(why.to_string()))
+            }
+            None if saved.is_some() => {
                 let why = "the order's price: not by the exchange's tick of that day";
                 Some(Verdict::Unexplained(why.to_string()))
-            } else if off < near(r) {
-                None
-            } else if off <= r.step.max(tick) {
-                let why = "the order's price: today's tick, one step".to_string();
-                Some(Verdict::Named(why))
-            } else {
-                differs()
-            };
-        }
-        // One step is today's tick only where the program says it rounds by another step, and did.
-        let by_tick =
-            theirs.step != r.step && theirs.price == toward_extreme(r.side, s.extreme, theirs.step);
-        if off < near(r) {
-            None
-        } else if off <= r.step && by_tick {
-            let why = "the order's price: today's tick, one step, the exchange's tick of that day not saved";
-            Some(Verdict::Named(why.to_string()))
-        } else {
-            differs()
+            }
+            _ => {
+                let why = "the order's price differs".to_string();
+                Some(Verdict::Unexplained(why))
+            }
         }
     }
 
+    fn grid_of(&mut self, coin: &str, ms: i64) -> Option<Grid> {
+        if let Some(grid) = self.grids.get(coin) {
+            return *grid;
+        }
+        let grid = self
+            .tape
+            .grid(coin, ms, self.record.ticks.get(coin).copied());
+        self.grids.insert(coin.to_string(), grid);
+        grid
+    }
+
     /// The saved tick of each coin beside the store's prints of the day, another reading of the exchange than the one that wrote
-    /// the file: a print off the tick's grid says the file is wrong. A finer tick than the exchange's is not seen so.
+    /// the file. A share of strays off it is a remark, a tick the exchange changed within the day is named, and a tick the
+    /// prints do not stand on is unexplained. A finer tick than the exchange's is only remarked: a still coin looks so too.
     fn ticks_off(&mut self, day: i64, out: &mut Outcome) {
         let mut held = 0;
         // the day's last ms: inside every count that has the day
         let end = (day + 1) * DAY_MS - 1;
-        for (coin, &tick) in &self.record.ticks {
-            let Some(px) = self.tape.off_tick(coin, day * DAY_MS, tick) else {
+        let record = self.record;
+        for (coin, &tick) in &record.ticks {
+            let Some(grid) = self.grid_of(coin, day * DAY_MS) else {
                 continue;
             };
             held += 1;
-            if px > 0 {
+            let saved = format!("{coin} saved tick {}", rows::fixed(tick));
+            let share = grid.off as f64 * 100.0 / grid.prints.max(1) as f64;
+            let off = format!(
+                "{} of {} prints ({share:.2} %) off it",
+                grid.off, grid.prints
+            );
+            if let Some(c) = grid.changed() {
+                let minute = c.at.rem_euclid(DAY_MS) / MINUTE_MS;
                 let line = format!(
-                    "{coin} saved tick {}, a print at {}",
-                    rows::fixed(tick),
-                    rows::fixed(px)
+                    "{saved}: changed by the exchange at {:02}:{:02}, {} to {}",
+                    minute / 60,
+                    minute % 60,
+                    rows::fixed(c.before),
+                    rows::fixed(c.after)
                 );
-                let why = "the saved tick of the day is coarser than the exchange's prints";
+                let why =
+                    "a tick the exchange changed within the day, sends after it held to the new";
+                out.add(end, line, Verdict::Named(why.to_string()), None, false);
+            } else if !grid.holds() {
+                let line = format!("{saved}: {off}, the day's grid {}", rows::fixed(grid.day));
+                let why = "the saved tick of the day is not the grid of the exchange's prints";
                 let verdict = Verdict::Unexplained(why.to_string());
                 out.add(end, line, verdict, None, false);
+            } else if grid.off > 0 {
+                out.remarks.push(format!("{saved}: {off}"));
+            } else if grid.day > tick {
+                let coarser = rows::fixed(grid.day);
+                out.remarks
+                    .push(format!("{saved}: finer than the day's grid {coarser}"));
             }
         }
         out.ticks = Some((self.record.ticks.len(), held));

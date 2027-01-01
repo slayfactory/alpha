@@ -1,5 +1,6 @@
 //! The table both sides are written in, and the differences between them (contract row 8; `launch.md` section 5 «named allowed differences»).
 
+use crate::grid::Grid;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -150,8 +151,9 @@ pub fn read(text: &str) -> Result<Vec<Row>> {
 
 /// What the prints say, to hold a name to them. `None` = the reader has no prints: the name is then not given.
 pub trait Tape {
-    /// The first print of the coin's day at `ms` that is no multiple of `tick`; `Some(0)` = every one is, `None` = no print.
-    fn off_tick(&mut self, _coin: &str, _ms: i64, _tick: i64) -> Option<i64> {
+    /// What the prints of the coin's day at `ms` say of its price grid, beside the saved `tick` where there is one; `None` = no
+    /// print.
+    fn grid(&mut self, _coin: &str, _ms: i64, _tick: Option<i64>) -> Option<Grid> {
         None
     }
     /// The lowest and the highest print of `[from, to]`, ms.
