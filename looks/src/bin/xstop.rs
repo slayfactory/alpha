@@ -654,7 +654,11 @@ impl Job<'_> {
             (self.first - 1, self.last),
             |d, tape, (from, to), step| {
                 let five = blows(tape, from, to, 5, &mut quiet);
-                for &(lot, sd, send) in seen.iter().filter(|s| s.2.div_euclid(DAY_MS) == d) {
+                // the walk reads a day before the piece: an order is counted in its own piece only
+                for &(lot, sd, send) in seen
+                    .iter()
+                    .filter(|s| s.2.div_euclid(DAY_MS) == d && self.mine(s.2))
+                {
                     let kind = if lot { "filled" } else { "sends" };
                     let ms = age(tape, &five, sd, send).map_or(-1, |a| a.min(1_000));
                     out.say(format!("age\t{kind}\t{}\t{ms}", side(sd)));
