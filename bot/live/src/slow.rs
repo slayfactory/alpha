@@ -178,6 +178,13 @@ pub fn offset(address: &Address) -> io::Result<(i64, i64)> {
     Ok(best)
 }
 
+/// The names the feed asks for: a contract our rules never trade (`crypto`, В-175, В-356) is not listened to. The coin table,
+/// and with it each coin's index, holds every contract.
+pub fn heard(table: &[Contract]) -> Vec<String> {
+    let traded = table.iter().filter(|c| c.crypto);
+    traded.map(|c| c.name.clone()).collect()
+}
+
 /// A connection with the raw-trade stream of every name, ready to be read.
 pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
     if names.len() > MAX_STREAMS {
@@ -224,6 +231,7 @@ pub struct Slow {
     pub address: Address,
     /// The coin table, in the order of the indexes; the past's thread reads it.
     pub contracts: Arc<Mutex<Vec<Contract>>>,
+    /// What the connections ask for ([`heard`]).
     pub names: Vec<String>,
     pub conns: usize,
     pub shared: Arc<Shared>,
@@ -285,7 +293,7 @@ impl Slow {
         }
     }
 
-    /// Reads `exchangeInfo` again; `true` = a new listing.
+    /// Reads `exchangeInfo` again; `true` = the connections have a new name to ask for.
     fn listings(&mut self) -> bool {
         let new = match list(&self.address) {
             Ok(now) => now,
@@ -294,21 +302,25 @@ impl Slow {
                 return false;
             }
         };
-        let (added, changed) = match self.contracts.lock() {
-            Ok(mut table) => relist(&mut table, new),
+        let (added, changed, names) = match self.contracts.lock() {
+            Ok(mut table) => {
+                let (added, changed) = relist(&mut table, new);
+                (added, changed, heard(&table))
+            }
             Err(_) => return false,
         };
         for name in &added {
             eprintln!("new listing {name}");
             let _ = self.cmds.send(Cmd::Coin(name.as_bytes().to_vec()));
             let _ = self.disk_names.send(name.clone());
-            self.names.push(name.clone());
         }
         if changed {
             // after the new coins have their places
             self.shared.listed.fetch_add(1, Relaxed);
         }
-        !added.is_empty()
+        let grew = names != self.names;
+        self.names = names;
+        grew
     }
 
     /// Once a day, the exchange's public tick of each coin, for the comparison to hold its names to.
@@ -380,6 +392,18 @@ impl Slow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_what_our_rules_trade_is_listened_to() {
+        let body = br#"{"symbols":[
+            {"symbol":"AUSDT","status":"TRADING","deliveryDate":4133404800000,"contractType":"PERPETUAL","underlyingType":"COIN","quoteAsset":"USDT","filters":[]},
+            {"symbol":"AUSDC","status":"TRADING","deliveryDate":4133404800000,"contractType":"PERPETUAL","underlyingType":"COIN","quoteAsset":"USDC","filters":[]},
+            {"symbol":"MSTRUSDT","status":"TRADING","deliveryDate":4133404800000,"contractType":"TRADIFI_PERPETUAL","underlyingType":"EQUITY","quoteAsset":"USDT","filters":[]},
+            {"symbol":"BUSDT","status":"TRADING","deliveryDate":4133404800000,"contractType":"PERPETUAL","underlyingType":"COIN","quoteAsset":"USDT","filters":[]}]}"#;
+        let table = trading(body).unwrap();
+        assert_eq!(heard(&table), ["AUSDT", "BUSDT"]);
+        assert_eq!(table.len(), 4, "every contract keeps its place");
+    }
 
     #[test]
     fn a_new_reading_keeps_the_places() {
