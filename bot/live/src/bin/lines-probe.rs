@@ -362,6 +362,8 @@ struct Feed {
     seconds: BTreeMap<i64, Second>,
     /// Seconds before this one are written.
     written: i64,
+    /// The first second written.
+    first: i64,
     after_written: u64,
     bad: u64,
 }
@@ -388,7 +390,7 @@ impl Feed {
         *last = t.t_ms.max(*last);
         let sec = t.t_ms.div_euclid(1_000);
         if sec < self.written {
-            self.after_written += 1;
+            self.after_written += u64::from(sec >= self.first);
             return;
         }
         let ours = self.ours.get(usize::from(t.coin)) == Some(&true);
@@ -486,10 +488,12 @@ fn run(out: &str, minutes: u64) -> Result<(), Box<dyn Error>> {
         last: vec![vec![0; coins.len()]; LINES],
         seconds: BTreeMap::new(),
         written: 0,
+        first: 0,
         after_written: 0,
         bad: 0,
     };
-    feed.written = feed.now_s() + SKIP_S;
+    feed.first = feed.now_s() + SKIP_S;
+    feed.written = feed.first;
     let started = mono_ns();
     let (mut ticked, mut minute) = (0i64, (started, process_cpu_ns()));
     let mut fds: Vec<libc::pollfd> = Vec::with_capacity(LINES);
@@ -523,12 +527,15 @@ fn run(out: &str, minutes: u64) -> Result<(), Box<dyn Error>> {
         // SAFETY: the array is live and as long as said.
         unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, 10) };
         let now = mono_ns();
+        // only the sockets with something are read: a call a line at every wake was the program's cost
+        let mut ready = fds.iter().map(|f| f.revents != 0);
         for (slot, (conn, h)) in conns.iter_mut().zip(heard.iter_mut()).enumerate() {
             let Some(c) = conn.as_mut() else {
                 continue;
             };
+            let reads = if ready.next() == Some(true) { READS } else { 0 };
             let mut lost = None;
-            for _ in 0..READS {
+            for _ in 0..reads {
                 match c.poll(|p, s| feed.message(slot, p, s.rx_ns)) {
                     Ok(true) => *h = now,
                     Ok(false) => break,
