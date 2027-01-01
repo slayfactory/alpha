@@ -1,5 +1,8 @@
 # TK-1129: the queues that widen the round trip (1.01.2027)
 
+Texts corrected after the verifier's RETURN: `docs/research/reviews/tk1129-verifier-2027-01-01-queues.md` § 5 (recounts in
+`queues-verify/`).
+
 Owner: «Надо просчитать риски роста бекпрешура и других метрик расширяющих ртт и как их либо избежать либо частично нивелировать
 хотяб» · «если от сетевой то у нас вроде бы если нет бекпрешура или чего то такого то не должно быть лагов в ртт» · «угу все
 верно ничего дополнительного без согласования не берем» · on the larger machine (through the coordinator): «3 - да мощности пока
@@ -7,12 +10,15 @@ Owner: «Надо просчитать риски роста бекпрешур�
 
 ## Short answer
 
-- The long lateness on our stored tapes is a queue **downstream of the exchange's event stamp**, draining at a trickle, and in
-  more than half of the worst cases on **one connection alone**. Our program and one coin's own queue are not it.
-- The middle costs far more than the tail: 1 ms at the middle is 1 200 $ (version 4) | 2 200 $ (C) a year; the whole measured
-  tail is 126 | 287 $ (model). The harsh case is a crowded minute in which winners are missed: fall 11 - 13 %, -600 … -1 000 $.
-- No lateness after which a lot loses was found (9 days, few late lots): neither «do not send» nor «let the gate refuse» is
-  worth building as a price cure.
+- The long lateness on our stored tape (one quiet morning, 29.12) arises **after the exchange's event stamp** and is not one
+  coin's queue there. It is mostly **common to all three connections**: of the 4 573 coin-ms 50 ms+ late, 555 (12 %) were late
+  on one line with the other two under 8 ms. The exchange before its connections and our machine's entrance are not parted. At
+  live's sends the vendor heard mostly the coin late (7 of 12).
+- 1 ms at the middle is 1 200 $ (version 4) | 2 200 $ (C) a year; the tail alone 619 | 1 254 $ (model; sends under 4 ms held at
+  the 4 ms lot). The harsh case, an order that is itself late in a crowded minute and misses the winners: fall 11 - 13 %,
+  -600 … -1 000 $.
+- No lateness after which a lot loses was found (11 late lots, 6 of them in 10.5 s). The bot already refuses news over 16 ms
+  late (16A.13, `bot/src/main_loop.rs:794`); nothing more is worth building as a price cure.
 - Free now: the two price lines on two different addresses, a larger kernel receive buffer, the live log per line and second.
   Splitting coins over lines is the next candidate; the other executor's probe decides it.
 
@@ -22,7 +28,7 @@ Owner: «Надо просчитать риски роста бекпрешур�
 |---|---|---|---|---|
 | exchange: trade → event stamp (`E - T`) | matching / publishing load | `E - T` per print | 0 at 50, 1 at 90 and 99; at the vendor's late sends 1 at 50, 19 at 90 (16 ms+, n 7) | tapes 29.12; vendor raw minutes |
 | exchange: connection writer and its TCP window | bytes a connection in a burst; a loss cuts the window | per line per second: lateness, bytes; our `rcv_ooopack`; **its window we cannot read** | late 8+ ms: 18 after `E` at 50, 93 at 90 | § 2 |
-| exchange: one coin's own queue | that coin's blow | later trades of other coins heard first | not found: 15 of 22 123 late coin-ms | § 2 |
+| exchange: one coin's own queue | that coin's blow | later trades of other coins heard first | not found on 29.12: 15 of 22 123 late coin-ms; at the vendor's late sends 7 of 12 | § 2 |
 | line (path), head of line | loss or reorder; one lost segment holds the connection until resent | `TCPOFOQueue`, out of order (live: +36 segments at 12:47:18 - 22) | ≈ 1 round trip a loss; ≥ 200 if the last segment is lost (Linux's least timeout, not measured) | live (coordinator); guess |
 | Amazon's limiter | bytes over 0.064 Gbit/s once burst credits are out (burst 5); packets (limit unpublished) | `ethtool -S`: `bw_in_allowance_exceeded`, `pps_allowance_exceeded` (recorder) | queues or drops: not measured; 0 new at 12:47 | [AWS](https://docs.aws.amazon.com/ec2/latest/instancetypes/gp.html); § 2 |
 | kernel receive buffer | our thread not reading; window starts at 128 KB | zero window told, `Recv-Q`, stamp → read | 0 unless full; told 3 times since boot | live (coordinator) |
@@ -57,8 +63,9 @@ writes, so a late print that another coin's later trade (3 ms+) beat to us was s
 | 16 ms+ | 11 522 | 39 % | 13 % | 48 % |
 | 50 ms+ | 4 573 | 58 % | 14 % | 28 % |
 
-  Late on one line only = the machine (limiter on the whole instance, kernel, our program) and the exchange's source passed the
-  same data to the other two: the queue is that connection's own (its writer, its window, its path).
+  Late on one line only is a matter of the threshold: of the 2 644 at 50 ms+ another line was 8 ms+ late in 2 089, and 2 489
+  are one line, mostly 20 s at 08:07. The three lines fall silent together (85 silences of 15 ms+). A connection's own queue is
+  seen at 08:07:07 (4 / 95 / 4 ms) and at 07:32:02, where the exchange reset line b at 531 ms.
 - **Load:** the share of 8 ms+ by the prints (all lines) of the trade's own 10 ms: 0.2 % (under 15), 0.3 % (to 81), 2.6 %
   (to 282), 13.3 % (to 835), 28 % (more).
 - **Minutes** (the first of three copies): 99 % of a minute's prints under 5.2 ms at the middle minute, under 16 in 9 minutes of
@@ -87,7 +94,7 @@ usual 118 / 122 / 350; BTC 5 602 trades in the first second, ≈ 14 000 prints o
 | reading | what speaks for it | what speaks against |
 |---|---|---|
 | the exchange's sender, before both lines | both copies late; on 29.12 28 - 70 % of late coin-ms were late on all three addresses | Germany's extra lateness is 30 times Tokyo's: a common source adds the same ms to both, so it can be at most Tokyo's part. This bounds the source, it does not name it |
-| one connection too narrow (window × round trip) | Germany shows a connection queue exists on a long road; on 29.12 58 % of 50 ms+ on one line alone; losses that cut a window were seen (36 out of order) | two equal lines fill alike, so one address cannot show it; at a healthy window it is far from full |
+| one connection too narrow (window × round trip) | Germany shows a connection queue exists on a long road; on 29.12 one of three equal lines stood 95 ms late while the others were at 4 (08:07:07), and one was reset in the largest burst; losses that cut a window were seen (36 out of order) | two equal lines fill alike, so one address cannot show it; at a healthy window it is far from full |
 
 How long 1 MB takes (arithmetic, not a measurement; round trip 1.5 ms assumed, the feed's was not read): window 64 KB 23 ms,
 14.6 KB (10 segments, as after a loss) 103 ms, 4 KB 380 ms. The live lines averaged ≈ 1.5 MB/s each over the 4 s: only a window
@@ -110,6 +117,7 @@ $. The 3, 4, 6 and 8 ms rows repeat the critic's (`tk1125-critic-2027-01-01-new-
 | all orders at 3 ms | 6.06 / 2.05 / 8 345 | 7.16 / 1.92 / 14 085 |
 | **all at 4 ms** | 7.17 / 1.99 / 7 151 | 7.25 / 1.84 / 11 862 |
 | **the measured tail** (model: news as measured + order's way 0.6 ms at the middle; 60 draws) | 7.50 / 1.98 / 7 025 | 7.53 / 1.84 / 11 575 |
+| a net: sends under 4 ms take the 3 ms lots; **the tail alone** (those held at the 4 ms lot) | 7.69 / 1.95 / 6 532 | 7.84 / 1.81 / 10 608 |
 | all at 6 ms | 8.34 / 1.89 / 5 228 | 13.52 / 1.78 / 8 301 |
 | **all at 8 ms** | 10.88 / 1.77 / 3 628 | 12.45 / 1.66 / 5 341 |
 | busy minutes (5+ coins send) at 8 ms (mixture) | 7.22 / 2.00 / 7 158 | 7.41 / 1.84 / 11 881 |
@@ -117,14 +125,14 @@ $. The 3, 4, 6 and 8 ms rows repeat the critic's (`tk1125-critic-2027-01-01-new-
 | same, 3+ coins | 11.14 / 2.08 / 6 278 | 11.29 / 1.91 / 10 827 |
 
 - C with every sent order holding its room, 4 ms: 7.27 / 1.84 / 11 731.
-- The measured-tail row knows nothing beyond 8 ms (a later send takes the 8 ms lot): a 65 ms minute is priced by the worst row,
-  not by it.
-- A busy minute is counted by coins that send, not by the market's prints. The 5+ minutes are 19 a year with ≈ 7 % of all lots;
+- A minute of news 16 ms+ late sends nothing: version 4 without the orders of the 5+ minutes 7.17 / 2.00 / 6 943, of the 3+
+  minutes 6 791. The exits of lots open then are not priced.
+- A busy minute is counted by coins that send, not by the market's prints. The 5+ minutes are 19 a year (17 by the waits version 4's row uses) with ≈ 7 % of all lots;
   taken all at 8 ms they cost nothing (+7 | +19 $): what hurts is losing the winners and keeping the losers.
 
 ## 4. An order that leaves with late news (`queues lots`, `queues/lots.txt`)
 
-4 ms lots of 2 - 10 November (1 - 10 in the files) by the lateness of the send's last print at the vendor's recorder; lots = a
+4 ms lots of 1 - 10 November by the lateness of the send's last print at the vendor's recorder; lots = a
 quarter of the four grids; bps of each $ sent.
 
 | news late | version 4: lots, $, bps | sticks: lots, $, bps |
@@ -137,25 +145,23 @@ quarter of the four grids; bps of each $ sent.
 
 - No class after which a lot clearly loses: 11 lots at 8 ms+ made +57 $. The numbers are too few to name any threshold, so no
   lever is registered. Stored delay rows agree: every order at 8 (above), 12 and 16 ms (`delay-tail.md`) still earns.
-- So **not sending** late-news orders would have given money away here. **The gate refusing** (`timestamp` = the print's stamp,
-  `recvWindow` = the limit; the check runs again at the matching engine since 2023-04,
-  [changelog](https://developers.binance.com/docs/derivatives/change-log), code -5028) drops the same orders, and more: our hands
-  take a -1021 as a doubt of the clock and hold entries until it is asked again. Not built. As a guard against news seconds old
-  it is a separate question, not priced here.
+- **Not sending** is built: news over 16 ms late sends nothing. It would have refused 7 of these 11 lots, +52 $ (version 4:
+  1 lot, +17 $). Whether 16 is the right limit these lots cannot say. The gate's refusal (`recvWindow`) is not built: it drops
+  the same orders, and our hands take a -1021 as a doubt of the clock.
 
 ## 5. The cures
 
-Gains at 50 / 90 / 99 % of prints. $ a year: by § 3; «≤ tail» = at most the measured tail's 126 | 287 $ plus whatever the busy
+Gains at 50 / 90 / 99 % of prints. $ a year: by § 3; «≤ tail» = at most the tail alone, 619 | 1 254 $, plus whatever the busy
 minutes lose (up to 600 … 1 000 $).
 
 | free | queue | ms off, 50 / 90 / 99 | $ a year | risk | effort |
 |---|---|---|---|---|---|
-| **two price lines on two addresses** (the bot today takes the name's first for both) | connection, exchange's front, path | 29.12, first of two on 3 addresses vs one line, all prints: 0.04 / 0.07 / 2.8; 300+: 0.06 / 2.6 / 16. Against two lines on one address: **not measured** | ≤ tail | none seen | pick the address per slot in `bot/net` |
-| coins split over more lines (or each half on two lines) | the connection's writer and window | **not measurable on stored tapes.** For: 58 % of 50 ms+ on one line alone, slow drain. Against: 70 % of 300+ lates on all three (equal lines fill alike, so it does not deny the cure) | ≤ tail | more connections, more to lose and renew | the other executor's probe first |
+| **two price lines on two addresses** (the bot today takes the name's first for both) | connection, exchange's front, path | 29.12, first of two on 3 addresses vs one line, all prints: 0.04 / 0.07 / 2.8; 300+: 0.06 / 2.6 / 16. Against two lines on one address: **not measured** | ≤ 619 \| 1 254 $ | covers a reset line; does not cure the common silences | pick the address per slot in `bot/net` |
+| coins split over more lines (or each half on two lines) | the connection's writer and window | **not measurable on stored tapes.** For: on 29.12 one of three equal lines stood 95 ms late while the others were at 4 (08:07:07), and one was reset in the largest burst. Against: 70 % of 300+ lates on all three (equal lines fill alike, so it does not deny the cure) | ≤ 619 \| 1 254 $ | more connections, more to lose and renew | the other executor's probe first |
 | larger kernel receive buffer (`tcp_rmem` default) | our receive buffer | 0 / 0 / 0 outside full-buffer moments (3 since boot) | not priced, ≈ 0 | memory on a 943 MB machine: 4 MB a line is nothing | one `sysctl` line, before the connections open |
 | interrupts and the spinning thread on different cores | interrupts, scheduling | tens of µs at most at 99 (our p99 is 0.35 ms) | ≈ 0 | t3a: a held core spends credits, no `--spin` (`kb/machine/tokyo.md`) | not worth it on 2 shared cores |
 | pings, keep-warm of the order line | order line's reconnect | 0 while it stays open | ≈ 0 | counts against limits | none needed beyond what the hands do |
-| not sending late-news orders / refusal at the gate | none (drops the order) | 0 | **negative or unproven** (§ 4) | misses winners | not built |
+| not sending late-news orders / refusal at the gate | none (drops the order) | 0 | built at 16 ms (16A.13); a tighter limit or the gate: not built | misses winners | — |
 
 | owner's money (listed, **not planned**: «мощности пока не наращиваем») | buys | ms off | $ a month |
 |---|---|---|---|
@@ -167,7 +173,7 @@ minutes lose (up to 600 … 1 000 $).
 1. **Now** (the bot's executor, no owner's word needed): the two price lines on two addresses; `tcp_rmem`; the log below.
 2. **Before the trial day:** the split probe (another executor's) through at least one burst.
 3. **After it:** split coins if the few-coin line stays on time while the full ones are late.
-4. **Not built:** refusal or skipping by news age; anything that needs money.
+4. **Not built:** a tighter limit than 16 ms, the gate's refusal; anything that needs money.
 
 **What the live log must write** (the trial day settles § 2 by it):
 - per line per second: UTC second, line, remote address, prints, bytes read, prints this line brought first, lateness (kernel
@@ -178,6 +184,10 @@ minutes lose (up to 600 … 1 000 $).
   them);
 - per print and line, kept for the seconds whose lateness at 99 % passed 20 ms: coin, `T`, `E`, kernel stamp, line. Without the
   second copy's stamp the parting of § 2 cannot be done;
+- each line's silences of 15 ms+ (start, end); a tick of our own every 10 ms and its longest gap a second (a stolen processor:
+  steal and softnet by the second cannot see 15 - 60 ms);
+- an order-line request in flight during a silence (the network card works, the feed does not);
+- each reset with the lateness before it;
 - per order: `T` of the print that called it, our send stamp, the answer's `updateTime` and arrival.
 
 ## Not checked
