@@ -324,7 +324,7 @@ impl Ctx<'_> {
             r.level,
             sd,
         ));
-        (size >= 5.0).then(|| Entry {
+        (size >= 5.0).then_some(Entry {
             sd: self.sd,
             send: r.f.t,
             arrive: r.arrive,
