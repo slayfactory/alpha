@@ -33,7 +33,7 @@ Every output table and every file of the page's data equals the stored one, byte
 
 ## Rows through 30 December (sent orders hold room)
 
-`alpha-rows`, one deposit, judged at the send, every sent order holding its room. Cells: largest fall % of 500 $ / risk-reward / $ / lots a grid. A is a label row (`room-left.md`).
+`alpha-rows`, one deposit, judged at the send, every sent order holding its room. Cells: largest fall % of 500 $ / risk-reward / $ / lots a grid. A is a label row (`room-left.md`). Corrected on 1.01.2027: the row «version 4» here was counted with unfilled orders holding nothing (about 1 % more $; fall and risk-reward of the whole do not move), see `dec31.md`.
 
 ### In all, December, 30 December alone
 

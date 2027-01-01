@@ -312,7 +312,7 @@ function build(){
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
   const m=sets?cnt.month:oldMonth(),moving=paired&&(sets?cnt.money!=='f':at[0]==='r');
   const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1),utcDay(j.hi)+DAY-GMT+(sets?GMT:DAY)):sets?utcDay(j.hi)+DAY:utcDay(j.hi)+DAY;
-  per={d0,n:Math.round((end-d0)/DAY),lot:sets?cnt.dep:j.margin||500,moving,acc:moving?eps:null,skip:null,own,end,dead:sets&&SET.dead_at<end?SET.dead_at:null};per.base=per.lot;
+  per={d0,n:Math.max(1,Math.round((end-d0)/DAY)),lot:sets?cnt.dep:j.margin||500,moving,acc:moving?eps:null,skip:null,own,end,dead:sets&&SET.dead_at<end?SET.dead_at:null};per.base=per.lot;
   if(sets&&m&&!own){if(moving)per.base+=eps.reduce((v,e)=>v+(e.close_ms<d0?e.pnl:0),0);eps=eps.filter(e=>e.close_ms>=d0&&e.close_ms<end)}
   const a=new Date(d0),b=new Date(utcDay(j.hi)),y=a.getUTCFullYear()===b.getUTCFullYear();
   $('#period').textContent=`${a.getUTCDate()} ${MON[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MON[b.getUTCMonth()]}${y?'':' '+b.getUTCFullYear()}`;
@@ -625,7 +625,7 @@ function equity(){
     if(alone){const T=count(FD,monthNo(a)),all=positions(T).list;m=all.filter(e=>volOk(e)&&lateOk(e));acc=per.moving?all:null;over=T.dead_at<z?T.dead_at:null}
     else{m=pool.filter(e=>per.own||e.close_ms>=a&&e.close_ms<z);over=SETS(book)&&SET.dead_at<z?SET.dead_at:null}
     const t_=cut()&&whole?name+', '+cut():name;
-    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot,acc,per.skip);return[i?'':t_,k,...cols(s,i?null:over),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0)+' / '+money(s.bestDay,0)]})});
+    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.max(1,Math.round((z-a)/DAY)),per.lot,acc,per.skip);return[i?'':t_,k,...cols(s,i?null:over),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0)+' / '+money(s.bestDay,0)]})});
   table('#mt',head,rows);
   $('#eqsum').textContent=cut()?num(pool.length,0)+' из '+num(eps.length,0)+', '+cut():'';
   drawEq();
@@ -634,7 +634,7 @@ let eqv=null,eqh=null;
 function drawEq(){
   const[g,W,H]=size($('#eq'));if(!W||!per||!eps.length)return;
   if(!eqv)eqv={all:curve(pool),lg:curve(pool.filter(e=>e.lg)),sh:curve(pool.filter(e=>!e.lg))};
-  const{all,lg,sh}=eqv,R=W-70,a=per.d0,b=per.d0+per.n*DAY,X=t=>(t-a)/(b-a)*R;
+  const{all,lg,sh}=eqv,R=W-70,a=per.d0,b=per.end,X=t=>(t-a)/(b-a)*R;
   const top=16,h1=(H-24)*.7,h2=H-24-h1-20;
   let lo=0,hi=0,dd=1;for(const L of[all,lg,sh])for(const q of L){lo=Math.min(lo,q.sum);hi=Math.max(hi,q.sum)}for(const q of all)dd=Math.max(dd,q.dd);
   const pad=(hi-lo)*.04||1;hi+=pad;if(lo<0)lo-=pad;

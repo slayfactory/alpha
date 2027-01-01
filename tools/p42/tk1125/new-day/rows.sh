@@ -23,7 +23,7 @@ cut=; d=2026-12-19; while [[ $d < $L ]]; do cut=$cut${cut:+,}$d; d=$(date -u -d 
 while IFS='|' read -r name spec; do
   echo "$name: $spec road=4 judge=send" >> $O/rows.txt; echo "$name: $spec road=4 judge=send cut=$cut" >> $O/rows-day.txt
 done <<'ROWS'
-version 4|v4
+version 4|v4 resting=on
 C|d4 life=40 caps=300 room=500 resting=on
 B|d4 life=40 caps=300 room=500 resting=on beside=pair
 A|d4 life=40 caps=300 room=500 resting=on beside=room
