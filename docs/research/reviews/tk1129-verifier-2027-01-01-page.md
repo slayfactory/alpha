@@ -86,7 +86,7 @@ The live `bot.html` is this head's file. The running reader was put in at 11:42 
 
 # Third reading
 
-**RETURN `t3/tk1129-page` @ `3c3732d3857928a84adade31aac617eb8a9ccf9d`, for one fault that can stop the page's reader and one rounded price.** Read against `9f2827874` (the second reading). The two live pages are this head's files (sums equal, 19:58 GMT+4) and may stay up: no lot of the kind in A1 stands in the runs now.
+**RETURN `t3/tk1129-page` @ `c026afcbe8819c518ac901851edebc2605c19fc7`, for one fault that can stop the page's reader and one rounded price.** Read against `9f2827874` (the second reading). The two live pages are this head's files (sums equal, 20:03 GMT+4) and may stay up: no lot of the kind in A1 stands in the runs now.
 
 - **Scope vs owner words:** the brief gives no words of the owner for this part; «Выкатывай дашборд» covers the page. The phone layout of `index.html` goes beyond that page; it changes no number there.
 - **Speed first:** n/a - reading, three live files and one chart file fetched; nothing run.
@@ -162,12 +162,12 @@ R=W-(W<700?Math.max(56,g.measureText(price_(p[0])).width+16):80)
 - **Differences** are bot minus backtest, each result in % of its own order, before commission, and the line says so.
 - **Merges into master `44f6f75b8` with no conflict;** no other unmerged branch with a commit since 30.12 touches `index.html`. Until this lands, a publication of the site from master takes the link «Бот» and the phone layout off.
 
-- **The last commit (`3c3732d38`, both pages):** two style lines and nothing else. A double tap no longer zooms, fields are 16 px under 800 px of width; the chart keeps its own touch rule (`none` on `#plot` holds over the canvas in it), so moving it by a finger is as before (read, not tried on a phone).
+- **The two last commits (`3c3732d38`, `c026afcbe`, both pages; read, not tried on a phone):** a double tap no longer zooms, fields are 16 px under 800 px of width. One finger moves the window, two stretch it round the point between them, never under 1 ms and never wider than before; a finger lifted hands over to the other one without a jump. The close-up's own window stays near the trade, «Вся сделка» brings both back. The list is rebuilt when a trade in it or the chosen one changes; the numbers under an open chart are not redrawn and are made anew when it is closed. None of these lines touches A1 - A5: `chart.rs` and `price_` are as they were, and the close-up's new tag shows the rounded price too.
 
 ## C. To know, not to repair now
 
 - `tape/` and `charts/` are never cleaned: 1 MB a chart, some tens of MB of prints for a busy coin.
-- On a phone a chart can be moved but not stretched with two fingers; the buttons «Вся сделка», «Вход», «Выход» are the only zoom.
+- The close-up is now a kept picture, made anew when the length of the trade's file changes, not its content: marks that change with the same length would show late. A counter of loads in the key instead of `body.length` closes it.
 - «MACD позже» stays for ever on a coin with no print in the first minute of the 1 040 s before the window.
 - Under 700 px of chart width the labels «стоп», «выход», «слом» are off in `index.html`; a desktop window under ≈ 1 040 px has such a chart too.
 
