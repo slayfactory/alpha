@@ -1,0 +1,99 @@
+"""my own replay of stored lots (analysis only)"""
+import zstandard, glob, os, heapq, collections, datetime as dt, sys
+HERE=os.path.dirname(os.path.abspath(__file__))
+MAKER=1.4e-4; DEP=500.0
+class L: __slots__=('st','g','coin','sd','send','arr','fill','line','size','pin','price','share','tout','net','tm','netm','quals','cap','unf','until','book','extra')
+def read(f):
+    return zstandard.ZstdDecompressor().stream_reader(open(f,'rb')).read().decode('utf8').split('\n')
+def load(ms=4,dirs=None,rng=None):
+    lots=[];sends=[]
+    for d in dirs or [HERE]:
+        for f in sorted(glob.glob(os.path.join(d,f'lots-*-{ms}ms.tsv.zst'))):
+            if rng and not any(r in f for r in rng): continue
+            T=read(f); h=T[2].split('\t')
+            for r in T[3:]:
+                if not r: continue
+                r=r.split('\t'); x=L()
+                x.st=r[0];x.g=int(r[1]);x.coin=r[2];x.sd=int(r[3]);x.send=int(r[4]);x.arr=int(r[5]);x.fill=int(r[6]);x.line=r[7]=='1'
+                x.size=min(float(r[8]),500.0);x.pin=float(r[9]);x.price=float(r[10]);x.share=float(r[11]);x.tout=int(r[12]);x.net=float(r[13]);x.tm=int(r[14]);x.netm=float(r[15])
+                x.quals=[(int(a),float(b)) for a,b in (q.split(':') for q in r[16].split(',') if q)] if r[16] else []
+                x.cap=float(r[17]) if r[17] not in ('','-') else None
+                x.unf=False;x.until=x.fill;x.extra=None
+                x.book=(r[h.index('book')]!='0') if 'book' in h else True
+                lots.append(x)
+        for f in sorted(glob.glob(os.path.join(d,f'sends-*-{ms}ms.tsv.zst'))):
+            if rng and not any(r in f for r in rng): continue
+            for r in read(f)[3:]:
+                if not r: continue
+                r=r.split('\t');x=L()
+                x.st=r[0];x.g=int(r[1]);x.coin=r[2];x.sd=int(r[3]);x.send=int(r[4]);x.arr=int(r[5]);x.fill=int(r[6]);x.line=r[8]=='1';x.size=min(float(r[9]),500.0)
+                x.unf=True;x.until=None;x.book=True;x.extra=None
+                sends.append(x)
+    return lots,sends
+def pieces(l,size,market=False):
+    t,net=(l.tm,l.netm) if market else (l.tout,l.net)
+    out=[];taken=0.0;left=size*l.share/l.pin
+    for (q,c) in l.quals:
+        if left<=0: break
+        got=min(c,left);left-=got;taken+=got
+        out.append((q,got*l.pin,got*l.sd*(l.price-l.pin)-got*(l.price+l.pin)*MAKER))
+    rest=max(size-taken*l.pin,0.0)
+    out.append((t,rest,rest*net))
+    return out
+class T: __slots__=('l','usd','pnl','f','send','end')
+ORD={'v4':0,'s':1,'c':2}
+def deal(lots,sends,streams=('v4','s','c'),life=40,cap=300.0,room=500.0,brake=True,rest=True,market=False,k=1.0,kcap=500.0,keep=None,grids=(0,250,500,750),extra_cost=0.0,lvl=(0.04,0.02,0.07,0.035),brdep=None):
+    """returns per grid: trades list, pieces list (t,pnl,sd)"""
+    out={}
+    for g in grids:
+        cs=[l for l in lots if l.g==g and l.st in streams and (l.st=='v4' or l.fill-l.arr<=life) and (keep is None or keep(l))]
+        if rest:
+            keys={(l.st,l.arr,l.sd,l.coin) for l in cs}
+            cs=cs+[l for l in sends if l.g==g and l.st in streams and (l.st,l.arr,l.sd,l.coin) not in keys and (keep is None or keep(l))]
+        cs.sort(key=lambda l:(l.send,ORD[l.st],l.coin,l.unf,l.fill))
+        held=[];apart={};br=[];S=0.0;P=0.0;h=q=False;tr=[];pc=[];miss=[]
+        bd=brdep or DEP
+        for l in cs:
+            s=l.send
+            while br and br[0][0]<=s:
+                t,p=heapq.heappop(br);S+=p/bd;P=max(P,S);f=P-S
+                h=f>=(lvl[1] if h else lvl[0])-1e-9;q=f>=(lvl[3] if q else lvl[2])-1e-9
+            fac=(0.25 if q else 0.5 if h else 1.0) if brake else 1.0
+            held=[x for x in held if x[0]>s]
+            stick=l.st!='v4';key=(l.coin,l.sd)
+            a=apart.get(key,(-1,-1))
+            if a[0]>s or (stick and a[1]>s): miss.append((l,'coin'));continue
+            size=l.size
+            usd=min(size*fac,cap) if stick else min(size*k,kcap)*fac
+            o=sum(x[1] for x in held)
+            if o+usd>room+1e-9: miss.append((l,'full'));continue
+            if l.unf:
+                until=4+(l.arr+life if stick else l.fill if l.line else l.arr+1000)
+                ps=[(until,usd,0.0)]
+            else: ps=pieces(l,usd,market)
+            end=max(p[0] for p in ps)
+            apart[key]=(max(a[0],end),a[1]) if stick else (a[0],max(a[1],end))
+            for p in ps: held.append((p[0],p[1]))
+            if l.unf: continue
+            x=T();x.l=l;x.usd=usd;x.f=fac;x.send=s;x.end=end;x.pnl=sum(p[2] for p in ps)-extra_cost*usd
+            tr.append(x)
+            for i,p in enumerate(ps):
+                v=p[2]-(extra_cost*usd if i==len(ps)-1 else 0)
+                heapq.heappush(br,(p[0],v));pc.append((p[0],v,l.sd,l.st))
+        pc.sort();out[g]=(tr,pc,miss)
+    return out
+def fall(pc):
+    u=t=f=0.0
+    for p in pc:
+        u+=p[1];t=max(t,u);f=max(f,t-u)
+    return f
+def fig(out):
+    n=len(out);usd=sum(t.pnl for o in out.values() for t in o[0])/n
+    fl=sum(fall(o[1]) for o in out.values())/n
+    fm=max(fall(o[1]) for o in out.values())
+    w=[t.pnl for o in out.values() for t in o[0] if t.pnl>0];z=[-t.pnl for o in out.values() for t in o[0] if t.pnl<=0]
+    rr=(sum(w)/len(w))/(sum(z)/len(z)) if w and z else float('nan')
+    return dict(usd=usd,fall=fl/5,fallmax=fm/5,rr=rr,lots=(len(w)+len(z))/n,won=100*len(w)/max(1,len(w)+len(z)),pf=sum(w)/max(1e-9,sum(z)))
+def show(name,out):
+    f=fig(out);print(f"{name:34s} fall {f['fall']:.2f} (max grid {f['fallmax']:.2f}) rr {f['rr']:.2f} usd {f['usd']:.0f} lots {f['lots']:.0f} won {f['won']:.1f} pf {f['pf']:.2f}");return f
+def mon(t): return dt.datetime.fromtimestamp(t/1000+4*3600,dt.timezone.utc).strftime('%Y-%m')
