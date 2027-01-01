@@ -746,7 +746,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             "account"
         } else if !d.stream_up {
             "account stream down"
-        } else if d.resting.closes_all(now.mono) || d.resting.closes(coin, now.mono) {
+        } else if d.resting.closes(coin, now.mono) {
             "resting stop"
         } else if !self.desk.tradable(coin) {
             "margin or leverage"
@@ -1102,7 +1102,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 .list(list, body, &mut |h| desk.listed(list, h, now, asked));
             match list {
                 List::SymbolConfig => self.desk.mode_read(now.mono),
-                _ => self.desk.audited(),
+                _ => self.desk.audited(now.mono),
             }
             return;
         }
@@ -1541,7 +1541,9 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         };
         // one late request is no wrong clock
         let moved = (self.skew.ms() - before).abs() > error / NS_IN_MS + 2;
-        if !moved {
+        if moved {
+            self.resting.hurry(now);
+        } else {
             self.skew.keep(before);
         }
         self.learned_at = now;

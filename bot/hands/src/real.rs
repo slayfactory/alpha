@@ -183,6 +183,11 @@ fn rest_call(
     };
     let mut unanswered = false;
     for first in [true, false] {
+        if rest.is_none() {
+            let (host, port) = &hosts.rest;
+            *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();
+        }
+        // stamped once the connection stands: its making is no part of the request's window
         let mut signed = path.as_bytes().to_vec();
         if !time {
             let waited = i64::try_from(queued.elapsed().as_millis()).unwrap_or(0);
@@ -190,10 +195,6 @@ fn rest_call(
             recover::stamp(account.ok_or(0_i64)?, now, &mut signed);
         }
         let signed = std::str::from_utf8(&signed).map_err(|_| 0_i64)?;
-        if rest.is_none() {
-            let (host, port) = &hosts.rest;
-            *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();
-        }
         let Some(client) = rest.as_mut() else {
             break;
         };
@@ -246,6 +247,7 @@ fn make(
             .map_err(|()| 0)
     };
     match want {
+        Want::Rest { .. } if lane::apart(&want) => rest_call(hosts, header, rest, None, want),
         // the lane of its own has these
         Want::Rest { .. } => Err(0),
         Want::Api(i) => Ok(Got::Api(i, open(&hosts.api, API_PATH)?)),
@@ -265,6 +267,8 @@ fn make(
                 let Some(client) = rest.as_mut() else {
                     break;
                 };
+                // not the limit a first try of the time left
+                client.whole = None;
                 match client.request("GET", path, header) {
                     Ok((200, body)) => return Ok(Got::List(list, round, body)),
                     Ok((status, _)) => {
@@ -296,12 +300,12 @@ impl crate::link::Maker for Maker {
 
     fn want(&mut self, what: Want) -> bool {
         let to = match what {
-            Want::Rest { .. } => {
+            Want::Rest { .. } if !lane::apart(&what) => {
                 let taken = self.rest.queue().lane.push(what);
                 self.rest.wake.notify_one();
                 return taken;
             }
-            Want::Get(..) => &self.lists,
+            Want::Get(..) | Want::Rest { .. } => &self.lists,
             Want::Api(_) | Want::Stream(_) => &self.connect,
         };
         to.try_send(what).is_ok()

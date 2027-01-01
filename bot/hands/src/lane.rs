@@ -9,15 +9,19 @@ pub const ROOM: usize = 256;
 /// An answer to the first try not whole this long after it left is given up: the second goes on a new connection. Shorter than
 /// the second's 2 s, so that a request that hangs holds the stops of the other lots under a second, not two.
 pub const FIRST_WAIT_MS: u64 = 700;
+/// The `recvWindow` of what goes on the lane: under [`FIRST_WAIT_MS`], so that a try given up is not carried out later.
+pub const WINDOW_MS: u64 = 600;
+const _: () = assert!(WINDOW_MS < FIRST_WAIT_MS);
 
-/// The time first, then the stops and their cancels, then the countdowns.
+/// Does `want` go beside the lane, by the lists' thread? The time's question does: one that hangs would hold the stops.
+pub fn apart(want: &Want) -> bool {
+    matches!(want, Want::Rest { path, .. } if path.as_bytes() == skew::PATH.as_bytes())
+}
+
+/// The stops and their cancels first, then the countdowns.
 fn class(want: &Want) -> u8 {
-    let Want::Rest { path, .. } = want else {
-        return 1;
-    };
-    match path.as_bytes() {
-        p if p == skew::PATH.as_bytes() => 0,
-        p if p.starts_with(b"/fapi/v1/countdownCancelAll") => 2,
+    match want {
+        Want::Rest { path, .. } if path.as_bytes().starts_with(b"/fapi/v1/countdownCancelAll") => 2,
         _ => 1,
     }
 }
@@ -63,4 +67,24 @@ impl Lane {
 /// then refused for its stamp is not known to be absent: it is kept as one that may stand, and asked for again by its own id.
 pub fn says(post: bool, first_unanswered: bool, code: i64) -> bool {
     !(post && first_unanswered && code == i64::from(skew::OUT_OF_TIME))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::link::Text;
+
+    #[test]
+    fn the_times_question_is_not_of_the_lane() {
+        let rest = |path: &str| Want::Rest {
+            post: false,
+            path: Text::new(path.as_bytes()).unwrap(),
+            key: 0,
+            at_ms: 0,
+            queued: std::time::Instant::now(),
+        };
+        assert!(apart(&rest(skew::PATH)));
+        assert!(!apart(&rest("/fapi/v1/algoOrder?a=1&")));
+        assert!(!apart(&rest("/fapi/v1/countdownCancelAll?a=1&")));
+    }
 }
