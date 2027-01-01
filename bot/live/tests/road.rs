@@ -43,6 +43,9 @@ const EVERY: u64 = 200;
 /// The first orders are not counted.
 const WARM: u32 = 40;
 
+/// The marks of one order's road, and the read's return of the first print of its burst.
+type Marks = ([i64; probe::N], i64);
+
 /// Trades of one burst; 1 = a lone trade every 250 us.
 fn burst() -> u64 {
     // read once: a look at the environment on every print would be a part of the road
@@ -250,8 +253,7 @@ type Program = Live<Maker, NoGuard, OnDisk>;
 struct Driven {
     live: Program,
     sent: u32,
-    /// The marks of every order's road, and the read's return of the first print of its burst.
-    roads: Vec<([i64; probe::N], i64)>,
+    roads: Vec<Marks>,
     first_at: i64,
 }
 
@@ -328,12 +330,12 @@ impl LiveCore for Driven {
 }
 
 /// Each stage of the road, and the sums that matter, us.
-fn stages(roads: &[([i64; probe::N], i64)]) {
+fn stages(roads: &[Marks]) {
     let roads = roads.get(WARM as usize..).unwrap_or(&[]);
     if roads.is_empty() {
         return;
     }
-    let show = |name: &str, of: &dyn Fn(&([i64; probe::N], i64)) -> i64| {
+    let show = |name: &str, of: &dyn Fn(&Marks) -> i64| {
         let mut v: Vec<i64> = roads.iter().map(of).collect();
         v.sort_unstable();
         let at = |q: usize| v[(v.len() - 1) * q / 1000] as f64 / 1_000.0;
