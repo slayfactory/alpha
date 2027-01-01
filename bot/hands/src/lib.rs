@@ -109,9 +109,6 @@ pub const SURE_NS: Ns = 60_000 * NS_IN_MS;
 const MODE_EVERY_NS: Ns = 3_600 * 1_000 * NS_IN_MS;
 const AUDIT_MODE: Ns = Ns::MAX - 1;
 const NEVER: Ns = Ns::MIN / 2;
-/// The send path is gone through this often between two orders: often enough for it to stay in the caches, and seldom enough
-/// that a print rarely finds the thread in the middle of it (about 1 us of work).
-const WARM_EVERY_NS: Ns = 50_000;
 
 /// Something a man must see.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -421,8 +418,6 @@ struct Desk<M: Maker, P: Pulse> {
     /// An order's text written each turn, so that the code and the memory of the next one are warm.
     side: Vec<u8>,
     warm: Option<Act>,
-    /// When it was last written.
-    warmed: Ns,
 }
 
 pub struct Hands<M: Maker, P: Pulse> {
@@ -562,7 +557,6 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 held: None,
                 side: Vec::with_capacity(REQUEST_MAX),
                 warm,
-                warmed: NEVER,
             },
         }
     }
@@ -990,21 +984,11 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         self.keep(now);
         self.send_again(now);
         // the next order's text, written while there is nothing else to do
-        if let Some(act) = self
-            .desk
-            .warm
-            .filter(|_| now.mono - self.desk.warmed >= WARM_EVERY_NS)
-        {
-            self.desk.warmed = now.mono;
+        if let Some(act) = self.desk.warm {
             let ms = u64::try_from(now_ms).unwrap_or(0);
             let d = &mut self.desk;
             let _ = d.writer.act(&act, &d.coins, ms, &mut d.side);
             std::hint::black_box(&d.side);
-            // and the rest of its way, as far as it goes without being sent
-            let i = self.desk.primary;
-            if let Some(link) = self.links.get_mut(i).and_then(Option::as_mut) {
-                link.warm(&self.desk.side);
-            }
         }
         any
     }

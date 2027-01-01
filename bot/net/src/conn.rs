@@ -2,7 +2,7 @@
 //! place in buffers made at the start: a read on the first thread allocates nothing. Connecting and subscribing (which do) happen
 //! on the slow thread, and the ready connection is handed over.
 
-use crate::clock::now_ns;
+use crate::clock::{mono_ns, now_ns};
 use crate::probe;
 use crate::record::{self, Half};
 use crate::ws;
@@ -21,6 +21,11 @@ const PLAIN: usize = 1 << 20;
 const OUT: usize = 1 << 15;
 /// How long a write waits for room in the socket, unless [`Conn::set_send_wait`] says otherwise.
 const SEND_WAIT: Duration = Duration::from_secs(1);
+/// The send path is gone through this often between two sends ([`Conn::poll`]): often enough for it to stay in the caches,
+/// and about 1 us of work each time.
+const WARM_EVERY_NS: i64 = 50_000;
+/// The longest request kept for that: an order, a cancel, the logon.
+const KEPT: usize = 512;
 
 /// The stamps of one read: the kernel's receive stamp of its last bytes and the read's return, local clock.
 #[derive(Clone, Copy, Debug)]
@@ -41,7 +46,10 @@ pub struct Conn {
     out: Box<[u8]>,
     rx: Half,
     tx: Half,
-    /// For [`Conn::warm`].
+    /// The last request sent and its length (0 = none), for [`Conn::warm`]: sealed by `spare`, a key of zeros.
+    kept: [u8; KEPT],
+    kept_len: usize,
+    warmed_ns: i64,
     spare: Half,
     mask: u32,
     send_wait: Duration,
@@ -220,6 +228,9 @@ impl Conn {
             frame: vec![0; OUT].into_boxed_slice(),
             out: vec![0; OUT].into_boxed_slice(),
             rx,
+            kept: [0; KEPT],
+            kept_len: 0,
+            warmed_ns: 0,
             spare: tx.spare()?,
             tx,
             mask: now_ns() as u32 | 1,
@@ -292,12 +303,24 @@ impl Conn {
 
     /// A text message already in bytes (a request).
     pub fn send_bytes(&mut self, text: &[u8]) -> io::Result<()> {
-        self.send_frame(ws::TEXT, text)
+        let sent = self.send_frame(ws::TEXT, text);
+        // kept after the write: nothing of this is on the road of the request itself
+        self.kept_len = self.kept.get_mut(..text.len()).map_or(0, |to| {
+            to.copy_from_slice(text);
+            text.len()
+        });
+        sent
     }
 
-    /// The way of [`Conn::send_bytes`] up to the write, with a key of its own and nothing written: the code and the data of the
-    /// send path stay in the caches and the branch predictors between two orders.
-    pub fn warm(&mut self, text: &[u8]) {
+    /// The way of [`Conn::send_bytes`] up to the write, with the last request, a key of its own and nothing written: the code
+    /// and the data of the send path stay in the caches and the branch predictors between two sends.
+    fn warm(&mut self) {
+        let now = mono_ns();
+        if self.kept_len == 0 || now - self.warmed_ns < WARM_EVERY_NS {
+            return;
+        }
+        self.warmed_ns = now;
+        let text = self.kept.get(..self.kept_len).unwrap_or(&[]);
         let Some(n) = ws::client(&mut self.frame, ws::TEXT, text, self.mask) else {
             return;
         };
@@ -396,9 +419,11 @@ impl Conn {
     }
 
     /// Reads what has come and gives each whole text message to `on`; pings are answered. `Ok(false)` = nothing had come.
-    /// A record is opened when the messages before it are done with: the first of many waits for none behind it.
+    /// A record is opened when the messages before it are done with: the first of many waits for none behind it. With nothing
+    /// to read, a connection that has sent a request goes through its send path now and then ([`Conn::warm`]).
     pub fn poll(&mut self, mut on: impl FnMut(&[u8], Stamp)) -> io::Result<bool> {
         let Some(stamp) = self.fill()? else {
+            self.warm();
             return Ok(false);
         };
         probe::set(probe::STAMP, stamp.rx_ns);
