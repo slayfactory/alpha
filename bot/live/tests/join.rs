@@ -400,6 +400,18 @@ struct World<C: LiveCore> {
 
 impl<C: LiveCore> World<C> {
     fn new(x: World0, wire: Arc<Mutex<Wire>>, core: C, now: i64, id: u64) -> World<C> {
+        World::with_past(x, wire, core, now, id, true)
+    }
+
+    /// `past` = the past of the coins is given at the start.
+    fn with_past(
+        x: World0,
+        wire: Arc<Mutex<Wire>>,
+        core: C,
+        now: i64,
+        id: u64,
+        past: bool,
+    ) -> World<C> {
         let mut sym = Symbols::default();
         sym.insert(NAME.as_bytes()).unwrap();
         let shared = Arc::new(Shared::default());
@@ -428,7 +440,10 @@ impl<C: LiveCore> World<C> {
             rules,
             old: false,
         });
-        assert!(given.is_ok() && world.cmds.send(Cmd::PastIn).is_ok());
+        assert!(given.is_ok());
+        if past {
+            assert!(world.cmds.send(Cmd::PastIn).is_ok());
+        }
         world.connect();
         world
     }
@@ -899,4 +914,34 @@ fn dry_and_live_over_the_same_tape_send_the_same_orders() {
     dry.end_the_trade(h);
     assert!(dry.orders().is_empty(), "a dry run sends nothing");
     assert_eq!(*lock(&sent), live.orders());
+}
+
+/// An entry the program itself holds back says which of its reasons held it.
+#[test]
+fn a_held_entry_says_why_the_program_held_it() {
+    for (past, stop, unsound, why) in [
+        (false, false, false, "the past is not in yet"),
+        (true, true, false, "the program is stopping"),
+        (true, false, true, "clock"),
+    ] {
+        let (x, wire, saved) = (exchange(), Arc::default(), Saved::default());
+        let core = program(&x, &wire, 7, &saved);
+        let mut w = World::with_past(x, wire, core, START_MS, 0, past);
+        w.shared.closing.store(stop, Relaxed);
+        // a limit and no offset read: the gate is shut
+        w.shared.rtt_limit_ns.store(i64::from(unsound), Relaxed);
+        w.open_the_lot();
+        assert!(w.orders().is_empty(), "{why}: {:?}", w.orders());
+        let held: Vec<_> = w
+            .told
+            .rows
+            .iter()
+            .filter(|r| r.what == What::Held)
+            .map(|r| r.flags)
+            .collect();
+        assert!(
+            !held.is_empty() && held.iter().all(|f| *f == why),
+            "{why}: {held:?}"
+        );
+    }
 }

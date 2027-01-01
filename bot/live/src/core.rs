@@ -45,6 +45,9 @@ pub trait LiveCore: Core {
         Tally::default()
     }
 
+    /// The steady clock read just before the wall clock of the next [`LiveCore::turn`].
+    fn wall_read(&mut self, _before: Ns) {}
+
     /// Why the core refused the last send of a coin and side `Blind`.
     fn blind(&self, _coin: Coin, _side: Side) -> Option<Blind> {
         None

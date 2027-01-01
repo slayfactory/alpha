@@ -100,6 +100,8 @@ const BLIND_NS: Ns = 700 * NS_IN_MS;
 const AGAIN_TOLD_NS: Ns = 60_000 * NS_IN_MS;
 /// The wall clock moved this much apart from the monotonic one between two turns: it has jumped.
 const JUMP_NS: Ns = 20 * NS_IN_MS;
+/// The wall and the steady clock read further apart than this are no pair.
+pub const APART_NS: Ns = 3 * NS_IN_MS;
 /// A refused close waits this long for the exchange's time; then the core is told of the refusal.
 const HELD_NS: Ns = 1_000 * NS_IN_MS;
 pub const SURE_NS: Ns = 60_000 * NS_IN_MS;
@@ -341,6 +343,7 @@ struct Desk<M: Maker, P: Pulse> {
     clock_doubt: bool,
     /// The doubt is of a jump seen, not of one refused stamp.
     jumped: bool,
+    apart: bool,
     /// When the exchange's time was last learned while in doubt.
     learned_at: Ns,
     clock_told: Ns,
@@ -411,7 +414,7 @@ struct Desk<M: Maker, P: Pulse> {
     len: usize,
     out: Vec<u8>,
     /// Entries are held by the program that carries the hands: its past is not in, or it is stopping.
-    held: bool,
+    held: Option<&'static str>,
     /// An order's text written each turn, so that the code and the memory of the next one are warm.
     side: Vec<u8>,
     warm: Option<Act>,
@@ -504,6 +507,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 skew: Skew::default(),
                 clock_doubt: false,
                 jumped: false,
+                apart: false,
                 learned_at: NEVER,
                 clock_told: NEVER,
                 time_next: NEVER,
@@ -550,7 +554,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 head: 0,
                 len: 0,
                 out: Vec::with_capacity(REQUEST_MAX),
-                held: false,
+                held: None,
                 side: Vec::with_capacity(REQUEST_MAX),
                 warm,
             },
@@ -659,8 +663,14 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     }
 
     /// No entry goes out while held; exits, cancels and questions do.
-    pub fn hold_entries(&mut self, held: bool) {
-        self.desk.held = held;
+    /// `why` is what the record says of an entry held back so; `None` opens.
+    pub fn hold_entries(&mut self, why: Option<&'static str>) {
+        self.desk.held = why;
+    }
+
+    /// The two clocks of the next [`Hands::poll`] were read more than [`APART_NS`] apart: no jump is judged by them.
+    pub fn pair_apart(&mut self) {
+        self.desk.apart = true;
     }
 
     /// Is the account flat or equal to the disk, as the start wants it?
@@ -683,7 +693,12 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         let account = d.account.settled && !d.account.foreign && !d.refused;
         let clock = d.clock_fine_at(now.mono);
         let sound = !d.stopped && d.disk_ok && clock && !d.fired && !d.clock_doubt;
-        !d.held && sound && account && d.stream_up && guard && !d.resting.closes_all(now.mono)
+        d.held.is_none()
+            && sound
+            && account
+            && d.stream_up
+            && guard
+            && !d.resting.closes_all(now.mono)
     }
 
     /// What has been told since the last call.
@@ -713,8 +728,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     /// The first thing that shuts the door on an entry of `coin`.
     fn shut_why(&self, coin: Coin, now: Tick) -> Option<&'static str> {
         let d = &self.desk;
-        let why = if d.held {
-            "the program is stopping"
+        let why = if let Some(why) = d.held {
+            why
         } else if d.stopped {
             "the exchange said stop"
         } else if !d.disk_ok {
@@ -742,7 +757,6 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     /// One act of the core, on the wire before this returns.
     pub fn act(&mut self, act: &Act, now: Tick) {
         let now_ms = now.at.div_euclid(NS_IN_MS);
-        self.desk.watch_clock(now);
         self.desk.watch_guard(now.mono);
         let entry = matches!(
             act,
@@ -1479,7 +1493,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         self.skew.refused();
     }
 
+    /// The poll's pair only: an act's time is its event's, read before whatever waited in front of it.
     fn watch_clock(&mut self, now: Tick) {
+        if std::mem::take(&mut self.apart) {
+            return;
+        }
         let Some(last) = self.last_tick.replace(now) else {
             return;
         };

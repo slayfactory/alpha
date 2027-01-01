@@ -1221,6 +1221,21 @@ fn the_clock_jumps() {
     }
 }
 
+/// A thread held between its two clock readings sees a jump that is none: such a pair is not judged, the next one is.
+#[test]
+fn a_pair_of_clocks_read_apart_is_not_judged() {
+    let mut h = H::start(None, true);
+    h.calm();
+    h.step(10);
+    assert!(h.hands.open_for_entries(h.tick()));
+    h.skew = 900 * NS_IN_MS;
+    h.hands.pair_apart();
+    h.hands.poll(h.tick());
+    assert!(h.hands.open_for_entries(h.tick()));
+    h.hands.poll(h.tick());
+    assert!(!h.hands.open_for_entries(h.tick()));
+}
+
 /// 2i. The listen key: expired; renewed as another one; a renewal that fails.
 #[test]
 fn the_listen_key() {

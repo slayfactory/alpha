@@ -247,3 +247,29 @@ fn a_hole_is_one_line_with_the_prints_at_its_edges() {
     );
     assert_eq!(lines, [want]);
 }
+
+/// The dry form, its delay line on: the gate hears the prints. Lines of a shut gate over four minutes, each print heard
+/// `late_ms` after its stamp; the first minute is a part of one and is not judged.
+fn shut_lines(late_ms: i64) -> usize {
+    let mut w = World::new(Some(2_000));
+    let shared = w.engine.hub.shared.clone();
+    shared.rtt_limit_ns.store(5 * MS, Relaxed);
+    shared.judged_only.store(true, Relaxed);
+    let mut lines = 0;
+    for i in 0..480 {
+        let t = 500 * i;
+        w.say(0, 1 + i as u64, t, t + late_ms);
+        shared.offset_at_ns.store((T0 + t) * MS, Relaxed);
+        w.engine.judge_clock((T0 + t + late_ms) * MS);
+        while let Some(r) = w.records.pop() {
+            lines += usize::from(matches!(r, Rec::WouldShut { .. }));
+        }
+    }
+    lines
+}
+
+#[test]
+fn the_dry_gate_with_the_line_hears_its_prints() {
+    assert_eq!(shut_lines(1), 1);
+    assert_eq!(shut_lines(8), 4);
+}

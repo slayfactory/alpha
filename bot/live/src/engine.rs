@@ -5,7 +5,7 @@
 //! the core judges a ms at the first print of a later one (spec 4.2), whichever connection brought it.
 
 use crate::blind::{Blind, Census};
-use crate::clock::{now_ns, pin, thread_cpu_ns};
+use crate::clock::{mono_ns, now_ns, pin, thread_cpu_ns};
 use crate::conn::{Conn, Stamp};
 use crate::core::{LiveCore, Sink};
 use crate::ids::{Ids, Seen};
@@ -458,7 +458,8 @@ impl<C: LiveCore> Hub<C> {
             c.last_t = w.t_ms;
         }
         let at = w.got_ns + self.shared.offset_ns.load(Relaxed);
-        if market && self.line.is_none() {
+        // the dry form's line too: `at` is when the print was heard, not when it left the line
+        if market {
             self.sound.print(at - w.t_ms * NS_IN_MS);
         }
         let began = now_ns();
@@ -728,6 +729,41 @@ impl<C: LiveCore> Engine<C> {
         }
     }
 
+    /// The clock's gate, by the feed's word and the offset's age.
+    fn judge_clock(&mut self, now: i64) {
+        if self.hub.shared.rtt_limit_ns.load(Relaxed) > 0 {
+            let offset_at = self.hub.shared.offset_at_ns.load(Relaxed);
+            let (sound, quickest_ns) = self.hub.sound.judge(now, offset_at);
+            let error = self.hub.shared.clock_error_ns.load(Relaxed);
+            self.hub.core.clock(sound, error);
+            if self.hub.shared.judged_only.load(Relaxed) {
+                // each minute the gate would have been shut, by the feed's word or by the hands' own limit
+                let minute = now / 60_000_000_000;
+                if (!sound || error > CLOCK_NS) && minute != self.shut_minute {
+                    self.shut_minute = minute;
+                    let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
+                    self.hub.push(Rec::WouldShut {
+                        quickest_ns,
+                        error_ns: error,
+                        at_ns,
+                    });
+                }
+            } else if self.sound != Some(sound) {
+                self.sound = Some(sound);
+                let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
+                self.hub.push(Rec::Clock {
+                    sound,
+                    quickest_ns,
+                    at_ns,
+                });
+            }
+        } else {
+            // not judged (dry, and the tests' made time): live settings always give a limit
+            let error = self.hub.shared.clock_error_ns.load(Relaxed);
+            self.hub.core.clock(true, error);
+        }
+    }
+
     /// One turn over every connection. `true` = something had come.
     pub fn step(&mut self) -> bool {
         while let Ok(cmd) = self.cmds.try_recv() {
@@ -770,6 +806,7 @@ impl<C: LiveCore> Engine<C> {
                 }
             }
         }
+        self.hub.core.wall_read(mono_ns());
         let now = now_ns();
         let at = now + self.hub.shared.offset_ns.load(Relaxed);
         any |= self.hub.release(now);
@@ -813,37 +850,7 @@ impl<C: LiveCore> Engine<C> {
                     at_ns: now + self.hub.shared.offset_ns.load(Relaxed),
                 });
             }
-            if self.hub.shared.rtt_limit_ns.load(Relaxed) > 0 {
-                let offset_at = self.hub.shared.offset_at_ns.load(Relaxed);
-                let (sound, quickest_ns) = self.hub.sound.judge(now, offset_at);
-                let error = self.hub.shared.clock_error_ns.load(Relaxed);
-                self.hub.core.clock(sound, error);
-                if self.hub.shared.judged_only.load(Relaxed) {
-                    // each minute the gate would have been shut, by the feed's word or by the hands' own limit
-                    let minute = now / 60_000_000_000;
-                    if (!sound || error > CLOCK_NS) && minute != self.shut_minute {
-                        self.shut_minute = minute;
-                        let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
-                        self.hub.push(Rec::WouldShut {
-                            quickest_ns,
-                            error_ns: error,
-                            at_ns,
-                        });
-                    }
-                } else if self.sound != Some(sound) {
-                    self.sound = Some(sound);
-                    let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
-                    self.hub.push(Rec::Clock {
-                        sound,
-                        quickest_ns,
-                        at_ns,
-                    });
-                }
-            } else {
-                // not judged (dry, and the tests' made time): live settings always give a limit
-                let error = self.hub.shared.clock_error_ns.load(Relaxed);
-                self.hub.core.clock(true, error);
-            }
+            self.judge_clock(now);
             // once the feed is heard again: the closes must reach the minute the listening began in
             let silences = self.hub.core.silences();
             if silences != self.silences && self.hub.core.heard() {

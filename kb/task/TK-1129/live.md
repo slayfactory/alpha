@@ -195,7 +195,7 @@ are those of `bot/replay`'s own table (`rows::HEAD`, `rows::read` takes it as it
 | `step`, `lot` | the price step the send was judged with (D-1's) and the lot step |
 | `usd` | **on `exit` rows**: that piece's result, fees in (paper in a dry run), 0 elsewhere; the replay's puts a lot's sum on its first fill row |
 | `flags` | `exit`: `take`, `limit`, `market stop`, `market colour`, `market silence`, `market restart`; `send`: `oldstep` = D-1's step was missing and D-2's stood |
-| `flags` of the new ones | `held`: why (`clock`, `guard fired`, `account`, …); `refused`: the exchange's code (0 = post-only); `sold`: `guard`, `stop`, `bot` |
+| `flags` of the new ones | `held`: why (`clock`, `the past is not in yet`, `the program is stopping`, `guard fired`, …); `refused`: the exchange's code (0 = post-only); `sold`: `guard`, `stop`, `bot` |
 
 Each send the core gives ends in exactly one of: `held`, `refused`, `unfilled`, filled in full by `fill` rows (entry) or `exit`
 rows (close). A cancel or a question about a position is no order and has no row. `rows::read` of `bot/replay` takes the new
