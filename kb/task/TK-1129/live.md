@@ -25,7 +25,7 @@ the same on srv.
 
 ## The feed
 
-- `wss://fstream.binance.com/public/stream`, `<symbol>@trade`, every coin of our pool (below; 482 on 1 January 2027, В-409)
+- `wss://fstream.binance.com/public/stream`, `<symbol>@trade`, every coin of our pool (below; 515 on 1 January 2027)
   on each of N connections; the other contracts keep their place in the coin table and are not listened to. `SUBSCRIBE` in batches of 200, 250 ms apart. Each line to one name takes an address
   none of the last four got (`bot/net/src/addr.rs`): on 1 January 2027 both price lines and the account's stood on one of the eight.
 - Limits: 1 024 streams a connection, 10 incoming messages a second, 24 h a connection, ping every 3 min
@@ -59,7 +59,7 @@ the same on srv.
 | what | from where |
 |---|---|
 | yesterday's price step | own count of a whole day of raw prints, joined; else the public daily `aggTrades` zip of D-1, asked again every 10 min while missing; an empty list is never saved |
-| what is traded | only a `PERPETUAL` on a crypto coin (`underlyingType` `COIN`) quoted in `USDT`, never a coin of `LEFT_OUT` (`bot/src/types.rs`: `LYNUSDT`, В-356, and 33 large coins that never move, В-409): 482 of the 837 on 1 January 2027. The rest are not listened to |
+| what is traded | only a `PERPETUAL` on a crypto coin (`underlyingType` `COIN`) quoted in `USDT`, never a coin of `LEFT_OUT` (`bot/src/types.rs`: `LYNUSDT`, В-356): 515 of the 837 on 1 January 2027; the large coins that never move (В-409) go by a list counted each day, not built yet. The rest are not listened to |
 | after a silence (16A.13) or a hole | the 240 closes of the traded coins off the list are asked again, printed coins first, 100 ms apart; a dry run on the stamps has no silence rule |
 | a bar's end (11.4) | both close it 5 ms after its end: live by the clock, dry on the exchange's stamps |
 | D-1 not out yet | dry: the step of D-2 stands, the send's row says `oldstep` (`--no-old-step`: no trade); live: no trade (16A.3) |

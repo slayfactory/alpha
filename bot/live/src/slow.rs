@@ -448,7 +448,7 @@ mod tests {
         let body = format!(
             r#"{{"symbols":[{},{},{},{},{},{}]}}"#,
             one("AUSDT", "PERPETUAL", "COIN", "USDT"),
-            one("BTCUSDT", "PERPETUAL", "COIN", "USDT"),
+            one("BUSDT", "PERPETUAL", "COIN", "EUR"),
             one("LYNUSDT", "PERPETUAL", "COIN", "USDT"),
             one("AUSDC", "PERPETUAL", "COIN", "USDC"),
             one("BTCDOMUSDT", "PERPETUAL", "INDEX", "USDT"),
