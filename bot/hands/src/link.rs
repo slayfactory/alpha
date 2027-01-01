@@ -14,6 +14,8 @@ pub trait Link {
     /// One text message. Must not hold the thread: an error = the link is of no more use.
     fn send(&mut self, text: &[u8]) -> io::Result<()>;
     fn ping(&mut self) -> io::Result<()>;
+    /// `text` goes the way of a send as far as it can without reaching the other end ([`Conn::warm`]).
+    fn warm(&mut self, _text: &[u8]) {}
     /// Every whole message that has come; `Ok(true)` = bytes came.
     fn poll(&mut self, on: impl FnMut(&[u8])) -> io::Result<bool>;
 }
@@ -25,6 +27,10 @@ impl Link for Conn {
 
     fn ping(&mut self) -> io::Result<()> {
         Conn::ping(self)
+    }
+
+    fn warm(&mut self, text: &[u8]) {
+        Conn::warm(self, text);
     }
 
     fn poll(&mut self, mut on: impl FnMut(&[u8])) -> io::Result<bool> {

@@ -56,6 +56,22 @@ impl Half {
         })
     }
 
+    /// A half of the same cipher with a key of zeros, for a text that is sealed and thrown away ([`crate::conn::Conn::warm`]):
+    /// it holds no secret and what it seals is never sent.
+    pub fn spare(&self) -> io::Result<Half> {
+        let algorithm = self.key.algorithm();
+        let zeros = [0u8; 32];
+        let key = zeros
+            .get(..algorithm.key_len())
+            .ok_or_else(|| bad("the key's length"))?;
+        let key = UnboundKey::new(algorithm, key).map_err(|_| bad("key"))?;
+        Ok(Half {
+            key: LessSafeKey::new(key),
+            iv: [0; 12],
+            seq: 0,
+        })
+    }
+
     fn nonce(&mut self) -> Nonce {
         let mut n = self.iv;
         for (a, b) in n.iter_mut().skip(4).zip(self.seq.to_be_bytes()) {

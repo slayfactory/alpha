@@ -69,7 +69,14 @@ pub fn client(out: &mut [u8], opcode: u8, payload: &[u8], mask: u32) -> Option<u
     }
     let key = mask.to_le_bytes();
     k.copy_from_slice(&key);
-    for ((o, p), m) in body.iter_mut().zip(payload).zip(key.iter().cycle()) {
+    // eight bytes at a time: the key twice over is the same mask
+    let wide = u64::from(mask) * 0x0000_0001_0000_0001;
+    let (to, to_rest) = body.as_chunks_mut::<8>();
+    let (from, from_rest) = payload.as_chunks::<8>();
+    for (o, p) in to.iter_mut().zip(from) {
+        *o = (u64::from_le_bytes(*p) ^ wide).to_le_bytes();
+    }
+    for ((o, p), m) in to_rest.iter_mut().zip(from_rest).zip(key.iter().cycle()) {
         *o = p ^ m;
     }
     Some(total)
@@ -108,5 +115,20 @@ mod tests {
             .collect();
         assert_eq!(plain, b"abcdef");
         assert_eq!(client(&mut out[..4], TEXT, b"abcdef", 1), None);
+    }
+
+    #[test]
+    fn a_client_frame_of_every_length_is_masked_byte_by_byte() {
+        let text: Vec<u8> = (0..=255).collect();
+        let mut out = [0u8; 300];
+        for n in 0..40 {
+            let end = client(&mut out, TEXT, &text[..n], 0x8877_6655).unwrap();
+            let got: Vec<u8> = out[end - n..end]
+                .iter()
+                .zip([0x55_u8, 0x66, 0x77, 0x88].iter().cycle())
+                .map(|(a, k)| a ^ k)
+                .collect();
+            assert_eq!(got, &text[..n], "{n} bytes");
+        }
     }
 }

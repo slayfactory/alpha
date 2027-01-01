@@ -187,6 +187,34 @@ fn the_road_without_a_socket() {
     let mut sym = Symbols::default();
     sym.insert(b"BTCUSDT").unwrap();
 
+    if wants("empty") {
+        // one turn of the spinning thread is some of these
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let sock = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        sock.set_nonblocking(true).unwrap();
+        let mut buf = [0; 64];
+        show("a read of a socket with nothing", n, || {
+            let r = io::Read::read(&mut &sock, &mut buf);
+            assert!(black_box(r).is_err());
+        });
+        let fd = std::os::fd::AsRawFd::as_raw_fd(&sock);
+        let mut five = [libc::pollfd {
+            fd,
+            events: libc::POLLIN,
+            revents: 0,
+        }; 5];
+        show("one poll of five sockets with nothing", n, || {
+            // SAFETY: the array is live and as long as said.
+            black_box(unsafe { libc::poll(five.as_mut_ptr(), 5, 0) });
+        });
+    }
+
+    if wants("parse") {
+        show("the trade's json alone", n, || {
+            black_box(parse::frame(black_box(trade), &sym));
+        });
+    }
+
     if wants("print") {
         // records of one trade each, sealed ahead
         let mut tx = half(0);

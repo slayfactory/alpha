@@ -2,7 +2,7 @@
 //! through the first thread as it runs (feed, core and hands on one thread), the figure beside the hands' alone
 //! (`bot/hands/tests/loopback.rs`). `cargo test --release -p alpha-bot-live --test road -- --nocapture`; `ROAD_N=1000` for the
 //! figures, `ROAD_SPIN=1` for the thread that never sleeps. `ROAD_BURST=k`: the trades come `k` at once in one write and the
-//! order is made on the last of them. With `--features probe` the road is also printed stage by stage (`bot/net/src/probe.rs`).
+//! order is made on the last of them (`ROAD_AT=j`: on the j-th). With `--features probe` the road is also printed stage by stage (`bot/net/src/probe.rs`).
 
 #![cfg(target_os = "linux")]
 
@@ -55,10 +55,20 @@ fn burst() -> u64 {
     })
 }
 
-/// The print that gets an order: every [`EVERY`]th of the lone ones, the last of a burst.
+/// The print that gets an order: every [`EVERY`]th of the lone ones; of a burst the `ROAD_AT`th, else the last.
 fn ordered(id: u64) -> bool {
+    static AT: OnceLock<u64> = OnceLock::new();
     let k = burst();
-    id.is_multiple_of(if k > 1 { k } else { EVERY })
+    let at = *AT.get_or_init(|| {
+        std::env::var("ROAD_AT")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0)
+    });
+    match k {
+        1 => id.is_multiple_of(EVERY),
+        _ => id % k == at % k,
+    }
 }
 
 type Tls = StreamOwned<ServerConnection, TcpStream>;
