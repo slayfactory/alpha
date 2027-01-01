@@ -19,6 +19,8 @@ use std::time::{Duration, Instant};
 const IN: usize = 1 << 18;
 const PLAIN: usize = 1 << 20;
 const OUT: usize = 1 << 15;
+/// One read of the socket takes this at most: the first message of a long wait is not kept by the copy of all the rest.
+const READ: usize = 1 << 14;
 /// How long a write waits for room in the socket, unless [`Conn::set_send_wait`] says otherwise.
 const SEND_WAIT: Duration = Duration::from_secs(1);
 /// The send path is gone through this often between two sends ([`Conn::poll`]): often enough for it to stay in the caches,
@@ -346,7 +348,8 @@ impl Conn {
 
     /// One non-blocking read into the buffer of encrypted bytes; `None` = nothing came.
     fn fill(&mut self) -> io::Result<Option<Stamp>> {
-        let free = self.inc.get_mut(self.inc_len..).unwrap_or(&mut []);
+        let end = self.inc.len().min(self.inc_len + READ);
+        let free = self.inc.get_mut(self.inc_len..end).unwrap_or(&mut []);
         if free.is_empty() {
             return Err(bad("a TLS record larger than the buffer"));
         }

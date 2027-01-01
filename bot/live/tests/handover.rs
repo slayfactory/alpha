@@ -1,5 +1,7 @@
-//! TK-1129, N1 and N2 of `tk1129-verifier-2027-01-01-road.md`: a fresh connection that is dead already does not take the place
-//! of the living one; messages that came with the upgrade's answer are given without waiting for further bytes.
+//! TK-1129, the first thread's connections. N1 and N2 of `tk1129-verifier-2027-01-01-road.md`: a fresh connection that is dead
+//! already does not take the place of the living one; messages that came with the upgrade's answer are given without waiting
+//! for further bytes. The second pass of the road: a read takes 16 KB at most and loses nothing, and one connection is read to
+//! its end before the next one's copies.
 
 #![cfg(target_os = "linux")]
 
@@ -170,4 +172,71 @@ fn a_connection_that_ends_in_the_read_of_its_first_print_does_not_replace_the_li
     // the dead one's print is heard, and the living one goes on
     assert_eq!(prints, [1, 2]);
     assert_eq!(shared.want.load(Relaxed), 1, "another is asked for");
+}
+
+#[test]
+fn a_message_longer_than_a_read_comes_whole() {
+    let (mut conn, says) = open(Say {
+        records: vec![UPGRADE.to_vec()],
+        bye: false,
+    });
+    let long = |n: usize, byte: u8| {
+        let mut out = vec![0x81, 126];
+        out.extend_from_slice(&(n as u16).to_be_bytes());
+        out.resize(out.len() + n, byte);
+        out
+    };
+    // a record as long as a record may be, and a message over three of them
+    let big = long(40_000, b'b');
+    let mut records = vec![long(16_380, b'a')];
+    records.extend(big.chunks(16_000).map(<[u8]>::to_vec));
+    records.push(long(5, b'c'));
+    says.send(Say {
+        records,
+        bye: false,
+    })
+    .unwrap();
+    std::thread::sleep(Duration::from_millis(100));
+    let mut got = Vec::new();
+    while conn.poll(|p, _| got.push((p.len(), p[0]))).unwrap() {}
+    assert_eq!(got, [(16_380, b'a'), (40_000, b'b'), (5, b'c')]);
+}
+
+#[test]
+fn a_connection_is_read_to_its_end_before_the_next_ones_copies() {
+    let answer = || Say {
+        records: vec![UPGRADE.to_vec()],
+        bye: false,
+    };
+    let ((first, first_says), (second, second_says)) = (open(answer()), open(answer()));
+    let mut sym = Symbols::default();
+    sym.insert(b"BTCUSDT").unwrap();
+    let shared = Arc::new(Shared::default());
+    let (producer, mut log) = ring::<Rec>(1 << 12);
+    let (cmds, rx) = sync_channel(4);
+    let mut engine = Engine::new(sym, NoCore, producer, shared.clone(), rx, 2, false);
+    for (slot, conn) in [first, second].into_iter().enumerate() {
+        let conn = Box::new(conn);
+        assert!(cmds.send(Cmd::Link { slot, conn }).is_ok());
+    }
+    engine.step();
+    // 500 prints, some 90 KB, waiting on both
+    for says in [&first_says, &second_says] {
+        let records = (1..=500).map(trade).collect();
+        says.send(Say {
+            records,
+            bye: false,
+        })
+        .unwrap();
+    }
+    std::thread::sleep(Duration::from_millis(200));
+    engine.step();
+    let mut from = [0, 0];
+    while let Some(r) = log.pop() {
+        if let Rec::Print(p) = r {
+            from[usize::from(p.slot)] += 1;
+        }
+    }
+    assert_eq!(from, [500, 0]);
+    assert_eq!(shared.again.load(Relaxed), 500);
 }
