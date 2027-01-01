@@ -1009,11 +1009,34 @@ fn pick(a: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// The worst lot of each directory of lot tables: $ of one order, the mean of its four grids.
+fn worst(dirs: &[String]) -> Result<()> {
+    for dir in dirs {
+        let mut by: HashMap<(String, i8, i64), (f64, u32)> = HashMap::new();
+        for entry in std::fs::read_dir(dir).with_context(|| dir.clone())? {
+            for l in Table::read(&entry?.path())?.lots {
+                let e = by.entry((l.coin.clone(), l.sd, l.send)).or_default();
+                e.0 += dollars(&l);
+                e.1 += 1;
+            }
+        }
+        let low = by
+            .values()
+            .map(|&(usd, n)| usd / f64::from(n.max(1)))
+            .fold(0.0, f64::min);
+        println!("worst\t{dir}\t{low:.2}");
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().skip(1).collect();
     if let [word, rest @ ..] = a.as_slice() {
         if word == "pick" {
             return pick(rest);
+        }
+        if word == "worst" {
+            return worst(rest);
         }
     }
     let [out, threads, symbols, roots, tables @ ..] = a.as_slice() else {
