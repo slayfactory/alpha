@@ -564,6 +564,12 @@ fn a_left_out_coin_exits_its_lot_and_returns_blind() {
     r.bot.set_out(Coin(0), false);
     r.bot.renew(Coin(0));
     let t = at + 400_000;
+    assert_eq!(r.bot.blind_at(Coin(0), t), Some(Blind::NoPrint));
     r.one(t, 0, p(88_000), true);
-    assert_eq!(blow(&mut r, t + 500), Some(Err(Why::Blind)));
+    let warm_up = r.bot.blind_at(Coin(0), t);
+    assert!(matches!(warm_up, Some(Blind::WarmUp { .. })), "{warm_up:?}");
+    // no bars of its own yet: the fall is not even judged, and nothing is sent
+    let (sends, whys) = (r.sends().len(), r.whys().len());
+    blow(&mut r, t + 500);
+    assert_eq!((r.sends().len(), r.whys().len()), (sends, whys));
 }
