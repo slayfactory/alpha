@@ -1,0 +1,321 @@
+diff --git a/bot/hands/src/dummy.rs b/bot/hands/src/dummy.rs
+index de27e3d..a86c5ce 100644
+--- a/bot/hands/src/dummy.rs
++++ b/bot/hands/src/dummy.rs
+@@ -21,10 +21,13 @@ const LEAST_USD: Usd = 5 * E8;
+ const AFTER_REAL_NS: Ns = 1_000 * NS_IN_MS;
+ /// One a coin in this long.
+ const EVERY_NS: Ns = 10_000 * NS_IN_MS;
+-/// An account's word of a position in the coin of a dummy is the dummy's for this long.
++/// A dummy whose end is known is kept this long, one whose end is not for [`EVERY_NS`]: its coin is named to the guard, and the
++/// account's word of a position there is the dummy's.
+ const HIDE_NS: Ns = 2_000 * NS_IN_MS;
+ /// A dummy with no word this long is written down as it is.
+ const WAIT_NS: Ns = 3_000 * NS_IN_MS;
++/// The most one may cost: beside `max_out_usd` 420 it stays under the guard's 505 $.
++const MOST_USD: Usd = 25 * E8;
+ /// Half of the exchange's 300 orders in 10 s and of its 1 200 in a minute.
+ const HALF_TEN_S: u32 = 150;
+ const HALF_MINUTE: u32 = 600;
+@@ -127,13 +130,12 @@ impl Dummies {
+         self.pending.iter().flatten().map(|p| p.shot.coin)
+     }
+ 
+-    /// Is an account's word of a position here a dummy's doing?
+-    pub(crate) fn hides(&self, coin: Coin, side: Side, now: Ns) -> bool {
+-        self.pending.iter().flatten().any(|p| {
+-            p.shot.coin == coin
+-                && p.shot.side == side
+-                && (now.saturating_sub(p.sent) < HIDE_NS || p.filled > p.sold)
+-        })
++    /// The dummy an account's word of a position here can be about: one whose end is not known, or one that has filled.
++    pub(crate) fn behind(&self, coin: Coin, side: Side) -> Option<u32> {
++        let mut all = self.pending.iter().flatten();
++        let here = |p: &&Pending| p.shot.coin == coin && p.shot.side == side;
++        all.find(|p| here(p) && (!p.over || p.filled > 0))
++            .map(|p| p.n)
+     }
+ 
+     fn slot(&mut self, n: u32) -> Option<&mut Pending> {
+@@ -160,6 +162,9 @@ fn price_and_size(side: Side, last: Px, tick: Px, step: Qty, min_usd: Usd) -> Op
+     let usd = i128::from(LEAST_USD.max(min_usd));
+     let coins = (usd * i128::from(E8) + low - 1) / low;
+     let qty = up(coins, i128::from(step));
++    if qty * px.max(i128::from(last)) / i128::from(E8) > i128::from(MOST_USD) {
++        return None;
++    }
+     Some((Px::try_from(px).ok()?, Qty::try_from(qty).ok()?))
+ }
+ 
+@@ -186,7 +191,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
+                 let two = *refusals >= 2 && !d.off;
+                 d.off |= two;
+                 if let Some(p) = d.slot(n) {
+-                    (p.answered, p.over) = (true, true);
++                    // a refusal can be a 5xx, which says nothing of the order: its end is the stream's to tell
++                    (p.answered, p.over) = (true, p.over || code == 0);
+                     p.shot.answer_ns = now_ns();
+                     p.shot.ack_ms = stamp_ms;
+                     p.shot.code = code;
+@@ -231,7 +237,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
+     }
+ 
+     /// `cum` coins of dummy `n` have filled: they are to be sold, and no more are sent.
+-    fn dummy_filled(&mut self, n: u32, cum: Qty, stamp_ms: i64) {
++    pub(crate) fn dummy_filled(&mut self, n: u32, cum: Qty, stamp_ms: i64) {
+         let Some(d) = self.dummy.as_deref_mut() else {
+             return;
+         };
+@@ -376,7 +382,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
+         });
+         let other = other.ok_or("no second connection")?;
+         let c = self.desk.coins.get(coin).copied().ok_or("no contract")?;
+-        let (px, qty) = price_and_size(side, last, c.tick, c.step, min_usd).ok_or("no price")?;
++        let (px, qty) =
++            price_and_size(side, last, c.tick, c.step, min_usd).ok_or("no price or too big")?;
+         let free = d.pending.iter().position(Option::is_none);
+         let free = free.ok_or("too many unanswered")?;
+         let n = d.n.wrapping_add(1);
+@@ -421,9 +428,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
+         }
+         d.used += 1;
+         mark(&mut d.last_dummy, coin, now.mono);
+-        if let Some(seat) = self.desk.seats.get_mut(other) {
+-            seat.waits(b'd', n, now.mono);
+-        }
++        // not in the seat's waiting: an order the exchange holds over STUCK_NS would make the connection suspect, and a real entry
++        // would find none
+         self.desk.limits.count_one(now_ms);
+         Ok(())
+     }
+@@ -447,7 +453,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
+                 self.desk.tell(Told::Dummy(p.shot));
+             }
+             let written = p.written || write;
+-            let free = written && p.filled <= sold && age >= HIDE_NS;
++            let kept = if p.over { HIDE_NS } else { EVERY_NS };
++            let free = written && p.filled <= sold && age >= kept;
+             if let Some(to) = self
+                 .desk
+                 .dummy
+diff --git a/bot/hands/src/lib.rs b/bot/hands/src/lib.rs
+index 7cfb225..cb201d6 100644
+--- a/bot/hands/src/lib.rs
++++ b/bot/hands/src/lib.rs
+@@ -1831,8 +1831,17 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
+ 
+     fn tell(&mut self, what: Told) {
+         // the account's word of a dummy that filled is no news to the core: it would take the coins for a lot of its own
+-        if let Told::Position { coin, side, .. } = what {
+-            if self.dummys_position(coin, side) {
++        if let Told::Position {
++            coin,
++            side,
++            qty,
++            stamp_ms,
++            ..
++        } = what
++        {
++            if let Some(n) = self.dummys_position(coin, side) {
++                // hidden means sold: the dummy's own word may be late or lost
++                self.dummy_filled(n, qty, stamp_ms);
+                 return;
+             }
+         }
+@@ -1847,13 +1856,13 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
+         }
+     }
+ 
+-    /// Is a position of `coin` and `side` a dummy's, with no lot and no order of ours there?
+-    fn dummys_position(&self, coin: Coin, side: Side) -> bool {
+-        self.dummy
+-            .as_deref()
+-            .is_some_and(|d| d.hides(coin, side, self.turn_at))
+-            && self.ledger.coins(coin, side) == 0
+-            && !self.ledger.open().any(|r| r.coin == coin && r.side == side)
++    /// The dummy whose doing a position of `coin` and `side` is, with no lot and no order of ours there.
++    fn dummys_position(&self, coin: Coin, side: Side) -> Option<u32> {
++        let n = self.dummy.as_deref()?.behind(coin, side)?;
++        let mut open = self.ledger.open();
++        let ours =
++            self.ledger.coins(coin, side) != 0 || open.any(|r| r.coin == coin && r.side == side);
++        (!ours).then_some(n)
+     }
+ 
+     fn held_back_why(&mut self, act: &Act, why: &'static str) {
+@@ -2065,7 +2074,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
+                 } else {
+                     self.account.news += 1;
+                     if self.ledger.coins(p.coin, p.side) != p.coins
+-                        && !self.dummys_position(p.coin, p.side)
++                        && self.dummys_position(p.coin, p.side).is_none()
+                     {
+                         // the fill may follow: looked at a second later
+                         self.check_at.get_or_insert(now.mono + PING_NS);
+diff --git a/bot/hands/tests/tapes.rs b/bot/hands/tests/tapes.rs
+index 671df23..91a8e02 100644
+--- a/bot/hands/tests/tapes.rs
++++ b/bot/hands/tests/tapes.rs
+@@ -3358,3 +3358,43 @@ fn a_coin_outside_the_pool_raises_no_mode_alarm() {
+         assert_eq!(told, mode, "{pooled:?}");
+     }
+ }
++
++/// The exchange holds a dummy for seconds: its connection stays good, and the account's word alone sells what it bought.
++#[test]
++fn a_dummy_held_for_seconds_shuts_no_connection_and_its_fill_is_not_lost() {
++    let mut h = H::start(None, false);
++    h.calm();
++    h.hands.dummies(10, 0);
++    dummy(&mut h, 0, Side::Long, AT_100);
++    h.step(4_500);
++    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
++    let t = T0 + h.ms();
++    h.stream(format!(
++        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"-1","ps":"SHORT","ep":"103"}}]}}}}"#
++    ));
++    h.step(1);
++    let sale = format!("dc{RUN}-1");
++    let sales =
++        h.w.borrow()
++            .sent
++            .iter()
++            .filter(|s| s.2.contains(&sale))
++            .count();
++    assert_eq!(sales, 1, "{:?}", h.sent(0));
++    assert!(h.words().is_empty(), "the core was told: {:?}", h.words());
++    assert_eq!(h.alarms().iter().map(|a| a.1).collect::<Vec<_>>(), {
++        vec![Trouble::DummyFilled(Coin(0))]
++    });
++}
++
++#[test]
++fn a_dummy_refused_for_its_margin_shuts_no_entry() {
++    let mut h = H::start(None, false);
++    h.calm();
++    h.hands.dummies(10, 0);
++    dummy(&mut h, 0, Side::Long, AT_100);
++    h.api(1, error("d1", 400, -2019));
++    h.step(2);
++    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
++    assert!(h.open(), "a dummy's refusal shut the entries");
++}
+diff --git a/bot/live/src/disk.rs b/bot/live/src/disk.rs
+index 81ccbf3..827d688 100644
+--- a/bot/live/src/disk.rs
++++ b/bot/live/src/disk.rs
+@@ -25,6 +25,8 @@ use std::sync::Arc;
+ const MINUTE_NS: i64 = 60_000_000_000;
+ const BEFORE_NS: i64 = 1_000_000_000;
+ const AFTER_NS: i64 = 60_000_000_000;
++/// A coin's prints are kept in memory this long: a dummy is written down when its end is known, 3 s after its send at most.
++const KEPT_NS: i64 = 4_000_000_000;
+ /// Delay histogram of the whole run: buckets of 0.1 ms up to 10 s.
+ const BUCKETS: usize = 100_000;
+ 
+@@ -478,10 +480,7 @@ impl Disk {
+         self.minute.own_ns.push(p.own_ns);
+         self.totals.max_inside_us = self.totals.max_inside_us.max(u64::from(p.wait_ns / 1000));
+         if let Some(h) = self.history.get_mut(c) {
+-            while h
+-                .front()
+-                .is_some_and(|f| p.heard_ns - f.heard_ns > BEFORE_NS)
+-            {
++            while h.front().is_some_and(|f| p.heard_ns - f.heard_ns > KEPT_NS) {
+                 h.pop_front();
+             }
+             h.push_back(p);
+diff --git a/bot/replay/src/dummies/tests.rs b/bot/replay/src/dummies/tests.rs
+index 29bfaee..97a9cb9 100644
+--- a/bot/replay/src/dummies/tests.rs
++++ b/bot/replay/src/dummies/tests.rs
+@@ -27,6 +27,13 @@ fn waits_by_how_busy_the_coin_was() {
+         T + 104,
+         T + 110
+     );
++    // the account's list has the dummies too: no real order
++    let of_dummy = format!(
++        r#"{{"symbol":"BUSDT","clientOrderId":"d1-1","status":"EXPIRED","side":"SELL","positionSide":"SHORT","timeInForce":"IOC","price":"1.03","avgPrice":"0","executedQty":"0","time":{},"updateTime":{}}}"#,
++        T + 104,
++        T + 104
++    );
++    let orders = format!("{orders}\n{of_dummy}\n");
+     let table = table(&text, &prints, &orders, None).unwrap();
+     assert_eq!(
+         table,
+diff --git a/bot/replay/src/dummies.rs b/bot/replay/src/dummies.rs
+index 0231157..738bd26 100644
+--- a/bot/replay/src/dummies.rs
++++ b/bot/replay/src/dummies.rs
+@@ -11,7 +11,7 @@ use std::fmt::Write as _;
+ 
+ use anyhow::{Context, Result};
+ 
+-use crate::road::{order, record, Order, Prints};
++use crate::road::{of_dummy, order, record, Order, Prints};
+ 
+ pub const HEAD: &str = "kind\tprints_10ms\tn\twait_p50_ms\twait_p90_ms\twait_max_ms";
+ 
+@@ -48,7 +48,8 @@ fn dummies(text: &str) -> Result<(Vec<Dummy>, BTreeMap<String, usize>)> {
+         let number = |v: &str| v.parse::<i64>().with_context(|| line.to_string());
+         let (ack, stream) = (number(ack_ms)?, number(stream_ms)?);
+         let stamp_ms = if stream > 0 { stream } else { ack };
+-        if why != "-" || stamp_ms == 0 {
++        // an unanswered one may have the stamp of its `NEW` only: that is no end
++        if why != "-" || stamp_ms == 0 || status == "unanswered" {
+             let word = if why == "-" { status } else { why };
+             *other.entry(word.to_string()).or_insert(0) += 1;
+             continue;
+@@ -137,7 +138,8 @@ pub fn table(text: &str, prints: &str, orders: &str, rtt_us: Option<i64>) -> Res
+         let n = busy(&prints, &d.coin, from(d));
+         add(d.kind, n, d.stamp_ms * 1_000 - (d.send_us + rtt / 2));
+     }
+-    for line in orders.lines().filter(|l| !l.trim().is_empty()) {
++    let real = |l: &&str| !l.trim().is_empty() && !of_dummy(l);
++    for line in orders.lines().filter(real) {
+         let o = order(line)?;
+         let sent_ms = (o.received * 1_000 - rtt / 2).div_euclid(1_000);
+         let n = busy(&prints, &o.coin, sent_ms);
+diff --git a/bot/replay/src/road.rs b/bot/replay/src/road.rs
+index 29ee292..c1754ac 100644
+--- a/bot/replay/src/road.rs
++++ b/bot/replay/src/road.rs
+@@ -94,6 +94,14 @@ pub(crate) fn order(line: &str) -> Result<Order> {
+     })
+ }
+ 
++/// Is this line of `allOrders` a dummy or the sale of one (`d<run>-<n>`, `dc<run>-<n>`)? It is no order of a lot.
++pub(crate) fn of_dummy(line: &str) -> bool {
++    let v: Option<Value> = serde_json::from_str(line).ok();
++    v.as_ref()
++        .and_then(|v| v.get("clientOrderId")?.as_str())
++        .is_some_and(|id| id.starts_with('d'))
++}
++
+ /// Each coin's prints by trade id: the windows of two sends hold the same prints.
+ pub(crate) type Prints = BTreeMap<(String, u64), Print>;
+ 
+@@ -152,7 +160,8 @@ fn after(ns: i64, base_ms: i64) -> String {
+ pub fn table(sends: &str, events: &str, orders: &str) -> Result<String> {
+     let (sent, prints) = record(sends)?;
+     let mut all = Vec::new();
+-    for line in orders.lines().filter(|l| !l.trim().is_empty()) {
++    let real = |l: &&str| !l.trim().is_empty() && !of_dummy(l);
++    for line in orders.lines().filter(real) {
+         all.push(order(line)?);
+     }
+     all.sort_by_key(|o| (o.received, o.id));
+diff --git a/bot/wire/src/hear.rs b/bot/wire/src/hear.rs
+index 6f1dcaf..72278cf 100644
+--- a/bot/wire/src/hear.rs
++++ b/bot/wire/src/hear.rs
+@@ -684,7 +684,8 @@ impl Hearer {
+             .and_then(Val::code)
+             .or_else(|| matches!(status, 418 | 429).then_some(-1003));
+         let known = code.unwrap_or(0);
+-        if STOPS.contains(&known) {
++        // a dummy's refusal (its margin, its coin) shuts no entry: a real order hears of it for itself
++        if STOPS.contains(&known) && letter != b'd' {
+             sink(Heard::Stop(known));
+         }
+         if HOLDS.contains(&known) {
