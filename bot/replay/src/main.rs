@@ -580,6 +580,7 @@ fn road_day(f: &Flags) -> Result<()> {
     let events = read(dir.join(format!("events-{date}.log")))?;
     let orders = texts(many(f, "orders"))?.concat();
     print!("{}", road::table(&sends, &events, &orders)?);
+    Ok(())
 }
 
 fn late_sticks(f: &Flags) -> Result<()> {
