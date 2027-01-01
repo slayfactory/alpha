@@ -3,6 +3,7 @@
 //! on the slow thread, and the ready connection is handed over.
 
 use crate::clock::now_ns;
+use crate::probe;
 use crate::record::{self, Half};
 use crate::ws;
 use rustls::client::UnbufferedClientConnection;
@@ -260,6 +261,7 @@ impl Conn {
 
     /// One frame of ours, sealed and sent.
     fn send_frame(&mut self, opcode: u8, payload: &[u8]) -> io::Result<()> {
+        probe::mark(probe::TEXT);
         self.mask = self
             .mask
             .wrapping_mul(0x0019_660d)
@@ -269,11 +271,14 @@ impl Conn {
         let n = self
             .tx
             .seal(self.frame.get(..n).unwrap_or(&[]), &mut self.out)?;
-        send_all(
+        probe::mark(probe::SEALED);
+        let sent = send_all(
             self.sock.as_raw_fd(),
             self.out.get(..n).unwrap_or(&[]),
             self.send_wait,
-        )
+        );
+        probe::mark(probe::SENT);
+        sent
     }
 
     /// A write that finds no room for this long fails, and the connection is of no more use: the orders' connection does not let a
@@ -367,7 +372,10 @@ impl Conn {
         let Some(stamp) = self.fill()? else {
             return Ok(false);
         };
+        probe::set(probe::STAMP, stamp.rx_ns);
+        probe::set(probe::READ, stamp.got_ns);
         self.open_records()?;
+        probe::mark(probe::OPENED);
         let mut at = 0;
         loop {
             let rest = self.plain.get(at..self.plain_len).unwrap_or(&[]);

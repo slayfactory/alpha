@@ -1,7 +1,8 @@
 //! The joined program on loopback: the time from the kernel's receive stamp of a trade's frame to the return of the order's write,
 //! through the first thread as it runs (feed, core and hands on one thread), the figure beside the hands' alone
 //! (`bot/hands/tests/loopback.rs`). `cargo test --release -p alpha-bot-live --test road -- --nocapture`; `ROAD_N=1000` for the
-//! figures, `ROAD_SPIN=1` for the thread that never sleeps.
+//! figures, `ROAD_SPIN=1` for the thread that never sleeps. `ROAD_BURST=k`: the trades come `k` at once in one write and the
+//! order is made on the last of them. With `--features probe` the road is also printed stage by stage (`bot/net/src/probe.rs`).
 
 #![cfg(target_os = "linux")]
 
@@ -9,7 +10,7 @@ use std::io::{self, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::mpsc::sync_channel;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use alpha_bot::coin::Rules;
@@ -28,6 +29,7 @@ use alpha_bot_live::live::{Live, OnDisk};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::ring;
 use alpha_bot_net::clock::mono_ns;
+use alpha_bot_net::probe;
 use alpha_bot_wire::json::{self, Val};
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -40,6 +42,24 @@ static PLACED: AtomicU32 = AtomicU32::new(0);
 const EVERY: u64 = 200;
 /// The first orders are not counted.
 const WARM: u32 = 40;
+
+/// Trades of one burst; 1 = a lone trade every 250 us.
+fn burst() -> u64 {
+    // read once: a look at the environment on every print would be a part of the road
+    static BURST: OnceLock<u64> = OnceLock::new();
+    *BURST.get_or_init(|| {
+        std::env::var("ROAD_BURST")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1)
+    })
+}
+
+/// The print that gets an order: every [`EVERY`]th of the lone ones, the last of a burst.
+fn ordered(id: u64) -> bool {
+    let k = burst();
+    id.is_multiple_of(if k > 1 { k } else { EVERY })
+}
 
 type Tls = StreamOwned<ServerConnection, TcpStream>;
 
@@ -124,12 +144,32 @@ fn orders(mut tls: Tls) -> io::Result<()> {
 /// A trade about every 300 us, in the combined stream's form.
 fn feed(mut tls: Tls) -> io::Result<()> {
     std::thread::sleep(Duration::from_millis(300));
+    let k = burst();
+    tls.conn.set_buffer_limit(None);
+    let mut wire = Vec::new();
     for id in 1_u64.. {
         let trade = format!(
             r#"{{"stream":"btcusdt@trade","data":{{"e":"trade","E":{id},"T":{id},"s":"BTCUSDT","t":{id},"p":"43187.00","q":"0.010","X":"MARKET","m":false}}}}"#
         );
-        frame(&mut tls, 1, trade.as_bytes())?;
-        std::thread::sleep(Duration::from_micros(250));
+        if k == 1 {
+            frame(&mut tls, 1, trade.as_bytes())?;
+            std::thread::sleep(Duration::from_micros(250));
+            continue;
+        }
+        // one record a frame, as the lone ones, all of the burst in one write
+        let mut out = vec![0x81, 126];
+        out.extend_from_slice(&(trade.len() as u16).to_be_bytes());
+        out.extend_from_slice(trade.as_bytes());
+        tls.conn.writer().write_all(&out)?;
+        while tls.conn.wants_write() {
+            tls.conn.write_tls(&mut wire)?;
+        }
+        if id % k == 0 {
+            tls.sock.write_all(&wire)?;
+            wire.clear();
+            // an order a burst, under the exchange's 1 200 a minute
+            std::thread::sleep(Duration::from_millis(60));
+        }
     }
     Ok(())
 }
@@ -200,15 +240,22 @@ type Program = Live<Maker, NoGuard, OnDisk>;
 struct Driven {
     live: Program,
     sent: u32,
+    /// The marks of every order's road, and the read's return of the first print of its burst.
+    roads: Vec<([i64; probe::N], i64)>,
+    first_at: i64,
 }
 
 impl Core for Driven {
     fn on(&mut self, t: Timed, out: &mut Out) {
         self.live.on(t, out);
+        probe::mark(probe::CORE);
         let Event::Print(p) = t.ev else {
             return;
         };
-        if p.id % EVERY != 0 || !self.live.rig.hands.settled() {
+        if burst() > 1 && p.id % burst() == 1 {
+            self.first_at = t.at;
+        }
+        if !ordered(p.id) || !self.live.rig.hands.settled() {
             return;
         }
         self.sent += 1;
@@ -227,6 +274,10 @@ impl Core for Driven {
             mono: mono_ns(),
         };
         self.live.rig.hands.act(&act, now);
+        #[cfg(feature = "probe")]
+        if self.roads.len() < self.roads.capacity() {
+            self.roads.push((probe::marks(), self.first_at));
+        }
     }
 
     fn deadline(&self) -> Option<Ns> {
@@ -266,6 +317,40 @@ impl LiveCore for Driven {
     }
 }
 
+/// Each stage of the road, and the sums that matter, us.
+fn stages(roads: &[([i64; probe::N], i64)]) {
+    let roads = roads.get(WARM as usize..).unwrap_or(&[]);
+    if roads.is_empty() {
+        return;
+    }
+    let show = |name: &str, of: &dyn Fn(&([i64; probe::N], i64)) -> i64| {
+        let mut v: Vec<i64> = roads.iter().map(of).collect();
+        v.sort_unstable();
+        let at = |q: usize| v[(v.len() - 1) * q / 1000] as f64 / 1_000.0;
+        println!(
+            "stage {name:<28} p50 {:>8.2} p99 {:>8.2} p99.9 {:>8.2} max {:>8.2} (n {})",
+            at(500),
+            at(990),
+            at(999),
+            at(1000),
+            v.len()
+        );
+    };
+    use probe::{CORE, OPENED, PARSED, READ, SEALED, SENT, STAMP, TEXT};
+    show("stamp -> read returns", &|r| r.0[READ] - r.0[STAMP]);
+    show("records opened", &|r| r.0[OPENED] - r.0[READ]);
+    show("websocket + json, queue", &|r| r.0[PARSED] - r.0[OPENED]);
+    show("core", &|r| r.0[CORE] - r.0[PARSED]);
+    show("hands' checks + order text", &|r| r.0[TEXT] - r.0[CORE]);
+    show("frame + seal", &|r| r.0[SEALED] - r.0[TEXT]);
+    show("write syscall", &|r| r.0[SENT] - r.0[SEALED]);
+    show("whole: stamp -> written", &|r| r.0[SENT] - r.0[STAMP]);
+    show("ours: read -> write asked", &|r| r.0[SEALED] - r.0[READ]);
+    if burst() > 1 {
+        show("burst: 1st read -> written", &|r| r.0[SENT] - r.1);
+    }
+}
+
 #[test]
 fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     let n: usize = std::env::var("ROAD_N")
@@ -302,6 +387,8 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     let core = Driven {
         live: Live::new(1, 1, bot, hands, None, keep),
         sent: 0,
+        roads: Vec::with_capacity(n + WARM as usize),
+        first_at: 0,
     };
 
     let mut sym = Symbols::default();
@@ -333,7 +420,7 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     let (mut orders, started) = (0, Instant::now());
     while took.len() < n {
         match log.pop() {
-            Some(Rec::Print(r)) if r.id % EVERY == 0 && shared.settled.load(Relaxed) => {
+            Some(Rec::Print(r)) if ordered(r.id) && shared.settled.load(Relaxed) => {
                 orders += 1;
                 if orders > WARM {
                     took.push(r.wait_ns);
@@ -357,6 +444,7 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     std::fs::remove_dir_all(dir).ok();
     took.sort_unstable();
     let at = |q: usize| f64::from(took[(took.len() - 1) * q / 100]) / 1_000.0;
+    stages(&core.roads);
     println!(
         "joined, frame to the order's bytes written, us: p50 {:.0} p99 {:.0} max {:.0} (n {}, spin {spin})",
         at(50),
