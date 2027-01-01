@@ -1,5 +1,8 @@
 //! Names resolved at the start and kept, so that a name server that does not answer holds nobody: a kept name is given at once and
 //! asked again beside. Only a name never answered waits.
+//!
+//! Each connection to a name gets an address none of the last few got: a queue at one of the exchange's doors then holds one of our
+//! lines, not all of them, and an address that did not take a connection is not tried again at once.
 
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -9,6 +12,8 @@ use std::time::{Duration, Instant};
 
 /// A kept name is asked again after this.
 const AGAIN: Duration = Duration::from_secs(30);
+/// So many addresses given last are passed over: as many lines as we hold to one name (two of prices and the account's).
+const APART: usize = 4;
 
 struct Kept {
     host: String,
@@ -17,8 +22,26 @@ struct Kept {
     at: Instant,
     /// A question is in the air: one at most, however long the server says nothing.
     asking: bool,
-    /// Which of the addresses is given.
-    next: usize,
+    /// The addresses given last, the oldest first.
+    given: Vec<SocketAddr>,
+}
+
+impl Kept {
+    /// An address not given lately; when all were, the one given longest ago.
+    fn take(&mut self) -> Option<SocketAddr> {
+        let given = &self.given;
+        let last = |a: &SocketAddr| given.iter().rposition(|g| g == a);
+        let a = *self
+            .addrs
+            .iter()
+            .min_by_key(|a| last(a).map_or(0, |at| at + 1))?;
+        self.given.retain(|g| *g != a);
+        if self.given.len() == APART {
+            self.given.remove(0);
+        }
+        self.given.push(a);
+        Some(a)
+    }
 }
 
 static KEPT: Mutex<Vec<Kept>> = Mutex::new(Vec::new());
@@ -28,10 +51,12 @@ fn kept() -> MutexGuard<'static, Vec<Kept>> {
 }
 
 fn resolve(host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
-    let addrs: Vec<SocketAddr> = (host, port).to_socket_addrs()?.collect();
-    if addrs.is_empty() {
+    let mut addrs: Vec<SocketAddr> = (host, port).to_socket_addrs()?.collect();
+    let Some(v4) = addrs.first().map(SocketAddr::is_ipv4) else {
         return Err(io::Error::new(io::ErrorKind::NotFound, "no address"));
-    }
+    };
+    // each address is used in its turn: only those of the first one's kind (v4, v6), the machine may have no road to the other
+    addrs.retain(|a| a.is_ipv4() == v4);
     Ok(addrs)
 }
 
@@ -50,36 +75,29 @@ pub fn of(host: &str, port: u16) -> io::Result<SocketAddr> {
                 .spawn(move || again(&host, port));
             k.asking = spawned.is_ok();
         }
-        if let Some(&a) = k.addrs.get(k.next % k.addrs.len().max(1)) {
+        if let Some(a) = k.take() {
             return Ok(a);
         }
     }
-    let addrs = resolve(host, port)?;
-    let first = addrs.first().copied();
-    keep(host, port, addrs);
-    first.ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no address"))
-}
-
-/// The address given last did not take the connection: the name's next one is given.
-pub fn failed(host: &str, port: u16) {
-    if let Some(k) = kept().iter_mut().find(|k| is(k, host, port)) {
-        k.next = k.next.wrapping_add(1);
-    }
+    keep(host, port, resolve(host, port)?);
+    let mut all = kept();
+    let k = all.iter_mut().find(|k| is(k, host, port));
+    k.and_then(Kept::take)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no address"))
 }
 
 fn keep(host: &str, port: u16, addrs: Vec<SocketAddr>) {
     let mut all = kept();
-    let new = Kept {
-        host: host.to_string(),
-        port,
-        addrs,
-        at: Instant::now(),
-        asking: false,
-        next: 0,
-    };
     match all.iter_mut().find(|k| is(k, host, port)) {
-        Some(k) => *k = new,
-        None => all.push(new),
+        Some(k) => (k.addrs, k.at, k.asking) = (addrs, Instant::now(), false),
+        None => all.push(Kept {
+            host: host.to_string(),
+            port,
+            addrs,
+            at: Instant::now(),
+            asking: false,
+            given: Vec::new(),
+        }),
     }
 }
 
@@ -106,5 +124,19 @@ mod tests {
         // a name no server knows, but kept: given at once
         keep("no-such-name.invalid", 2, vec![real]);
         assert_eq!(of("no-such-name.invalid", 2).unwrap(), real);
+    }
+
+    #[test]
+    fn two_lines_to_one_name_stand_on_two_addresses() {
+        let (host, port) = ("no-such-name-either.invalid", 3);
+        let of_port = |p: u16| SocketAddr::from(([127, 0, 0, 1], p));
+        keep(host, port, [1, 2, 3].map(of_port).to_vec());
+        let got = [(); 3].map(|()| of(host, port).unwrap());
+        assert_eq!(got, [1, 2, 3].map(of_port), "a line on a taken address");
+        // the first line is made again, and meanwhile the server has answered anew: not on the other lines' addresses
+        keep(host, port, [3, 2, 4].map(of_port).to_vec());
+        assert_eq!(of(host, port).unwrap(), of_port(4));
+        // all were given lately: the one given longest ago
+        assert_eq!(of(host, port).unwrap(), of_port(2));
     }
 }

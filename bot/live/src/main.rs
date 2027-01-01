@@ -8,7 +8,7 @@
 
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::Bot;
-use alpha_bot::types::E8;
+use alpha_bot::types::{Coin, E8};
 use alpha_bot_hands::pulse::{NoGuard, Socket};
 use alpha_bot_hands::real::{Hosts, Maker};
 use alpha_bot_hands::ACCEPT_FLAG;
@@ -30,7 +30,7 @@ use alpha_bot_live::prepare::{Prepare, PACE_MS};
 use alpha_bot_live::ring::{ring, Producer};
 use alpha_bot_live::risk;
 use alpha_bot_live::settings::{Settings, CLOCK_RTT_MS, REAL_FLAG};
-use alpha_bot_live::slow::{list, offset, small_market_lot, Contract, Slow};
+use alpha_bot_live::slow::{heard, list, offset, small_market_lot, Contract, Slow};
 use alpha_bot_live::warm::Warm;
 use alpha_bot_wire::{Coins, Writer};
 use std::collections::HashSet;
@@ -352,12 +352,13 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     let writer = Writer::new(start, keys::load(&key)?);
     let (hedge, held) = preflight::account(&address, &writer, &api_key, &coins, now_ms)?;
     // what was sold while no bot listened, before the state is laid beside the account
-    let gone = match &saved {
+    let (gone, unseen_ms) = match &saved {
         Some(s) => {
             let mut get = preflight::reader(&address, &api_key)?;
-            away::sold(&mut get, &writer, &coins, s, &held, now_ms)?
+            let away = away::sold(&mut get, &writer, &coins, s, &held, now_ms)?;
+            (away.gone, away.unseen_ms)
         }
-        None => Vec::new(),
+        None => (Vec::new(), None),
     };
     if let Some(s) = saved.as_mut().filter(|_| !gone.is_empty()) {
         let size = settings.size();
@@ -372,6 +373,15 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
             s.risk.beside(&size, g.usd);
             // counted once: the next start reads from here
             s.mark_ms = s.mark_ms.max(g.ms);
+        }
+        if let Some(at) = unseen_ms {
+            eprintln!(
+                "ALARM: a trade at {at} ms is of no lot the state knows: its result is in no brake; the start stops at it unless \
+                 {ACCEPT_FLAG}"
+            );
+            if !a.has(ACCEPT_FLAG) {
+                s.mark_ms = s.mark_ms.min(at - 1);
+            }
         }
         state::save(&o.dir, s, &coins)?;
     }
@@ -397,6 +407,10 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     if a.has(ACCEPT_FLAG) {
         // trades on the account that the state file has not seen are taken by a man's word
         hands.accept_newer_trades();
+    }
+    // the shares' margin mode is not ours to alarm at
+    for (i, _) in contracts.iter().enumerate().filter(|(_, c)| !c.crypto) {
+        hands.foreign(Coin(u16::try_from(i)?));
     }
     let keep = OnDisk::new(o.dir.clone(), coins)?;
     let listed = contracts.len();
@@ -441,7 +455,12 @@ fn drive<C: LiveCore + Send + 'static>(
     for n in &names {
         sym.insert(n.as_bytes()).ok_or("the coin table is full")?;
     }
-    eprintln!("{} coins, {conns} connections, spin {spin}", names.len());
+    let listened = heard(&contracts);
+    eprintln!(
+        "{} coins, {} listened to, {conns} connections, spin {spin}",
+        names.len(),
+        listened.len()
+    );
 
     // SAFETY: the handler only stores to an atomic.
     unsafe {
@@ -508,7 +527,7 @@ fn drive<C: LiveCore + Send + 'static>(
     let slow = Slow {
         address,
         contracts,
-        names: names.clone(),
+        names: listened,
         conns,
         shared: shared.clone(),
         cmds: cmd_tx,

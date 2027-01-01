@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use alpha_bot::coin::{listed, toward_extreme};
-use alpha_bot::types::{Side, E8};
+use alpha_bot::types::{left_out, Side, E8};
 use anyhow::{Context, Result};
 
 use crate::grid::Grid;
@@ -27,6 +27,7 @@ const BEFORE_HOLE_MS: i64 = 10_000;
 /// A send's stamp stands this near the time it was written.
 const STRAY_MS: i64 = 60_000;
 const MINUTE_MS: i64 = 60_000;
+const NOT_HEARD: &str = "a coin left out of the live pool";
 const DAY_MS: i64 = 86_400_000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -873,8 +874,6 @@ impl<'a> Reader<'a> {
                 let asked = usd(r.price, coins_of(r));
                 (self.held_live(r.ms).saturating_add(asked) > ROOM).then_some("no room (counted)")
             }
-            // The live core never trades it (В-175), the replay's core does.
-            "NotCrypto" => (r.coin == "LYNUSDT").then_some("live never trades LYNUSDT"),
             "NotTraded" => (self.tape.whole_before(&r.coin, r.ms) == Some(false))
                 .then_some("no whole day before (store)"),
             "Busy" => {
@@ -899,7 +898,9 @@ impl<'a> Reader<'a> {
             let deaf = self.record.deaf(&r.coin, r.ms, self.tape);
             let against = if engine { r.coins } else { coins_of(r) };
             let over = !engine && self.no_room(r);
-            let verdict = if over {
+            let verdict = if left_out(&r.coin) {
+                Verdict::Unexplained("sent on a coin left out of the pool".to_string())
+            } else if over {
                 Verdict::Unexplained("sent with no room for it (16A.5)".to_string())
             } else if other_blow(self.ours, r, s) {
                 Verdict::Unexplained("the blow's price differs".to_string())
@@ -922,6 +923,18 @@ impl<'a> Reader<'a> {
                 price.unwrap_or(Verdict::Equal)
             };
             out.add(r.ms, line, verdict, Some(n), true);
+            return;
+        }
+        if left_out(&r.coin) {
+            // A record of a day when the coin was still heard has the live core's word for the blow.
+            self.word_of(r);
+            out.add(
+                r.ms,
+                line,
+                Verdict::Named(NOT_HEARD.to_string()),
+                None,
+                true,
+            );
             return;
         }
         if !engine {
@@ -991,6 +1004,18 @@ impl<'a> Reader<'a> {
         if let Some((n, _)) = self.send_of(r) {
             let verdict = Verdict::Unexplained(format!("sent what our replay refused: {why}"));
             out.add(r.ms, line, verdict, Some(n), false);
+            return;
+        }
+        if left_out(&r.coin) {
+            // A record of a day when the coin was still heard has the live core's word for the blow.
+            self.word_of(r);
+            out.add(
+                r.ms,
+                line,
+                Verdict::Named(NOT_HEARD.to_string()),
+                None,
+                false,
+            );
             return;
         }
         let kept = self.word_of(r);

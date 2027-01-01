@@ -35,6 +35,10 @@ pub fn census(bot: &Bot, ms: i64) -> Census {
         let Some(rules) = bot.rules_of(coin) else {
             continue;
         };
+        // not listened to ([`crate::slow::heard`]): it would stand for ever among the coins with no print
+        if rules.foreign {
+            continue;
+        }
         s.coins += 1;
         s.not_traded += u32::from(!rules.traded);
         match bot.blind_at(coin, ms) {

@@ -8,7 +8,7 @@ use alpha::wickentry::book::store::{self, LevelAsk, Stored};
 use alpha::wickwalk::tape::{CoinTape, DAY_MS};
 use alpha_bot::main_loop::Depth;
 use alpha_bot::sim::{Book, NoBook};
-use alpha_bot::types::{Coin, Print, Px, Qty, Side, Usd};
+use alpha_bot::types::{left_out, Coin, Print, Px, Qty, Side, Usd};
 use anyhow::{ensure, Context, Result};
 use sitecount::book::through_tape;
 
@@ -167,12 +167,13 @@ impl StoreTape {
 }
 
 impl StoreTape {
-    /// Every coin of the store read once a day, a bit a ms: the same claim asked a hundred times reads nothing again.
+    /// Every coin of the store the bot listens to, read once a day, a bit a ms: the same claim asked a hundred times reads nothing again.
     fn gaps(&mut self, day: i64) -> Option<&Vec<(i64, i64)>> {
         if !self.quiet.contains_key(&day) {
             let start = day * DAY_MS - WARM_MS;
             let mut heard = vec![0u64; usize::try_from((DAY_MS + WARM_MS) / 64 + 1).ok()?];
-            for coin in coins(&self.store).ok()? {
+            let all = coins(&self.store).ok()?;
+            for coin in all.into_iter().filter(|c| !left_out(c)) {
                 let Some(d) = load(&self.store, &coin, Coin(0), day) else {
                     continue;
                 };
@@ -261,7 +262,7 @@ impl Tape for StoreTape {
     fn silent(&mut self, from: i64, to: i64) -> Option<bool> {
         let (from, to) = (from - SILENT_MS, to);
         let mut heard = Vec::new();
-        for coin in ["BTCUSDT", "ETHUSDT", "SOLUSDT"] {
+        for coin in ["ZECUSDT", "NEARUSDT", "TAOUSDT"] {
             heard.extend(self.times(coin, from, to)?);
         }
         if !quiet(&mut heard) {

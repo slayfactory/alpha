@@ -127,6 +127,11 @@ pub struct Exchange {
     pub last: Vec<Px>,
     pub orders: Vec<Order>,
     pub algos: Vec<Algo>,
+    /// The rows of the account's commissions.
+    pub income: String,
+    /// Whether a stop's number once taken is refused for ever (-4116), and the numbers taken.
+    pub spent: bool,
+    pub had: Vec<String>,
     /// Stops placed, and stops that triggered with coins to close.
     /// The coins whose countdown runs: (the coin, when it runs out); how often one was set and ran out.
     pub countdowns: Vec<(usize, i64)>,
@@ -178,6 +183,9 @@ impl Exchange {
             last: vec![0; n],
             orders: Vec::new(),
             algos: Vec::new(),
+            income: "[]".into(),
+            spent: false,
+            had: Vec::new(),
             countdowns: Vec::new(),
             countdowns_set: 0,
             counted_out: 0,
@@ -773,7 +781,7 @@ impl Exchange {
             ("GET", "/fapi/v1/openOrders") => (200, self.list_open()),
             ("GET", "/fapi/v1/userTrades") => (200, self.list_trades(&param("symbol"))),
             ("GET", "/fapi/v3/positionRisk") => (200, self.list_positions()),
-            ("GET", "/fapi/v1/income") => (200, "[]".into()),
+            ("GET", "/fapi/v1/income") => (200, self.income.clone()),
             ("GET", "/fapi/v1/openAlgoOrders") => (200, self.list_algos()),
             ("POST", "/fapi/v1/algoOrder") => {
                 let coin = self.coin(&param("symbol")).expect("a symbol");
@@ -784,7 +792,9 @@ impl Exchange {
                 assert_eq!(param("quantity"), "", "closePosition takes none");
                 let client = param("clientAlgoId");
                 let trigger = parse_dec_cut(param("triggerPrice").as_bytes()).expect("a price");
-                if self.algos.iter().any(|a| a.client == client) {
+                if self.algos.iter().any(|a| a.client == client)
+                    || self.spent && self.had.contains(&client)
+                {
                     return (400, r#"{"code":-4116}"#.into());
                 }
                 if self.algos.iter().any(|a| a.coin == coin && a.long == long) {
@@ -801,6 +811,7 @@ impl Exchange {
                     return (400, r#"{"code":-2021}"#.into());
                 }
                 self.stops_placed += 1;
+                self.had.push(client.clone());
                 self.algos.push(Algo {
                     client,
                     coin,

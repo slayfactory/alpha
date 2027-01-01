@@ -41,7 +41,10 @@ nothing until the guard answers that it has not fired; a guard that has fired sa
 - A cancel refused or unanswered goes again 1 s later. `Flat` is said only on both lists asked after the last cancel's answer.
 - A close answered `429` goes again 1 s later; refused, at the next read, no sooner than 60 ms times the sides held (20 lots: at most
   200 orders in 10 s of the exchange's 300). Refused for its stamp (`-1021`): the exchange's time is asked (`/fapi/v1/time`) and the
-  same close goes with it, so a local clock off by any amount still sells.
+  same close goes with it, so a local clock off by any amount still sells. While the time is refused the closes do not wait for it:
+  they ask a `recvWindow` of 60 000 ms (the widest) and are stamped by our clock moved 0, -59, +59, -118, +118 s, a step each round
+  refused for the stamp: a clock off by up to two minutes sells within 7 s (made exchange); further off waits for the time. The
+  other way, the exchange's own `Date` header of any answer, needs a change of `bot/net`'s client.
 - Weight: positions 2 a second while selling (600 a minute), the lists at most 560 a minute, held also when the reply's header shows the
   address over 2 200; `429` stops the reads and lists for `Retry-After`. After `Flat` one read of the positions each 10 s.
 - **`418` is the exchange's ban of the address: the guard sends nothing until `Retry-After` is over** (asking through a ban makes it
@@ -156,7 +159,8 @@ measured in made worlds on srv; no request to the exchange).
 - N2: the time's question goes by the lists' thread; a stop refused for its stamp goes again as the new time is learned. Fourteen lots
   filled at once, one stop refused, the time hanging 0/1/2/4/6 times, the last stop stands after: 163/883/2898/5633/8368 ms → 83 ms each.
 - 5b: 1 s after a stop was taken its coin's list is asked once (weight 1 by the exchange's page; 40 without a symbol); absent = placed
-  again and told, a second time for the same lot waits 10 s. At 20 lots a minute: +20 weight a minute of 2 400.
+  again and told, a second time for the same lot waits 10 s (replaced by the fifth pass). At 20 lots a minute: +20 weight a minute
+  of 2 400.
 - Two connections serve the lane (`lane::CONNECTIONS`): one key at a time in the air, a cancel of all a coin's orders goes alone.
   Taken because with one connection walks 14 and 15 stayed at 48 - 82 and 10 - 38 spells a seed (nine seeds).
 
@@ -178,6 +182,63 @@ program's tape `entries_open_again_when_the_disk_has_room` is red before and gre
 Send path (loopback on srv, 300 orders a run, frame in to the order's bytes written; before = `c3b205255`, both built into one
 target, 20 pairs in turn on three idle cores): p50 61 us beside 64 (lower in 13 of 20), p99 146 beside 158 (lower in 14).
 Allocations on the deciding thread 0. Series taken beside other builds scattered both ways (one: p99 158 beside 140 in ten pairs).
+
+**The fifth pass: the verifier's remaining list** (1.01.2027, `t3/tk1129-stops-2`; `tk1129-verifier-2027-01-01-stops.md` § 6; made
+worlds on srv, no request to the exchange; seven tapes, each red on `c14eefff9` and green now).
+- A1, the old list: a list replaces nothing. A lot's stop it lacks (taken a second before it was asked) is sent again under its own
+  number: `-4116` (or `-4130`) = it stands, asked again 10 s later, nothing told; taken = it was not there, told then. A stop with no
+  lot is left to its cancel, which an old list no longer stops. The sixth pass changes what `-4116` means here (below).
+- Taken and never there: after the second time its coin is shut until a list names it, after 10 s every coin; tried each 10 s.
+- A2: the list's round carries the time it was asked at; an answer to an older question is dropped.
+- A dead run's late cancel: a stop taken up from a list is looked for after a second too.
+- The time has a thread of its own (`bot-time`): a hanging list holds no time.
+- A3: a write under way longer than 1 s counts as failed (entries shut, `Disk` told), sound again after a whole write. Not covered:
+  `Disk::coins` waits for the write under way, so a new listing on a frozen disk stands the deciding thread still (the guard sells).
+- The drill's measure: a line per stop, how old the list was (`first-day.md`).
+
+**The sixth pass: the verifier's returns on the fifth** (1.01.2027, `t3/tk1129-stops-2`; `tk1129-verifier-2027-01-01-stops-2.md`).
+- A gone stop whose number is spent: the resend under the same number answered `-4116` is no longer read as «it stands». A new
+  number goes at once: taken = the lot was bare, and is covered again; `-4130` = the side's stop stands, the old number is kept and
+  checked again 10 s later; two lists that still do not name it: it is not ours (alarm, the list is asked). Tapes: put back at once;
+  a standing stop replaces nothing; another's stop does not pass for ours.
+- The list-age line goes to the record through the log's thread; a test holds the deciding thread's sources free of stream writes.
+- A refused first question of an order connection waits the longer of 1 s and the hold of `-1003`.
+- The drill's step (ix-b): the long's stop is cancelled and sent again under its old number; the line says the exchange's code and
+  what the hands did (`-4509` is asked once more). Made exchange only: the real code is read in the drill.
+- A list (`GET`) is signed as it leaves, its time moved by the wait: behind a dead kept connection it left seconds late and was
+  refused. A refusal names the list and the exchange's code.
+- The state file is written only once the account is known to be ours; a refused start, or one that heard nothing, leaves it.
+- Sold while no bot listened: every trade since the state's mark is looked for among the sales counted (the account's commission
+  rows). One that is none of them (a lot the state does not know) is said with `ALARM` and the mark stays before it, so the start
+  stops there (`--accept-trades-not-in-the-state-file` takes it; its result is in no brake).
+- A contract not on a crypto coin raises no margin-mode alarm.
+
+| walk (700 entries, seeds n, 1n, 2n; sound list) | spells bare over 2 s, master `065f22f7a` → now | longest, s | entries shut, % |
+|---|---|---|---|
+| 13: REST 1 % each of 4 faults | 0 / 1 / 0 → 0 / 0 / 0 | 2.1 → - | 0.1 - 0.2 → 0.1 - 0.4 |
+| 14: REST 5 %, 60 ms | 39 / 43 / 59 → 3 / 3 / 4 | 9.1 → 4.0 | 6.2 - 8.4 → 4.6 - 7.6 |
+| 15: order road and REST 5 % | 21 / 8 / 35 → 3 / 4 / 1 | 8.8 → 3.8 | 2.2 - 4.4 → 2.6 - 3.7 |
+| 16: sound, 230 ms | 0 / 0 / 0 → 0 / 0 / 0 | - | 0 → 0 |
+| 19: 8 coins, REST 2 % | 0 / 1 / 3 → 1 / 0 / 0 | 2.8 → 3.5 | 0.2 - 0.3 → 0.1 - 0.3 |
+
+Sent twice 0, every spell told by 2.3 s, flat 15 of 15, a stop with no lot over 15 s 0. One wrong level (walk 14, seed 14: the old
+lot's stop whose cancel hangs, as on `c14eefff9`).
+
+| the list old by (walks 13 / 14 / 15, seeds 5013 - 5015) | spells | stop with no lot over 15 s | `Unguarded` in walk 13 | worst calendar minute of weight |
+|---|---|---|---|---|
+| 0 | 0 / 4 / 5 | 0 | 1 | 1 345 / 1 375 / 1 619 |
+| 0.3 s | 0 / 6 / 7 | 0 | 1 | 1 346 / 1 359 / 1 605 |
+| 1.1 s | 0 / 8 / 3 | 0 | 2 | 1 356 / 1 389 / 1 123 |
+| 3 s | 0 / 3 / 0 | 0 | 1 | 1 373 / 1 476 / 1 293 |
+| 5 s | 0 / 10 / 2 | 0 | 2 | 1 408 / 1 463 / 1 241 |
+
+On `c14eefff9` with 1.1 s: spells 2 / 13 / 6, no lot over 15 s 8 / 7 / 10, 323 alarms, 2 104 of weight. The weight is over 1 500 only
+in walk 15 (order road and REST both failing), and at 0 s `c14eefff9` reads the same 1 619 there; at 0.3 s it read 1 413.
+`Unguarded` said with all in order, walks 13 / 14 / 15: 0 / 10 / 6 (list 0 s), 0 / 18 / 5, 2 / 17 / 13, 0 / 32 / 13, 2 / 25 / 9.
+
+The two days through the three doors: eight files byte for byte those of `c14eefff9`. Send path (loopback, 30 pairs of 300 orders on
+cores 3-4, load 3.1 - 8.7, beside `c14eefff9` merged with `6f1666fd7`): p50 60.5 µs beside 61.0, p99 144.5 beside 150.0;
+allocations 0.
 
 ## The system-generated key (1.01.2027, `t3/tk1129-plain-key`; owner: В-408)
 

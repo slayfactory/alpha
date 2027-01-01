@@ -78,7 +78,7 @@ On srv: `bash bot/replay/day.sh <alpha-bot-replay> DATE` (env `REC` = the record
 | refused `NoRoom` | named | the open lots of **our replay** (of the sends the bot made) + the order > 500 $ | unexplained |
 | refused `Busy` | named | our replay refused `Busy` at that ms and holds that lot open | unexplained |
 | refused `NotTraded` | named | the store has no whole day before | unexplained |
-| refused `NotCrypto` | named | the coin is LYNUSDT | unexplained |
+| a blow on a coin of `LEFT_OUT` (В-409), whatever the live core says | named by the coin | the name; a live send on such a coin is unexplained | - |
 | the same word as our replay | refused alike | our replay | unexplained |
 | `Off`, `Late`, `Blind`, `Gap`, `WaveOver`, `TooSmall`, `NotOurs` alone | nothing | none | unexplained |
 | `hole` line with `from=` … `to=` (the joined program, one line per closed hole) | «hole proven», not listening: [`from_ms`, `to_ms` + 1 040 s), that coin | the archive (`ARCHIVE`, `trades` or `aggTrades`) holds both ends with the same id, ms, price, and ids between them; `lost` = their count; the bot's own prints hold none of them. Under the same 10 % | unexplained |

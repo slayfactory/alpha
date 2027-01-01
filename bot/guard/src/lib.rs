@@ -70,6 +70,10 @@ const LEAST_AGAIN_NS: Ns = 10_000 * NS_IN_MS;
 const HEAR_NS: Ns = 1_000 * NS_IN_MS;
 /// The `recvWindow` of every request: a close that reaches the exchange later than this is refused, not done.
 const WINDOW_MS: u32 = 1_000;
+/// A close whose stamp was refused while the time is not to be had asks this window, the widest there is, and is stamped by our
+/// clock moved by these, a step a round: a clock off by up to two minutes either way.
+const BLIND_WINDOW_MS: u32 = 60_000;
+const BLIND_MS: [i64; 5] = [0, -59_000, 59_000, -118_000, 118_000];
 /// Closes that may be in the air at once.
 pub const CLOSERS: u8 = 4;
 /// All lanes.
@@ -251,6 +255,9 @@ pub struct Guard<R: Rest> {
     banned: Ns,
     /// The exchange's clock less ours, ms; asked for when a stamp is refused.
     skew: Skew,
+    /// Closes refused for their stamp since the time was last learned, one a round: the next asks [`BLIND_WINDOW_MS`] and
+    /// another time. The second number: when the last of them was counted.
+    blind: (usize, Ns),
     /// The last pulse named all it had to.
     whole: bool,
 }
@@ -293,6 +300,7 @@ impl<R: Rest> Guard<R> {
             read_failed: false,
             banned: Ns::MIN,
             skew: Skew::default(),
+            blind: (0, Ns::MIN),
             whole: false,
         }
     }
@@ -471,6 +479,7 @@ impl<R: Rest> Guard<R> {
                     self.skew.give_up();
                     return say(Said::Failing("the time unreadable".into()));
                 }
+                self.blind.0 = 0;
                 // what was refused for its stamp goes again at once
                 self.tried.retain(|t| !t.late);
                 for cancel in &mut self.cancels {
@@ -533,6 +542,10 @@ impl<R: Rest> Guard<R> {
                 } else if status == 429 {
                     (now + REFUSED_AGAIN_NS, now + REFUSED_AGAIN_NS)
                 } else if late {
+                    // only a close sent since the last one counted says the new stamp is wrong too
+                    if sent >= self.blind.1 {
+                        self.blind = (self.blind.0 + 1, now);
+                    }
                     (now + REFUSED_AGAIN_NS, now)
                 } else if status == 0 || status >= 500 {
                     (now + SAME_READ_NS, now)
@@ -799,9 +812,18 @@ impl<R: Rest> Guard<R> {
         params: &str,
         wall: Ns,
     ) {
+        // a sale does not wait for a time that is refused: a wider window, then other times
+        let blind = match asked {
+            Asked::Close(..) => self.blind.0.checked_sub(1),
+            _ => None,
+        };
+        let (window, by) = match blind {
+            Some(n) => (BLIND_WINDOW_MS, BLIND_MS[n % BLIND_MS.len()]),
+            None => (WINDOW_MS, 0),
+        };
         let query = format!(
-            "{params}recvWindow={WINDOW_MS}&timestamp={}",
-            wall.div_euclid(NS_IN_MS) + self.skew.ms()
+            "{params}recvWindow={window}&timestamp={}",
+            wall.div_euclid(NS_IN_MS) + self.skew.ms() + by
         );
         let mut signature = Vec::new();
         self.account.sign(query.as_bytes(), true, &mut signature);
