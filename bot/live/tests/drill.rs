@@ -429,6 +429,7 @@ struct Ran {
     lines: Vec<String>,
     messages: Vec<String>,
     ledger: alpha_bot_hands::ledger::Ledger,
+    left: State,
 }
 
 fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
@@ -475,6 +476,7 @@ fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
     );
     let result = drill.run();
     let ledger = *drill.ledger();
+    let left = drill.left(start);
     let messages = record
         .borrow()
         .messages
@@ -488,6 +490,7 @@ fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
         lines,
         messages,
         ledger,
+        left,
     }
 }
 
@@ -606,14 +609,16 @@ fn a_lot_left_open_is_told_to_the_next_start_with() {
     let r = drill_with(w, NoGuard, true);
     assert_eq!(r.result, Ok(()), "{:#?}", r.lines);
     assert!(!r.w.x.borrow().flat() && !r.ledger.flat());
-    let saved = State {
-        risk: Default::default(),
-        ledger: r.ledger,
-        run: 7,
-        written_ms: START_MS,
-        mark_ms: 0,
-    };
     let w = r.w;
+    // its own fill is the last trade the state knows: a start asks the account for newer ones only
+    let saved = r.left;
+    let now = w.now.get() / NS_IN_MS;
+    assert!(saved.ledger == r.ledger && saved.run == 7 && saved.written_ms == now);
+    assert!(
+        saved.mark_ms > START_MS && saved.mark_ms <= now,
+        "{}",
+        saved.mark_ms
+    );
     let maker = FakeMaker {
         signer: None,
         w: w.clone(),

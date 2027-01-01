@@ -658,6 +658,11 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         self.desk.rest(now);
     }
 
+    /// Does a countdown of ours run on `coin`, or is one being set?
+    pub fn counted(&self, coin: Coin) -> bool {
+        self.desk.resting.counted(coin)
+    }
+
     /// Every order and every resting stop of ours cancelled, coin by coin, on both of the exchange's roads: for the program's
     /// stop.
     pub fn cancel_all(&mut self, now: Tick) {

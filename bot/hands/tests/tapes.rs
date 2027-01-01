@@ -2613,6 +2613,40 @@ fn a_stop_ahead_of_its_position_goes_again_at_once() {
     );
 }
 
+/// The drill of 1 January: a countdown that runs out takes the resting stop too. It is off as soon as the entry has filled, and
+/// what closes the lot sets none.
+#[test]
+fn no_countdown_runs_over_a_lot() {
+    let mut h = held_start(&[], &[], |_| {});
+    h.step(3_000);
+    let id = h.hands.floor() + 1;
+    h.act(&order(id, Kind::Entry, 1));
+    h.step(5);
+    h.step(40);
+    assert_eq!(posts(&h, "countdownTime=120000&"), 1);
+    assert_eq!(posts(&h, "countdownTime=0&"), 0);
+    let row = r#"[{"symbol":"BTCUSDT","positionSide":"LONG","positionAmt":"1","entryPrice":"100","updateTime":"#;
+    h.w.borrow_mut().lists[2] = format!("{row}{}}}]", T0 + h.ms());
+    let ms = h.ms();
+    h.stream(event(&text(RUN, id), "NEW", "NEW", [1, 0, 0], 0, ms));
+    h.stream(event(
+        &text(RUN, id),
+        "TRADE",
+        "FILLED",
+        [1, 1, 1],
+        1,
+        ms + 1,
+    ));
+    h.step(1);
+    h.act(&order(id + 1, Kind::Take, 1));
+    for _ in 0..100 {
+        h.step(1);
+    }
+    assert!(h.w.borrow().stands("BTCUSDT", true));
+    assert_eq!(posts(&h, "countdownTime=0&"), 1, "{:?}", h.w.borrow().rest);
+    assert_eq!(posts(&h, "countdownTime=120000&"), 1);
+}
+
 /// The same refusal for good: told as any bare lot is, and asked ever more rarely.
 #[test]
 fn a_position_the_stops_never_hear_of_is_told() {

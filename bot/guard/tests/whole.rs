@@ -609,7 +609,8 @@ fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet_with() {
     assert!(x.countdowns.is_empty());
 }
 
-/// The machine and its network are dead: neither the bot nor the guard. The price runs against every side held.
+/// The machine and its network are dead: neither the bot nor the guard. Every countdown has long run out when the price runs
+/// against every side held: the stops must have outlived them.
 #[test]
 fn a_dead_machine_is_sold_out_by_the_resting_stops() {
     made_key::in_use(a_dead_machine_is_sold_out_by_the_resting_stops_with);
@@ -631,11 +632,18 @@ fn a_dead_machine_is_sold_out_by_the_resting_stops_with() {
     for _ in 0..2_000_000 {
         let p = tape.next(400);
         w.ms(&p, true);
-        if held(&w).len() >= 2 {
+        // with no entry left on a held coin: what closes may rest
+        let sides = held(&w);
+        let enters = |c: usize| {
+            let x = w.x.borrow();
+            let mut orders = x.orders.iter();
+            orders.any(|o| o.coin == c && o.open() && o.gtx)
+        };
+        if sides.len() >= 2 && !sides.iter().any(|s| enters(s.0)) {
             break;
         }
     }
-    // the stops' requests arrive
+    // the requests of the stops and of the countdowns arrive
     w.run_ms(50);
     let sides = held(&w);
     assert!(sides.len() >= 2);
@@ -643,7 +651,8 @@ fn a_dead_machine_is_sold_out_by_the_resting_stops_with() {
         let x = w.x.borrow();
         assert!(x.algos.iter().any(|a| a.coin == coin && a.long == long));
     }
-    let (placed, mut now) = (w.x.borrow().placed, w.now);
+    let (placed, mut now) = (w.x.borrow().placed, w.now + 300_000);
+    w.x.borrow_mut().advance(now);
     for &(coin, long) in &sides {
         let from = w.x.borrow().last[coin];
         for percent in 1..=60 {
