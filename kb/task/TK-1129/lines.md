@@ -31,3 +31,23 @@ a line of the probe may stand on a door of the exchange the bot's line does not.
 
 **Load it adds:** about 5.7 copies of the feed beside whatever else listens (W1, W2, S4, S8 are a whole copy each; WT and WB the
 traded share). CPU and Mbit/s: item 2.
+
+## 2. The run
+
+Binary `srv:/data/tk1129-lines/bin/lines-probe` (md5 `ef8a19c6744fb4466c30bfe347285e91`, built on srv; the same glibc as Tokyo).
+srv run: unit `tk1129-lines`, cores 3-4, 60 min from 13:02 UTC, 1 January 2027, `/data/tk1129-lines/20270101-1302.csv`.
+
+Measured on srv in the first minutes: 11.0 % of a core, 24 MB of memory, 16 addresses; 515 traded contracts of 833 (the brief said
+510). The long road (REST round trip 270 ms) already cuts lines: «TLS closed by the other end» on W1 once and WT twice in the
+first half minute after the start, WT 3 - 9 s late before that in the two-minute try. Read in item 3, not here.
+
+Beside the live bot in Tokyo:
+
+```
+systemd-run --collect --unit=lines-probe -p AllowedCPUs=0 -p CPUWeight=20 -p MemoryMax=200M \
+    /root/lines-probe run --out /root/lines.csv --minutes 60
+```
+
+Stop: `systemctl stop lines-probe`. The CSV: about 12 MB an hour (estimate). It adds about 5.7 copies of the feed: roughly 1 MB/s in a
+usual minute and 70 Mbit/s in a burst like 12:47 (estimate from one copy's payload); the machine is a `t3a.micro`, its processor and
+network credits are shared with the bot.
