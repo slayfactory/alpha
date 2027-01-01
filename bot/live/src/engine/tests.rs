@@ -2,6 +2,8 @@
 
 use super::*;
 use crate::ring::{ring, Consumer};
+use alpha_bot::coin::Rules;
+use alpha_bot::types::E8;
 use std::sync::mpsc::{sync_channel, SyncSender};
 
 const MS: i64 = NS_IN_MS;
@@ -272,4 +274,117 @@ fn shut_lines(late_ms: i64) -> usize {
 fn the_dry_gate_with_the_line_hears_its_prints() {
     assert_eq!(shut_lines(1), 1);
     assert_eq!(shut_lines(8), 4);
+}
+
+/// Spec 17's told trade of one coin through the first thread and the dry core, with the prints of a contract our rules never
+/// trade beside it (one a millisecond round the trade) or not: the rows, and the notes as (what, when written).
+fn told(others: bool) -> (Vec<String>, Vec<(String, i64)>) {
+    const H: i64 = 60_000_000;
+    // (T, coin, price in 1e-5, qty, taker buys)
+    let mut tape: Vec<(i64, usize, i64, i64, bool)> = Vec::new();
+    let start = H + 52_196 - 1_100_000;
+    tape.extend(
+        (start..H + 52_196)
+            .step_by(250)
+            .map(|t| (t, 0, 98_501, 1, true)),
+    );
+    for (ms, px, qty, buy) in [
+        (52_196, 98_501, 1_000, true),
+        (53_182, 99_000, 1_000, true),
+        (53_195, 102_350, 1_000, true),
+        (53_196, 103_420, 1, true),
+        (53_196, 103_510, 1, true),
+        (53_197, 103_530, 1, true),
+        (53_197, 96_600, 1, false),
+        (53_198, 104_000, 1_000, true),
+        (53_200, 104_060, 1_000, true),
+        (53_201, 104_130, 1_000, true),
+        (53_204, 104_338, 1_000, true),
+        (53_206, 104_487, 1_000, true),
+        (53_212, 100_187, 1_000, false),
+        (53_216, 100_100, 1_000, false),
+    ] {
+        tape.push((H + ms, 0, px, qty, buy));
+    }
+    let (mut t, mut px) = (H + 53_250, 100_000);
+    while t < H + 70_000 {
+        tape.push((t, 0, px, 1_000, t % 500 == 0));
+        px = if t < H + 56_600 {
+            px - 380
+        } else {
+            (px + 150).min(96_600)
+        };
+        t += 250;
+    }
+    if others {
+        let quiet = (start..H + 70_000).step_by(100);
+        let thick = H + 52_000..H + 54_000;
+        tape.extend(quiet.chain(thick).map(|t| (t, 1, 100_000, 1, true)));
+    }
+    // of one millisecond the other contract's print comes first
+    tape.sort_by_key(|p| (p.0, 1 - p.1));
+
+    let mut sym = Symbols::default();
+    for n in ["AUSDT", "BUSDC"] {
+        sym.insert(n.as_bytes()).unwrap();
+    }
+    let (producer, mut records) = ring::<Rec>(1 << 16);
+    let (_cmds, rx) = sync_channel(4);
+    let core = crate::core::Dry::new(2, Default::default(), None);
+    let mut engine = Engine::new(sym, core, producer, Arc::default(), rx, 2, false);
+    let mut rules = Rules::new(1_000, E8 / 10, 5 * E8, true, false, Some(1_000));
+    engine.hub.core.rules(Coin(0), rules, false);
+    rules.foreign = true;
+    engine.hub.core.rules(Coin(1), rules, false);
+
+    let (mut now, mut ids) = (start, [0u64; 2]);
+    let (mut rows, mut notes) = (Vec::new(), Vec::new());
+    for (t, coin, px, qty, buy) in tape {
+        let heard = t + 2;
+        while now < heard - 1 {
+            now += 1;
+            engine.hub.due(now * MS);
+        }
+        ids[coin] += 1;
+        let text = format!(
+            r#"{{"stream":"x","data":{{"e":"trade","E":{t},"T":{t},"s":"{}","t":{},"p":"{}.{:05}","q":"{qty}","X":"MARKET","m":{}}}}}"#,
+            ["AUSDT", "BUSDC"][coin],
+            ids[coin],
+            px / 100_000,
+            px % 100_000,
+            !buy,
+        );
+        let stamp = Stamp {
+            rx_ns: heard * MS,
+            got_ns: heard * MS,
+        };
+        engine.hub.message(0, text.as_bytes(), stamp);
+        while let Some(r) = records.pop() {
+            match r {
+                Rec::Note { note, why, at_ns } => notes.push((format!("{note:?} {why:?}"), at_ns)),
+                Rec::Row(row) => rows.push(format!("{row:?}")),
+                Rec::Print(_) | Rec::Risk(_) => {}
+                other => rows.push(format!("{other:?}")),
+            }
+        }
+    }
+    (rows, notes)
+}
+
+#[test]
+fn the_contracts_we_never_trade_change_nothing_of_ours() {
+    let (rows, notes) = told(false);
+    let sends = rows.iter().filter(|l| l.contains("what: Send")).count();
+    let exits = rows.iter().filter(|l| l.contains("what: Exit")).count();
+    assert!(sends > 0 && exits > 0, "the tape trades: {rows:?}");
+    let (with_rows, with_notes) = told(true);
+    // every send, fill and exit, to the byte
+    assert_eq!(with_rows, rows);
+    let what = |n: &[(String, i64)]| n.iter().map(|(w, _)| w.clone()).collect::<Vec<_>>();
+    assert_eq!(what(&with_notes), what(&notes));
+    // The dry run's clock runs by the stamps: with no print of a traded coin to carry it, an act of the clock is written
+    // later. Alone, one coin is silent for 250 ms at a time; of some hundreds of coins one prints every millisecond.
+    for ((_, with), (_, alone)) in with_notes.iter().zip(&notes) {
+        assert!((0..250 * MS).contains(&(alone - with)), "{alone} {with}");
+    }
 }

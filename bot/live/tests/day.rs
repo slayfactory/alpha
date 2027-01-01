@@ -207,7 +207,7 @@ fn the_first_day_from_step_3_to_8_with() {
     assert!(said.contains("no order was sent"), "{said}");
     // step 6
     let said = m.run(&with(&["drill", "--coin", "C000USDT", "--dir", "drill"]));
-    assert_eq!(said.matches(": as written").count(), 12, "{said}");
+    assert_eq!(said.matches(": as written").count(), 13, "{said}");
     assert!(mex::flat(&made));
     // the drill's pulse stopped: the safety program has fired; started anew with its mark cleared
     std::thread::sleep(Duration::from_secs(2));

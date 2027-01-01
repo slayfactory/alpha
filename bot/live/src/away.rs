@@ -46,6 +46,14 @@ fn unsold(coin: u16, name: &str, missing: Qty) {
     eprintln!("ALARM: {coins} coins gone, no sale found: coin {coin}, {name}");
 }
 
+/// What was sold while no bot listened.
+pub struct Away {
+    pub gone: Vec<Gone>,
+    /// The first trade since the state's mark that is none of `gone`'s: a lot the state does not know, whose result is in no
+    /// brake. The mark is not to be moved to it or past it.
+    pub unseen_ms: Option<i64>,
+}
+
 /// `get` asks one signed `GET`.
 pub fn sold(
     get: &mut dyn FnMut(&[u8]) -> Result<Value, String>,
@@ -54,7 +62,7 @@ pub fn sold(
     saved: &State,
     held: &[Held],
     now_ms: u64,
-) -> Result<Vec<Gone>, String> {
+) -> Result<Away, String> {
     // the trades after the last one heard; with none ever, from the state's own time
     let mark = if saved.mark_ms > 0 {
         saved.mark_ms + 1
@@ -63,6 +71,8 @@ pub fn sold(
     };
     let since = u64::try_from(mark).unwrap_or(0);
     let mut all = Vec::new();
+    // (symbol, trade id) of every sale counted in `all`
+    let mut counted: Vec<(Vec<u8>, u64)> = Vec::new();
     for kept in saved.ledger.holdings() {
         let there: Qty = held
             .iter()
@@ -85,8 +95,8 @@ pub fn sold(
             Side::Long => ("LONG", "SELL"),
             Side::Short => ("SHORT", "BUY"),
         };
-        // (order, $ paid, the sales)
-        let mut orders: Vec<(u64, i128, Gone)> = Vec::new();
+        // (order, $ paid, the sales, their trade ids)
+        let mut orders: Vec<(u64, i128, Gone, Vec<u64>)> = Vec::new();
         for row in rows {
             let side = (row["positionSide"].as_str(), row["side"].as_str());
             if side != (Some(closing.0), Some(closing.1)) {
@@ -108,8 +118,10 @@ pub fn sold(
                 .as_u64()
                 .ok_or("account: a trade without orderId")?;
             let paid = i128::from(px) * i128::from(qty) / i128::from(E8);
+            let trade = row["id"].as_u64();
             match orders.iter_mut().find(|o| o.0 == order) {
                 Some(o) => {
+                    o.3.extend(trade);
                     o.1 += paid;
                     o.2.qty += qty;
                     o.2.usd += usd;
@@ -127,15 +139,18 @@ pub fn sold(
                         usd,
                         by: "unknown",
                     },
+                    trade.into_iter().collect(),
                 )),
             }
         }
         // the newest first: older ones closed lots the state no longer holds
         orders.sort_by_key(|o| std::cmp::Reverse(o.2.ms));
-        for (order, paid, mut gone) in orders {
+        for (order, paid, mut gone, trades) in orders {
             if missing <= 0 {
                 break;
             }
+            let symbol = contract.symbol.as_bytes();
+            counted.extend(trades.into_iter().map(|id| (symbol.to_vec(), id)));
             // the entry's commission of the coins counted here, at the maker's rate as the bot counts its own lots
             let paid_in = i128::from(kept.cost) * i128::from(gone.qty.min(missing))
                 / i128::from(kept.qty.max(1));
@@ -166,7 +181,33 @@ pub fn sold(
         }
     }
     all.sort_by_key(|g| g.ms);
-    Ok(all)
+    // the mark moves only with a sale counted: is every trade since it one of those?
+    let mut unseen_ms = None;
+    if !all.is_empty() {
+        let mut out = Vec::new();
+        recover::commissions_since(writer, since, now_ms, &mut out);
+        let body = get(&out)?;
+        let rows = body
+            .as_array()
+            .ok_or("account: commissions are not a list")?;
+        for row in rows {
+            let symbol = row["symbol"].as_str().unwrap_or("").as_bytes();
+            let id = row["tradeId"]
+                .as_u64()
+                .or_else(|| row["tradeId"].as_str().and_then(|t| t.parse().ok()));
+            if counted.iter().any(|c| c.0 == symbol && Some(c.1) == id) {
+                continue;
+            }
+            let ms = row["time"]
+                .as_i64()
+                .ok_or("account: a commission without time")?;
+            unseen_ms = Some(unseen_ms.map_or(ms, |at: i64| at.min(ms)));
+        }
+    }
+    Ok(Away {
+        gone: all,
+        unseen_ms,
+    })
 }
 
 #[cfg(test)]
@@ -203,18 +244,25 @@ mod tests {
         let trades = serde_json::json!([
             // an earlier lot's sale, older than the 30 missing
             {"positionSide":"LONG","side":"SELL","price":"9","qty":"5","realizedPnl":"99","commission":"0","commissionAsset":"USDT","time":600,"orderId":1},
-            {"positionSide":"LONG","side":"SELL","price":"1.8","qty":"10","realizedPnl":"-2","commission":"0.01","commissionAsset":"USDT","time":700,"orderId":2},
-            {"positionSide":"LONG","side":"SELL","price":"1.9","qty":"10","realizedPnl":"-1","commission":"0.01","commissionAsset":"USDT","time":701,"orderId":2},
-            {"positionSide":"LONG","side":"SELL","price":"1.7","qty":"10","realizedPnl":"-3","commission":"0.00001","commissionAsset":"BNB","time":800,"orderId":3},
+            {"positionSide":"LONG","side":"SELL","price":"1.8","qty":"10","realizedPnl":"-2","commission":"0.01","commissionAsset":"USDT","time":700,"orderId":2,"id":12},
+            {"positionSide":"LONG","side":"SELL","price":"1.9","qty":"10","realizedPnl":"-1","commission":"0.01","commissionAsset":"USDT","time":701,"orderId":2,"id":13},
+            {"positionSide":"LONG","side":"SELL","price":"1.7","qty":"10","realizedPnl":"-3","commission":"0.00001","commissionAsset":"BNB","time":800,"orderId":3,"id":14},
             // an entry and the other side
             {"positionSide":"LONG","side":"BUY","price":"2","qty":"30","realizedPnl":"0","commission":"0.01","commissionAsset":"USDT","time":900,"orderId":4},
             {"positionSide":"SHORT","side":"SELL","price":"2","qty":"30","realizedPnl":"0","commission":"0.01","commissionAsset":"USDT","time":900,"orderId":5}
         ]);
+        let mut paid = vec![
+            serde_json::json!({"symbol":"AUSDT","tradeId":"12","time":700}),
+            serde_json::json!({"symbol":"AUSDT","tradeId":"13","time":701}),
+            serde_json::json!({"symbol":"AUSDT","tradeId":"14","time":800}),
+        ];
         let mut asked = Vec::new();
         let mut get = |path: &[u8]| {
             let path = String::from_utf8_lossy(path).into_owned();
             asked.push(path.clone());
-            Ok(if path.contains("userTrades") {
+            Ok(if path.contains("/income?") {
+                serde_json::Value::from(paid.clone())
+            } else if path.contains("userTrades") {
                 trades.clone()
             } else if path.contains("orderId=3") {
                 serde_json::json!({"clientOrderId":"g1-1"})
@@ -222,8 +270,10 @@ mod tests {
                 serde_json::json!({"clientOrderId":"s1-7"})
             })
         };
-        let gone = sold(&mut get, &writer, &coins, &saved, &[], 1_000).expect("read");
+        let away = sold(&mut get, &writer, &coins, &saved, &[], 1_000).expect("read");
         assert!(asked[0].contains("startTime=501&"), "{asked:?}");
+        assert_eq!(away.unseen_ms, None);
+        let gone = away.gone;
         let brief: Vec<_> = gone.iter().map(|g| (g.by, g.qty, g.px, g.usd)).collect();
         assert_eq!(
             brief,
@@ -234,5 +284,22 @@ mod tests {
                 ("guard", 10 * E8, 170 * E8 / 100, -300_875_000),
             ]
         );
+        // a trade of another coin in between, of a lot the state never had: the mark is not to pass it
+        paid.insert(
+            1,
+            serde_json::json!({"symbol":"BUSDT","tradeId":"3","time":650}),
+        );
+        let mut get = |path: &[u8]| {
+            let path = String::from_utf8_lossy(path);
+            Ok(if path.contains("/income?") {
+                serde_json::Value::from(paid.clone())
+            } else if path.contains("userTrades") {
+                trades.clone()
+            } else {
+                serde_json::json!({"clientOrderId":"s1-7"})
+            })
+        };
+        let away = sold(&mut get, &writer, &coins, &saved, &[], 1_000).expect("read");
+        assert_eq!(away.unseen_ms, Some(650));
     }
 }

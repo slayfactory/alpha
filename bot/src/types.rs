@@ -355,6 +355,14 @@ pub fn usd_of(px: Px, qty: Qty) -> Usd {
     i64::try_from(v).unwrap_or(i64::MAX)
 }
 
+/// The crypto perpetual in USDT that is never traded (В-356). The large coins that never move (В-409) are a list counted each day, not
+/// names in the program. The bot neither hears nor trades a left-out coin; its comparison names a blow of theirs by the coin.
+pub const LEFT_OUT: [&str; 1] = ["LYNUSDT"];
+
+pub fn left_out(coin: &str) -> bool {
+    LEFT_OUT.contains(&coin)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

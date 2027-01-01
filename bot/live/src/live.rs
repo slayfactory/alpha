@@ -145,6 +145,10 @@ impl<K: Keep> Record for Turned<'_, K> {
         self.sink.alarm(what, at);
     }
 
+    fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: Ns) {
+        self.sink.listed(coin, ms, on, at);
+    }
+
     fn state(&mut self, state: &State) -> bool {
         self.keep.offer(state)
     }
@@ -261,6 +265,9 @@ impl<M: Maker, P: Pulse, K: Keep> Live<M, P, K> {
     /// is open the old tick and lot stand for both, and the new ones wait.
     fn apply(&mut self, coin: Coin, mut rules: Rules, old: bool) {
         let i = usize::from(coin.0);
+        if rules.foreign {
+            self.rig.hands.foreign(coin);
+        }
         let want = (rules.tick, rules.lot);
         let have = self.first.get(i).copied().flatten();
         let have = have.or_else(|| (i < self.coins).then_some(want));
@@ -455,6 +462,11 @@ where
     }
 
     fn finish(&mut self) -> io::Result<()> {
+        // a start that was refused, or ended before it heard anything, leaves the file as it found it: a time of 0 written
+        // there would switch the check of strangers' trades off
+        if !self.rig.hands.checked() || self.last_at == 0 {
+            return Ok(());
+        }
         let state = State {
             risk: self.rig.core.bot.risk(),
             ledger: *self.rig.hands.ledger(),
