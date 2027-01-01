@@ -35,7 +35,7 @@ h2{font:inherit;color:var(--dim);margin:18px 0 0;padding-bottom:4px;border-botto
 .head{color:var(--dim)}
 .pages{display:flex;gap:16px;align-items:center;padding-top:6px;color:var(--dim)}
 .dy{grid-template-columns:90px repeat(4,minmax(0,150px))}
-.al{display:flex;gap:10px}.al time{color:var(--dim);white-space:nowrap}
+.al{display:flex;gap:10px}.al time{flex:none;color:var(--dim);white-space:nowrap}
 [data-c],[data-day]{cursor:pointer}[data-c]:hover,[data-day]:hover{background:var(--hi)}
 /* a trade opened: the list on the left, its chart on the right, as the block «Сделки» */
 body.chart{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
@@ -55,7 +55,7 @@ body.chart{height:100vh;height:100dvh;display:flex;flex-direction:column;overflo
 #cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none;text-align:center;padding:20px}
 #diff{padding:6px 12px;border-top:1px solid var(--line)}
-@media(max-width:800px){body.chart{height:auto;display:block;overflow:auto}#work{display:flex;flex-direction:column}#right{height:85vh;order:-1}#left{border:0;border-top:1px solid var(--line);height:50vh}}
+@media(max-width:800px){body.chart{height:auto;display:block;overflow:auto}#work{display:flex;flex-direction:column}#right{height:88vh;height:88svh;order:-1;position:relative}#head{padding-right:44px}#tools{gap:0 11px}#tools .sp{display:none}#key{gap:9px;margin-left:auto}#close{position:absolute;right:0;top:0;padding:6px 14px}#left{border:0;border-top:1px solid var(--line);height:50vh}}
 @media (max-width:700px){
   #main b{font-size:24px}
   .head{display:none}.dy.head{display:grid;white-space:normal;align-items:end}.dy{grid-template-columns:80px .7fr repeat(3,minmax(0,1fr));gap:0 6px}
@@ -288,8 +288,11 @@ const TSTEP=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1e3,2e3,5e3,1e4,15e3,3e4,6e4,12
 function tag(g,x,y,rows,W){const w=Math.max(...rows.map(r=>g.measureText(r).width))+16,h=rows.length*18+8;x=Math.min(x,W-w-4);g.fillStyle=C.hi;g.fillRect(x,y,w,h);g.fillStyle=C.ink;rows.forEach((r,i)=>g.fillText(r,x+8,y+13+i*18))}
 const verb=(long,isBuy)=>isBuy?(long?'купили':'продали'):(long?'продали':'откупили');
 function draw_(){
-  const[g,W,H]=size($('cv'));if(!W||!tr||!tr.n||!box)return;
-  const{n,x,p,u,s,j}=tr,R=W-80,hM=tr.H.length?Math.max(70,H*.18):0,hP=H-hM-24,[a,b]=box,kx=R/(b-a),X=t=>(t-a)*kx,cx=t=>Math.max(-20,Math.min(R+20,(t-a)*kx));
+  const[g,W,HH]=size($('cv'));if(!W||!tr||!tr.n||!box)return;
+  const{n,x,p,u,s,j}=tr,[a,b]=box,phone=W<700,axis=phone?Math.max(54,g.measureText(price_(p[0])).width+16):80,R=W-axis,kx=R/(b-a);
+  /* a trade a few pixels wide is shown once more, its milliseconds apart: over the chart where there is room, on a phone in a band under it */
+  tr.close=tr.out!=null&&(tr.out-tr.in)*kx<40&&tr.in>=a&&tr.in<=b;
+  const band=phone&&tr.close?Math.min(230,Math.round(HH*.36)):0,H=HH-band,hM=tr.H.length?Math.max(70,H*.18):0,hP=H-hM-24,X=t=>(t-a)*kx,cx=t=>Math.max(-20,Math.min(R+20,(t-a)*kx));
   const i0=lb(x,a,n),i1=lb(x,b,n),vis=i1-i0,sides=[tr.bot,tr.bt].filter(Boolean);
   let lo,hi;
   if(ys)[lo,hi]=ys;else{lo=Infinity;hi=-Infinity;const add=v=>{if(v<lo)lo=v;if(v>hi)hi=v};
@@ -364,11 +367,9 @@ function draw_(){
   g.restore();
   if(hM){g.fillStyle=C.dim;g.fillText('MACD',R+6,hP+18);g.fillText('0,25 с  12 / 104 / 42',6,hP+16)}
   else{g.fillStyle=C.dim;g.fillText('MACD позже',6,hP-8)}
-  /* a trade a few pixels wide is shown once more, its milliseconds apart */
-  tr.close=tr.out!=null&&(tr.out-tr.in)*kx<40&&tr.in>=a&&tr.in<=b;
-  if(tr.close)closeup(g,R,hP,X(tr.in),tr.entry==null?0:Y(tr.entry),sides);
-  if(hov&&hov[0]<R){
-    if(hov[1]<hP){g.fillStyle=C.hi;g.fillRect(R+1,hov[1]-9,79,18);g.fillStyle=C.ink;g.fillText(price(hov[1]).toFixed(Math.min(12,dec+1)).replace('.',','),R+6,hov[1])}
+  if(tr.close){if(band)closeup(g,sides,0,H,W-1,band-1);else{const w=Math.min(440,R-16),h=Math.min(230,Math.round(hP*.55));closeup(g,sides,X(tr.in)>R/2?8:R-w-8,(tr.entry==null?0:Y(tr.entry))>hP/2?8:hP-h-22,w,h)}}
+  if(hov&&hov[0]<R&&hov[1]<H){
+    if(hov[1]<hP){g.fillStyle=C.hi;g.fillRect(R+1,hov[1]-9,axis-1,18);g.fillStyle=C.ink;g.fillText(price(hov[1]).toFixed(Math.min(12,dec+1)).replace('.',','),R+6,hov[1])}
     const t=a+hov[0]/kx;let k=lb(x,t,n)-1;if(k+1<n&&X(x[k+1])-hov[0]<4)k++;
     const out=[];
     /* fills under the pointer first: both marks are read even when they lie on each other */
@@ -380,9 +381,9 @@ function draw_(){
     if(out.length)tag(g,hov[0]>R/2?6:R,6,out,R-4)}
 }
 
-function closeup(g,R,hP,qx,qy,sides){
-  const{x,p,s,n,j}=tr,d=Math.max(tr.out-tr.in,1),pad=Math.max(d*.5,4),a=tr.in-pad,b=tr.out+pad+1,w=Math.min(440,R-16),h=Math.min(230,Math.round(hP*.55));
-  const x0=qx>R/2?8:R-w-8,y0=qy>hP/2?8:hP-h-22,i0=lb(x,a,n),i1=lb(x,b,n),marks=sides.flatMap(S=>[...S.ins.map(q=>[S,q,true]),...S.outs.map(q=>[S,q,false])]);
+function closeup(g,sides,x0,y0,w,h){
+  const{x,p,s,n,j}=tr,d=Math.max(tr.out-tr.in,1),pad=Math.max(d*.5,4),a=tr.in-pad,b=tr.out+pad+1;
+  const i0=lb(x,a,n),i1=lb(x,b,n),marks=sides.flatMap(S=>[...S.ins.map(q=>[S,q,true]),...S.outs.map(q=>[S,q,false])]);
   let lo=Infinity,hi=-Infinity;for(let i=Math.max(0,i0-1);i<i1;i++){lo=Math.min(lo,p[i]);hi=Math.max(hi,p[i])}for(const[,q]of marks){lo=Math.min(lo,q.p);hi=Math.max(hi,q.p)}
   const m=Math.max((hi-lo)*.16,tr.step*2);lo-=m;hi+=m;
   const X=t=>x0+8+(t-a)/(b-a)*(w-16),Y=v=>y0+24+(hi-v)/(hi-lo)*(h-46);
