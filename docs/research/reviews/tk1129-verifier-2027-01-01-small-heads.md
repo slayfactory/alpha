@@ -166,3 +166,77 @@ With these texts and a green CI the head lands; only the diff to this record nee
 ## Not checked
 
 The burst bench was not run again (its log was read); the 0.5 % of stolen processor and the 853 segments are the executor's (Tokyo not entered); the commission rows of the account; the exchange's documentation itself.
+
+# Second look, 1 January ≈ 19:40 (GMT+4)
+
+| head | verdict |
+|---|---|
+| `t3/tk1129-quiet` @ 816557a85c8bbc663c49c8b2be2da369281792a4 | LAND; GC + Quality green. **The code is fit to run tonight; the restart list (steps 6, 8, 9) is not: use the text below** |
+| `t3/tk1129-tokyo-next` @ ddc268ce67ba8db3d8bffebb2c89edc9fdf11e5d | the content is right; the CI's word is in the final report |
+| `t3/tk1129-first-trade` @ 5897ac7891bde745818bcbda1f90fbcadab73315 | RETURN: does not compile, one line lost in the merge |
+
+Scope vs owner words: «почему не сделать полноценный?» - the repair does only what the RETURN asked (F1, F2), nothing beyond.
+Speed first: nothing new on the hot thread; the diff touches `warm.rs`, `zip.rs`, tests and texts only.
+
+## 6. The quiet head: `git diff 91815e56c 816557a85`
+
+**F1 is repaired.** Measured on srv with the head's own program (`warm`, all coins, the 31 December archives) in a unit held to Tokyo's
+943 MB with no swap:
+
+- **Same numbers:** 510 of 510 steps byte for byte those the live bot (the old program) took this morning.
+- **Memory:** 265 MB at the peak with four threads; nothing was killed. Only the packed file is held: the largest of the day is 194 MB
+  (MAGMAUSDT), all 510 are 765 MB. After the start one file at a time.
+- **Tonight's start downloads nothing:** `steps-of-2026-12-31.tsv` with all 510 coins is already in `run/live`.
+- **A broken or cut file** (by reading, and the CI's tests): a line in the terminal, no step for that coin, asked again in 10 min; no panic.
+- **The archive hour of 2 January** (a bound, not a measurement): Tokyo's start took 131 s with four threads, at least 51 s of it the closes
+  (515 at 100 ms), so the archives took at most 80 s and one thread at most 5.3 min. Entries open at most ≈ 16 min after the files are out
+  (10 min to the next ask + the pass): ≈ 07:39 UTC at the 31 December hour. The closes asked for after a silence wait behind that pass.
+- srv took 343 s for the same start at a load of 20 - 30; not a measure of Tokyo.
+
+**F2, the list followed literally, stops a good start.** Two lines it forbids come at every start (the live log of 12:20 UTC):
+`alarm Mode(Coin(73))` (BTCDOMUSDT, not ours; again each hour) and `clock entries closed … None` (26 s later `entries open`). And both
+programs are units there by the coordinator's start script (`Restart=always` for the guard; the machine itself was not entered): a guard
+ended by hand is up again in 1 s, with the old file and the mark not cleared. The running build prints no `listened to`, so «29 fewer» has nothing beside it.
+
+The way back holds: state, risk, mark and steps files have the same code in both builds; only `settings` must go back first, as step 11 says.
+
+Replacements in `kb/task/TK-1129/live.md`. Steps 6, 8, 9, 10:
+
+```
+6. As root: `systemctl stop bot-live`, wait for `inactive` and its last line in `run/live.log`. The guard fires at the silence: that is normal. `systemctl stop bot-guard` (not `kill`: the unit starts it again in a second). The account: flat, no stop left.
+```
+```
+8. As root: `echo 'CLEAR=--clear-the-fired-mark' > /run/bot-guard.env; systemctl start bot-guard; rm /run/bot-guard.env`; `run/guard.log` ends with «the mark is cleared». Then `systemctl start bot-live`: the same command and the same `--dir run/live` as before (there are the state, yesterday's steps and `woken.tsv`).
+```
+```
+9. The first five minutes, only the lines after this start (both logs are appended to). `run/live.log`: «833 coins, 486 listened to» (515 of ours less 29; a few more or less if the exchange listed or stopped a coin); no `NotOurs`; no `ALARM` but `Mode(Coin(73))`, which is BTCDOMUSDT, not ours, at the start and once an hour. `events-*.log`: `left out day=2026-12-31` with 30 names, `connection 0 Up`, `connection 1 Up`; no `alarm` but the same one; no `wake reading failed`; `clock entries closed … None` once at the start, then `entries open` within two minutes (26 s on 1 January) and not closed again (the gate goes by the quickest print of each minute, and the large coins' are gone). `free -m`: some memory free.
+```
+```
+10. No entry for 17 min 20 s. On 2 January none from 00:00 UTC until ≈ 16 min at most after the exchange's files of 1 January are out (those of 31 December came at 06:40 - 07:30 UTC): a day begun in its middle has no steps of its own.
+```
+
+The comment of `unstepped` in `warm.rs`, «nothing waits for theirs»: the rules of all coins go to the core after the whole pass, the left-out
+coins' files included. Harmless (they are in the 5.3 min above); to be put right when the file is next touched.
+
+## 7. The Tokyo notes: ddc268ce6
+
+Against a plain merge of 2d2f5f77b + f9b21149b only `В-409.md`, `В-410.md`, `TK-1129.md` and `first-day.md` differ; all four texts and «Next» 5 - 7
+are in as given, no conflict marker is left. Nothing to change.
+
+## 8. The first trade: 5897ac789 - RETURN
+
+The stop search, its test and the five texts are in as given. The merge lost the end of `road_day` (`bot/replay/src/main.rs:582`), so the
+program does not compile (E0308; Quality and three of the four GC jobs are red). My first reading of the merge missed it, the CI found it. The exact text:
+
+```
+    print!("{}", road::table(&sends, &events, &orders)?);
+    Ok(())
+}
+```
+
+No test of the joined head has run yet; the CI of the repaired SHA is their first run. With this line and a green CI it lands, no third look.
+
+## Not checked in the second look
+
+Tokyo was not entered: the units' text was read in the coordinator's script, not on the machine. The time of a one-thread pass there is a
+bound, not a measurement. A real broken file from the exchange was not met.
