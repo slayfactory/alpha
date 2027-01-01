@@ -119,6 +119,58 @@ above p90 if alike. One trade gives no law «deals -> ms of queue»: nothing her
 More than half the money of (4,4) sits in the crowded third (3 955 of 7 113), and it is the third that loses the most at
 (11,8): keeps 18 - 37 %, the quiet third 77 - 92 %.
 
+## Two entries that do not stand in the line (H-650, H-649; 1.01, second round)
+
+Owner: «Аааа нихуя себе прогрессивно. Делаем. Поищи еще прогрессивные механик вот такого рода взлома» ·
+«сделать так, чтобы палки брались либо целиком, либо не брались».
+
+**One pass over the tick store, 1.02 - 29.12 (all seen days, nothing chosen), no engine pass: `looks/src/bin/xent.rs`.** Fall % /
+risk-reward / $ on one 500 $ deposit, four grids, launch brake. Both entries and version 4's own stored lots are sold by **one
+exit model** (colour exit, stop a quarter of the stick with the 100 ms limit, third taken at 2.5 %, exit flight 8 ms), which takes
+the exit side's next prints for its $: **no book walk and no book shrink of the size (spec 8.3) in any arm.** The model reads
+version 4 higher than the stored rows: (4,4) 6.94 / 2.08 / 9 208 $ against 7.17 / 1.99 / 7 151 (+29 %), lots 2 567 against 2 598.
+**Compare only inside this table.** 6 729 sticks of 5 % (list, or a still long); all 20 602 stored lots found their stick.
+
+| version 4, same model | all | long | short | lots | won % |
+|---|---|---|---|---|---|
+| (4,8) | 8.07 / 1.88 / 8 008 | 7.95 / 1.92 / 5 239 | 8.41 / 1.82 / 2 769 | 2568 | 63 |
+| (8,8) = (11,8) high | 9.44 / 1.78 / 5 091 | 7.84 / 1.82 / 3 318 | 8.69 / 1.72 / 1 773 | 2215 | 59 |
+| (11,8) low | 7.59 / 1.75 / 2 556 | 6.28 / 1.79 / 1 710 | 8.50 / 1.68 / 846 | 1122 | 58 |
+
+### H-650: the exchange's trailing order buys the bounce (`TRAILING_STOP_MARKET`, 2 % back)
+
+**It loses in every row. The idea is false as written: the price paid is far more than the wait costs.** Alive P ms after the
+5 % print; it turns on at the first print at or past the 5 % level, its extreme is what it has seen since; it stands 1 s; after
+its trigger it buys D ms later the next buyers' prints for our $; taker 0.035 % at both ends; 5 $ at the stop, a quarter of the
+stick from the fill price.
+
+| (P, D) ms | all | long | short | lots | won % |
+|---|---|---|---|---|---|
+| (4, 0) | 557.81 / 0.92 / -2 789 | 312.6 / 0.91 / -1 563 | 245.2 / 0.94 / -1 226 | 3979 | 23 |
+| (4, 6) | 192.71 / 1.14 / -951 | 89.4 / 1.14 / -443 | 104.8 / 1.14 / -508 | 3979 | 37 |
+| (11, 0) | 276.37 / 1.07 / -1 367 | 157.7 / 1.03 / -781 | 118.7 / 1.13 / -586 | 3052 | 29 |
+| (11, 6) | 117.20 / 1.17 / -570 | 64.2 / 1.14 / -315 | 53.5 / 1.22 / -255 | 3052 | 38 |
+
+A fall over 100 % = the fixed deposit lost more than once. No lot: the bounce had passed before the order was alive, or none in
+its second: 2 750 sticks of 6 729 (P = 4), 3 677 (P = 11). February - July, grid 0: a lot's mean net -0.29 % (4, 6) against
++1.25 % for version 4 (4,8); won 38 % against 62 %. D = 0 reads worse than D = 6, likely (a guess, not traced) because it takes the rest of the same sweep's
+ms, which a real order cannot reach: **read D = 6.** Why: it buys 2 % above the bottom and its stop lies a quarter of the stick
+under that price, about at the bottom the price comes back to.
+
+| month | version 4 (4,8) | (4, 6) | (11, 6) |
+|---|---|---|---|
+| 02 | 5.14 / 1.77 / 257 | 11.37 / 1.12 / -45 | 9.09 / 1.04 / -29 |
+| 03 | 6.98 / 1.68 / 459 | 6.26 / 1.24 / -24 | 8.33 / 1.10 / -34 |
+| 04 | 5.23 / 1.89 / 1 401 | 26.21 / 1.21 / -131 | 14.39 / 1.26 / -66 |
+| 05 | 5.89 / 1.58 / 955 | 13.19 / 1.01 / -66 | 5.93 / 1.05 / -25 |
+| 06 | 7.14 / 1.73 / 1 148 | 26.16 / 1.01 / -129 | 21.06 / 1.07 / -105 |
+| 07 | 8.07 / 2.14 / 562 | 13.18 / 1.29 / -39 | 9.47 / 1.38 / -26 |
+| 08 | 5.63 / 2.00 / 898 | 34.91 / 1.15 / -169 | 29.07 / 1.10 / -127 |
+| 09 | 7.58 / 1.80 / 640 | 20.12 / 1.27 / -96 | 9.75 / 1.30 / -42 |
+| 10 | 7.25 / 2.25 / 820 | 30.95 / 1.04 / -151 | 16.16 / 1.12 / -69 |
+| 11 | 3.01 / 2.06 / 443 | 4.02 / 1.15 / -8 | 2.15 / 1.20 / 11 |
+| 12 | 6.79 / 1.59 / 425 | 19.14 / 1.11 / -92 | 12.84 / 1.17 / -58 |
+
 ## How
 
 srv `/root/tk1129-xq`, no engine pass, engine lock not taken. `tools/p42/tk1129/exchange-queue*.sh` + `.rows`:
@@ -133,10 +185,7 @@ Open:
 - 3c on February - July: unit `tk1129-xqx-fj2` writes `x6/`, then `xq stop35` over all four ranges (`-final.sh c`, its `RS`
   without 19 - 29.12: books of that block miss a moment, `MAVIAUSDT hour 499547`); the 0 ms bound needs a walk with stop 100.
 - 3a under (11,8): needs lots of a send at the first 2 % back.
-- Item 4, H-650: market buy at the first print 2 % back from the extreme, acting 0 and 6 ms after it, exits as version 4 at
-  X = 8 and with the own stop of (c), against version 4 at (11,8). One named cell, reuse walked pages.
-- Item 5, H-649: limit at the stick's 5 % level put when the fall reaches 4 %, standing (queue 0) for 1 s, stop a quarter of
-  the stick at the fill; count fills more than 1 % above the stick's end and their cost; against version 4 at (11,8).
+- H-650, H-649: counted (section above).
 - Item 6, H-653 (owner: «Слушай а ты уверен что у нас стоп должен был быть там в реальной сделке?»): stop s = 0.25 x
   |extreme known at the news of the FILL / reference - 1| against today's (extreme at the send), size unchanged, same lots,
   (4,4) and (11,8), version 4 to 31.12: fall, R:R, $, long / short; stick's growth during the wait (0, < 0.5, 0.5 - 1, > 1
