@@ -53,7 +53,7 @@ rounds; lone: 1 000 prints a round, load 0.5 - 4.5; bursts of 500: 200 a round, 
 So the row that matters is **the 100th print of a burst**, not the lone one and not the last.
 
 **Whole road, kernel stamp → order written, µs p50 / p90 / p99** (srv, cores 5-7 of its own, variants in alternation, the
-median of 3 rounds; `road-timings.sh`, `road-timings.log`, `road-table.py`; bursts of 500, 100 orders a block):
+median of 3 rounds; `road-timings.sh`, `road-timings.log`, `road-table.py`; bursts of 500, 100 orders a block; master without the marks):
 
 | case | master cc683640d | last pass bbb93d036 | head |
 |---|---|---|---|
@@ -63,11 +63,24 @@ median of 3 rounds; `road-timings.sh`, `road-timings.log`, `road-table.py`; burs
 | one feed, on the 1st | 443 / 754 / 1 155 | 137 / 192 / 363 | **91 / 133 / 202** |
 | one feed, on the 100th | 397 / 533 / 929 | 232 / 324 / 405 | 241 / 310 / 463 |
 | one feed, on the 500th | 800 / 1 111 / 1 734 | 731 / 1 112 / 2 040 | 753 / 1 067 / 1 968 |
-LONE_ROWS
-- **Head is not worse than master in any of these rows.** The server was shared (load 2 - 17 on 8 cores): a figure moves by
-  ± 10 % between rounds, the p99 more.
+| one feed, a lone print every 0.25 ms | 62 / 95 / 196 | 61 / 89 / 121 (the run above) | **59 / 108 / 248** |
+| one feed, a lone print every 2 ms | 85 / 124 / 184 | 81 / 116 / 157 | **79 / 116 / 207** |
+| one feed, a lone print every 10 ms | 129 / 180 / 245 | 118 / 163 / 221 | **105 / 150 / 188** |
+
+In the three rounds, blocks whose deciding thread waited more than 30 ms for its core are left out (3). The 0.25 ms figures
+of master and head are six more rounds with marks in both, all kept (`road-stages-250.log`). "head" is the branch before
+master's hands changes of 1.01 were merged in; the merge is not timed.
+
+- **At the median head is not worse than master in any row.** p90 / p99 of the lone rows move both ways (0.25 ms: 95 / 196
+  against 108 / 248): the server was shared (load 2 - 17 on 8 cores), and the tail is the shared machine's.
 - Ours of a lone print (read → write asked), marks in both (`road-stages.sh`, `road-stages.log`, `road-stages.py`):
-OURS
+
+| a lone print every | master p50 / p90 / p99 | head |
+|---|---|---|
+| 0.25 ms (six rounds) | 15 / 21 / 45 | 11 / 28 / 53 |
+| 2 ms (two rounds) | 17 / 23 / 37 | 12 / 18 / 44 |
+| 10 ms (two rounds) | 31 / 41 / 58 | 21 / 27 / 70 |
+
 - In a burst, from the first read's return to the write (queue included), p50 / p90 / p99: 1st 237 / 322 / 440 → 95 / 159 / 250;
   100th 292 / 385 / 423 → 281 / 445 / 736 (the same case gained 100 µs whole in the alternation above: this row is noise);
   500th 1 046 / 1 780 / 2 671 → 765 / 1 185 / 1 991.
@@ -91,7 +104,7 @@ OURS
 
 | cut | gain, µs | why not |
 |---|---|---|
-| a dry order through the whole of `act` → limits → put | ≤ 3 (cold 4.7 - 6.9 against warm 2.5 - 3.2, measured on the code alone) | needs a non-writing twin of the path in `bot/hands`, which `t3/tk1129-stops` is changing |
+| a dry order through the whole of `act` → limits → put | not over what is kept warm already, by measurement | the order's text is written every turn (`desk.warm`), frame and seal every 50 µs, the checks read every turn gave nothing; what is left writes state. The stage `hands' checks + text` does not grow with silence: 6.2 - 6.4 µs at 0.25, 2 and 10 ms |
 | a dry print through the core too | ≈ 7 after 10 ms of silence, ≈ 1 after 2 ms (core 9.0 and 2.8 against 1.6) | no proof without a second core state |
 | a look at the feeds between the hands' three sockets | ≤ 1.25 (model: half a 5 µs turn) | the core is borrowed during its turn: the turn would have to be cut in three |
 | a second core that opens and parses | up to 200 on a burst's last print | needs a larger machine (the owner's decision) |
