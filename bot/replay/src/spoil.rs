@@ -7,7 +7,9 @@ use std::collections::BTreeSet;
 use alpha_bot::types::{Side, E8};
 use anyhow::{ensure, Result};
 
-use crate::live::{compare_engine, compare_replay, made, Harm, Kept, Money, Record, Verdict};
+use crate::live::{
+    compare_engine, compare_replay, made, made_by, Harm, Kept, Money, Record, Verdict,
+};
 use crate::rows::{diff, Row, RowKind, Tape};
 
 type Spoil = fn(&Row) -> Vec<Row>;
@@ -242,8 +244,51 @@ fn record(bot: &[Row], day: i64) -> Result<Record> {
         spoil: usize::MAX,
         hour: 48,
     };
-    let (sends, events) = made(bot, day, none);
-    Record::read(&[sends], &[events], &[])
+    let (sends, events, rows) = made(bot, day, none);
+    Record::read(&[sends], &[events], &[rows])
+}
+
+/// The program that never keeps the 500 $ and the one that does; then the order's price of every send moved a step, and the
+/// rows of the sends taken away.
+fn room_and_price(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
+    let none = Harm {
+        drop: usize::MAX,
+        spoil: usize::MAX,
+        hour: 48,
+    };
+    for (name, keeps) in [("keeps the room", true), ("never keeps the room", false)] {
+        let (sends, events, rows) = made_by(bot, day, none, keeps);
+        let r = Record::read(&[sends], &[events], &[rows])?;
+        let out = compare_replay(bot, &r, day, tape, Some(Money { order_usd: None }));
+        println!(
+            "a program that {name}: {} live sends, room tried and sent over {:?}, {} unexplained",
+            r.sends.len(),
+            out.room,
+            out.unexplained()
+        );
+    }
+    let clean = record(bot, day)?;
+    let base = compare_replay(bot, &clean, day, tape, None).unexplained();
+    let n = clean.sends.len();
+    for (name, by) in [("one step up", 1), ("one step down", -1), ("no rows", 0)] {
+        let mut r = record(bot, day)?;
+        if by == 0 {
+            r.rows.clear();
+        }
+        for x in &mut r.rows {
+            x.price += by * x.step;
+        }
+        let more = compare_replay(bot, &r, day, tape, None).unexplained() - base;
+        println!("the order's price, {name}: {more} of {n} sends unexplained");
+    }
+    let mut found = 0;
+    for i in 0..n {
+        let mut r = record(bot, day)?;
+        r.rows.remove(i);
+        found += usize::from(compare_replay(bot, &r, day, tape, None).unexplained() > base);
+    }
+    println!("one send's row taken out: {found} of {n} found");
+    Ok(())
 }
 
 fn live_spoiled(day: i64, engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
@@ -354,11 +399,11 @@ fn while_deaf(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
         spoil: usize::MAX,
         hour: 48,
     };
-    let (sends, events) = made(bot, day, none);
+    let (sends, events, rows) = made(bot, day, none);
     let clean = Record::read(
         std::slice::from_ref(&sends),
         std::slice::from_ref(&events),
-        &[],
+        std::slice::from_ref(&rows),
     )?;
     let base = compare_replay(bot, &clean, day, tape, None).unexplained();
     let Some(t) = clean.sends.get(clean.sends.len() / 2).map(|s| s.ms) else {
@@ -383,7 +428,11 @@ fn while_deaf(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
         ("down", cut(t - 600_000, t + 600_000)),
         ("warming up", cut(t - 900_000, t - 300_000)),
     ] {
-        let r = Record::read(std::slice::from_ref(&sends), &[events], &[])?;
+        let r = Record::read(
+            std::slice::from_ref(&sends),
+            &[events],
+            std::slice::from_ref(&rows),
+        )?;
         let more = compare_replay(bot, &r, day, tape, None)
             .unexplained()
             .saturating_sub(base);
@@ -414,7 +463,7 @@ fn holes_claimed(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
         spoil: usize::MAX,
         hour: 48,
     };
-    let (sends, events) = made(bot, day, none);
+    let (sends, events, _) = made(bot, day, none);
     let head: String = sends.lines().take(1).collect();
     let clean = Record::read(&[sends], std::slice::from_ref(&events), &[])?;
     let mut claims = Vec::new();
@@ -491,7 +540,7 @@ fn all_gone(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
         spoil: usize::MAX,
         hour: 48,
     };
-    let (sends, events) = made(bot, day, none);
+    let (sends, events, _) = made(bot, day, none);
     let head: String = sends.lines().take(1).collect();
     let clean = Record::read(&[sends], std::slice::from_ref(&events), &[])?;
     let n = clean.sends.len();
@@ -602,5 +651,6 @@ pub fn run(day: i64, engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> Result
     live_spoiled(day, engine, bot, tape)?;
     while_deaf(day, bot, tape)?;
     all_gone(day, bot, tape)?;
-    holes_claimed(day, bot, tape)
+    holes_claimed(day, bot, tape)?;
+    room_and_price(day, bot, tape)
 }

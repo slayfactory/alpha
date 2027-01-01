@@ -133,6 +133,8 @@ pub struct StoreTape {
     days: HashMap<(String, i64), Option<CoinDay>>,
     books: Vec<PathBuf>,
     walks: HashMap<String, Books>,
+    /// day -> the stretches of a second or more with no print of any coin, from the warm-up before it.
+    quiet: HashMap<i64, Vec<(i64, i64)>>,
 }
 
 impl StoreTape {
@@ -143,6 +145,7 @@ impl StoreTape {
             days: HashMap::new(),
             books,
             walks: HashMap::new(),
+            quiet: HashMap::new(),
         }
     }
 
@@ -159,6 +162,44 @@ impl StoreTape {
         let first = prints.partition_point(|p| p.t_ms < from);
         let inside = prints.iter().skip(first).take_while(|p| p.t_ms <= to);
         Some(inside.map(|p| p.t_ms).collect())
+    }
+}
+
+impl StoreTape {
+    /// Every coin of the store read once a day, a bit a ms: the same claim asked a hundred times reads nothing again.
+    fn gaps(&mut self, day: i64) -> Option<&Vec<(i64, i64)>> {
+        if !self.quiet.contains_key(&day) {
+            let start = day * DAY_MS - WARM_MS;
+            let mut heard = vec![0u64; usize::try_from((DAY_MS + WARM_MS) / 64 + 1).ok()?];
+            for coin in coins(&self.store).ok()? {
+                let Some(d) = load(&self.store, &coin, Coin(0), day) else {
+                    continue;
+                };
+                for p in &d.prints {
+                    let at = usize::try_from(p.t_ms - start).unwrap_or(0);
+                    if let Some(word) = heard.get_mut(at / 64) {
+                        *word |= 1 << (at % 64);
+                    }
+                }
+            }
+            let mut gaps = Vec::new();
+            let mut last = None;
+            let mut ms = start;
+            for word in heard {
+                let mut left = word;
+                while left != 0 {
+                    let t = ms + i64::from(left.trailing_zeros());
+                    if let Some(l) = last.filter(|l| t - l >= SILENT_MS) {
+                        gaps.push((l, t));
+                    }
+                    last = Some(t);
+                    left &= left - 1;
+                }
+                ms += 64;
+            }
+            self.quiet.insert(day, gaps);
+        }
+        self.quiet.get(&day)
     }
 }
 
@@ -217,14 +258,8 @@ impl Tape for StoreTape {
             return Some(false);
         }
         // The three were quiet for a second: every other coin has to be too.
-        for coin in coins(&self.store).ok()? {
-            if let Some(d) = load(&self.store, &coin, Coin(0), from.div_euclid(DAY_MS)) {
-                let first = d.prints.partition_point(|p| p.t_ms < from);
-                let inside = d.prints.iter().skip(first).take_while(|p| p.t_ms <= to);
-                heard.extend(inside.map(|p| p.t_ms));
-            }
-        }
-        Some(quiet(&mut heard))
+        let gaps = self.gaps(to.div_euclid(DAY_MS))?;
+        Some(gaps.iter().any(|&(a, b)| a >= from && b <= to))
     }
 
     fn run_up(&mut self, coin: &str, ms: i64) -> Vec<(i64, i64, i64)> {

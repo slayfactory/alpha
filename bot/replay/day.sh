@@ -112,6 +112,6 @@ grep -q $'^start\t' "$COUNT" 2>/dev/null ||
 TK1129_DRY_DAY=$D "$B" live --day "$D" --sends "${sends[@]}" --events "${events[@]}" --rows "${rows[@]}" --store "$L/store" \
   --books "${books[@]}" \
   --replay "$OUT/bot.tsv" --engine "$OUT/engine.tsv" --archive "${archive[@]}" --count "$COUNT" \
-  --builds "${BUILDS:-$(dirname "$0")/builds.tsv}" >"$OUT/live.txt"
+  --money --builds "${BUILDS:-$(dirname "$0")/builds.tsv}" >"$OUT/live.txt"
 cat "$OUT/live.txt"
 echo "wall $(($(date +%s) - start)) s; running total: $COUNT"

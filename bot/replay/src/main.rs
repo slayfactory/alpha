@@ -466,7 +466,12 @@ fn live_day(f: &Flags) -> Result<()> {
             .0;
         record.archive(coin, &std::fs::read_to_string(path)?)?;
     }
-    record.sends.retain(|s| s.ms.div_euclid(DAY_MS) == day);
+    record.of_day(day);
+    println!(
+        "lines of the sends and the events read {}, used {}",
+        record.read,
+        record.read - record.unused.len()
+    );
     let (minutes, starts) = record.ran(day);
     println!("record of {date}: the program ran {minutes} of 1440 minutes, {starts} starts");
     println!(
@@ -550,11 +555,12 @@ fn made(f: &Flags) -> Result<()> {
         hour: one(f, "hour")?.parse()?,
     };
     let day = tape::day_of(date, opened().as_deref())?;
-    let (sends, events) = live::made(&table(many(f, "replay"))?, day, harm);
+    let (sends, events, rows) = live::made(&table(many(f, "replay"))?, day, harm);
     let dir = Path::new(one(f, "out")?);
     std::fs::create_dir_all(dir)?;
     std::fs::write(dir.join(format!("sends-{date}.tsv")), sends)?;
     std::fs::write(dir.join(format!("events-{date}.log")), events)?;
+    std::fs::write(dir.join(format!("rows-{date}.tsv")), rows)?;
     Ok(())
 }
 

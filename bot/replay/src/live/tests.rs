@@ -63,8 +63,8 @@ fn table() -> Vec<Row> {
 }
 
 fn read(table: &[Row], harm: Harm) -> Record {
-    let (sends, events) = made(table, DAY, harm);
-    Record::read(&[sends], &[events], &[]).unwrap()
+    let (sends, events, rows) = made(table, DAY, harm);
+    Record::read(&[sends], &[events], &[rows]).unwrap()
 }
 
 const NONE: Harm = Harm {
@@ -149,7 +149,8 @@ fn no_room_is_named_only_where_the_open_lots_fill_the_500() {
     let mut table = table.to_vec();
     table[1].send_ms = at;
     table[3].send_ms = at + 10;
-    let mut record = read(&table, NONE);
+    let (sends, events, rows) = made_by(&table, DAY, NONE, false);
+    let mut record = Record::read(&[sends], &[events], &[rows]).unwrap();
     let kept = record.sends.pop().unwrap();
     record.kept.push(Kept {
         side: kept.side,
@@ -175,7 +176,7 @@ fn no_room_is_named_only_where_the_open_lots_fill_the_500() {
 fn a_send_equal_to_the_backtests_while_down_or_warming_up_is_an_error() {
     let at = DAY * DAY_MS + 12 * 3_600_000;
     let table = [send("AUSDT", at)];
-    let (sends, events) = made(&table, DAY, NONE);
+    let (sends, events, rows) = made(&table, DAY, NONE);
     for (stop, start) in [(at - 600_000, at + 600_000), (at - 900_000, at - 300_000)] {
         let mut lines =
             format!("{stop}000000\tunit stopped\tx\n{start}000000\tstart\tpid 9 commit abc\n");
@@ -186,7 +187,8 @@ fn a_send_equal_to_the_backtests_while_down_or_warming_up_is_an_error() {
                 lines.push('\n');
             }
         }
-        let record = Record::read(std::slice::from_ref(&sends), &[lines], &[]).unwrap();
+        let rows = std::slice::from_ref(&rows);
+        let record = Record::read(std::slice::from_ref(&sends), &[lines], rows).unwrap();
         let out = compare_replay(&table, &record, DAY, &mut NoTape, None);
         assert_eq!(out.unexplained(), 1, "{}", out.text("replay"));
     }
@@ -339,7 +341,7 @@ fn a_lot_that_does_not_close_is_a_line_of_its_own_and_takes_no_room_by_its_rows(
 fn a_hole_counts_only_where_the_archive_holds_what_the_bot_lacks() {
     let at = DAY * DAY_MS + 3_600_000;
     let table = [send("AUSDT", at), send("AUSDT", at + 30_000)];
-    let (sends, events) = made(&table, DAY, NONE);
+    let (sends, events, rows) = made(&table, DAY, NONE);
     // the second send is gone, a hole is claimed, the first send's window jumps from id 10 to id 14
     let head: Vec<&str> = sends.lines().take(2).collect();
     let prints = format!(
@@ -349,7 +351,7 @@ fn a_hole_counts_only_where_the_archive_holds_what_the_bot_lacks() {
     );
     let sends = format!("{}\n{prints}", head.join("\n"));
     let events = format!("{events}{}000000\thole\tAUSDT\t3 ids lost\n", at + 27_000);
-    let mut record = Record::read(&[sends], &[events], &[]).unwrap();
+    let mut record = Record::read(&[sends], &[events], &[rows]).unwrap();
     let got = |r: &Record| compare_replay(&table, r, DAY, &mut NoTape, None).unexplained();
     assert_eq!(got(&record), 1);
     record.archive("AUSDT", "1,2.0,1.0,11,13,1,true\n").unwrap();
@@ -361,7 +363,7 @@ fn a_hole_counts_only_where_the_archive_holds_what_the_bot_lacks() {
 fn a_written_hole_is_proven_by_the_archive_alone() {
     let at = DAY * DAY_MS + 3_600_000;
     let table = [send("AUSDT", at), send("AUSDT", at + 30_000)];
-    let (sends, events) = made(&table, DAY, NONE);
+    let (sends, events, rows) = made(&table, DAY, NONE);
     let head: Vec<&str> = sends.lines().take(2).collect();
     let (a, b) = (at + 28_000, at + 30_000);
     let archive = format!("id,price,qty,quote_qty,time,is_buyer_maker\n10,2.0,1,2,{a},true\n12,2.0,1,2,{a},true\n14,2.5,1,2,{b},true\n");
@@ -372,7 +374,8 @@ fn a_written_hole_is_proven_by_the_archive_alone() {
         )
     };
     let got = |events: String| {
-        let mut r = Record::read(&[head.join("\n")], &[events], &[]).unwrap();
+        let mut r =
+            Record::read(&[head.join("\n")], &[events], std::slice::from_ref(&rows)).unwrap();
         r.archive("AUSDT", &archive).unwrap();
         r.archive("BUSDT", &archive.replace(",2.5,", ",3.0,"))
             .unwrap();
@@ -388,6 +391,103 @@ fn a_written_hole_is_proven_by_the_archive_alone() {
     assert_eq!(got(line("BUSDT", 10, 14, b)), (0, 1));
 }
 
+/// The line the program itself writes for a closed hole (`bot/live`, the same values as its own test) is read and proven.
+#[test]
+fn the_programs_hole_line_is_the_readers() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let table = [send("AUSDT", at)];
+    let (sends, events, rows) = made(&table, DAY, NONE);
+    let head: Vec<&str> = sends.lines().take(1).collect();
+    let (from, to) = ((7, at - 20, 150_000_000), (10, at, 150_000_000));
+    let line = alpha_bot_live::disk::hole_line(at * 1_000_000, "AUSDT", from, to);
+    assert!(line.contains("from_px=1.50000000"), "{line}");
+    let events = format!("{events}{line}\n");
+    let mut r = Record::read(&[head.join("\n")], &[events], &[rows]).unwrap();
+    let archive: String = (7..=10)
+        .map(|id| format!("{id},1.5,1,1,{},true\n", if id < 10 { at - 20 } else { at }))
+        .collect();
+    r.archive("AUSDT", &archive).unwrap();
+    let out = compare_replay(&table, &r, DAY, &mut NoTape, None);
+    assert_eq!(
+        out.count(|v| *v == Verdict::Deaf("hole proven".to_string())),
+        1
+    );
+    assert_eq!(out.unexplained(), 0);
+}
+
+/// Every send made is held to the 500 $, the price and the record's own lines.
+#[test]
+fn a_made_send_is_held_to_the_room_the_price_and_the_line() {
+    let at = DAY * DAY_MS + 3_600_000;
+    // 200 $ each, the lots open: the third has no room
+    let mut table = Vec::new();
+    for (n, coin) in ["AUSDT", "BUSDT", "CUSDT"].into_iter().enumerate() {
+        let ms = at + i64::try_from(n).unwrap() * 10_000;
+        table.push(send(coin, ms));
+        let mut fill = row(RowKind::Fill, coin, ms + 8);
+        fill.send_ms = ms;
+        table.push(fill);
+    }
+    let run = |keeps: bool| {
+        let (sends, events, rows) = made_by(&table, DAY, NONE, keeps);
+        let r = Record::read(&[sends], &[events], &[rows]).unwrap();
+        let out = compare_replay(&table, &r, DAY, &mut NoTape, None);
+        (out.room.unwrap(), out.unexplained())
+    };
+    assert_eq!(run(true), ((1, 0), 0));
+    assert_eq!(run(false), ((1, 1), 1));
+
+    let table = [send("AUSDT", at)];
+    let (sends, events, rows) = made(&table, DAY, NONE);
+    let got = |sends: &str, rows: Vec<Row>| {
+        let mut r = Record::read(&[sends.to_string()], std::slice::from_ref(&events), &[]).unwrap();
+        r.rows = rows;
+        r.of_day(DAY);
+        compare_replay(&table, &r, DAY, &mut NoTape, None).unexplained()
+    };
+    let clean = rows::read(&rows).unwrap();
+    assert_eq!(got(&sends, clean.clone()), 0);
+    let mut moved = clean.clone();
+    moved[0].price += moved[0].step;
+    assert_eq!(got(&sends, moved), 1);
+    assert_eq!(got(&sends, Vec::new()), 1);
+    // a stray stamp, a line cut short, another first word
+    let line = sends.lines().nth(1).unwrap();
+    for bad in [
+        line.replace(&format!("{at}000000"), "0"),
+        line.replace(&format!("{at}"), &format!("{}", at - 2 * DAY_MS)),
+        "send\t0\tAUSDT".to_string(),
+        "sent\t0".to_string(),
+    ] {
+        assert_eq!(got(&format!("{sends}{bad}\n"), clean.clone()), 1, "{bad}");
+    }
+}
+
+/// A new start loses neither the unexplained of the count before nor a day nobody compared.
+#[test]
+fn the_total_says_what_a_new_start_left_behind() {
+    let line = |date: &str, from: i64, build: &str, bad: usize| {
+        format!("{date}\t{from}\t{build}\t1\t1\t1\t0\t0\t{bad}\t0\t1\t-\t-\n")
+    };
+    // 2026-04-14 and 2026-04-17
+    let (one, two) = (20_557 * DAY_MS, 20_560 * DAY_MS);
+    let mut text = with_start("", one, "abc", "first").unwrap();
+    text += &line("2026-04-14", one, "abc", 2);
+    text = with_start(&text, two, "abc", "again").unwrap();
+    text += &line("2026-04-17", two, "xyz", 0);
+    let said = total(&text, &named_builds("abc\tone")).unwrap();
+    assert!(
+        said.contains("a count was closed with 2 unexplained"),
+        "{said}"
+    );
+    assert!(said.contains("day 2026-04-15 left out"), "{said}");
+    assert!(said.contains("day 2026-04-16 left out"), "{said}");
+    assert!(
+        said.contains("STEP (a) STOPS: build xyz is not named"),
+        "{said}"
+    );
+}
+
 /// The dry run's own files of 31 December, from the count's start: 13 sends, the lots' rows beside them.
 #[test]
 fn the_programs_own_record_reads_back_with_extreme_beside_extreme() {
@@ -399,6 +499,7 @@ fn the_programs_own_record_reads_back_with_extreme_beside_extreme() {
     record.sends.retain(|s| s.ms >= FROM);
     record.kept.clear();
     assert_eq!(record.sends.len(), 13);
+    assert_eq!(record.unused, Vec::<String>::new());
     // our rows as the replay writes them: the program's, with the blow of each send
     let ours: Vec<Row> = record
         .rows
@@ -428,7 +529,7 @@ fn the_programs_own_record_reads_back_with_extreme_beside_extreme() {
         out.text("replay")
     );
     assert_eq!(out.unexplained(), 0);
-    let (again, _) = made(&ours, day, NONE);
+    let (again, ..) = made(&ours, day, NONE);
     let extremes = |text: &str| -> Vec<String> {
         let sent = text.lines().filter(|l| l.starts_with("send\t"));
         sent.filter_map(|l| after(l, "extreme ").map(str::to_string))

@@ -23,6 +23,8 @@ const QUIET_MS: i64 = 180_000;
 const LOT_MS: i64 = 3_600_000;
 /// A hole is written 2 s after it is found; the lost prints are older.
 const BEFORE_HOLE_MS: i64 = 10_000;
+/// A send's stamp stands this near the time it was written.
+const STRAY_MS: i64 = 60_000;
 const MINUTE_MS: i64 = 60_000;
 const DAY_MS: i64 = 86_400_000;
 
@@ -100,6 +102,9 @@ pub struct Record {
     archive: BTreeMap<String, Vec<Filed>>,
     /// Counts with coins held by the 240 minutes: (when).
     still: Vec<i64>,
+    /// Lines of the sends and the events the reader was given, and those it could not use.
+    pub read: usize,
+    pub unused: Vec<String>,
 }
 
 fn side_of(word: &str) -> Result<Side> {
@@ -161,7 +166,9 @@ impl Record {
         }
         let mut lines = Vec::new();
         for line in events.iter().flat_map(|t| t.lines()) {
+            r.read += 1;
             let Some((ns, rest)) = line.split_once('\t') else {
+                r.unused.push(line.to_string());
                 continue;
             };
             let ns: i64 = ns.parse().with_context(|| line.to_string())?;
@@ -235,16 +242,26 @@ impl Record {
         r.up.extend(run.map(|(from, last)| (from, last + MINUTE_MS)));
         for line in sends.iter().flat_map(|t| t.lines()) {
             let c: Vec<&str> = line.split('\t').collect();
+            if c.first() == Some(&"kind") {
+                continue;
+            }
+            r.read += 1;
             if let ["p", order, coin, ms, _, _, _, _, id, _] = c[..] {
                 let print = (order.parse()?, id.parse()?, ms.parse()?);
                 r.prints.entry(coin.to_string()).or_default().push(print);
                 continue;
             }
-            let ["send", order, coin, ms, at_ns, side, _, extreme, ..] = c[..] else {
+            let ["send", order, coin, ms, at_ns, side, _, extreme, _, ..] = c[..] else {
+                r.unused.push(line.to_string());
                 continue;
             };
             let order = order.parse()?;
             let at = at_ns.parse::<i64>()? / 1_000_000;
+            // A send is written as it goes out: a stamp far from that is not the send's.
+            if (at - ms.parse::<i64>()?).abs() > STRAY_MS {
+                r.unused.push(line.to_string());
+                continue;
+            }
             let size = sizes
                 .get(&order)
                 .and_then(|s| s.iter().min_by_key(|x| (x.0 - at).abs()));
@@ -349,6 +366,19 @@ impl Record {
                 && *from <= t
                 && archive.iter().any(|f| f.first < *b && f.last > *a)
         })
+    }
+
+    /// Keeps the sends of the day. One of neither neighbour day is a line nothing can be said of: the day before's last minute
+    /// and the day after are their own days' sends.
+    pub fn of_day(&mut self, day: i64) {
+        let midnight = day * DAY_MS;
+        for s in &self.sends {
+            if !(midnight - STRAY_MS..midnight + 2 * DAY_MS).contains(&s.ms) {
+                let line = format!("send of {} ms {}", s.coin, s.ms);
+                self.unused.push(line);
+            }
+        }
+        self.sends.retain(|s| s.ms.div_euclid(DAY_MS) == day);
     }
 
     /// The largest «would have been late by» of the day's sends.
@@ -456,6 +486,8 @@ pub struct Outcome {
     pub items: Vec<Item>,
     /// Blows both refused for the same reason: not sends, not in the counts.
     pub refused_alike: usize,
+    /// Beside our replay alone: how often the 500 $ had no room for the blow, and the sends made over it all the same.
+    pub room: Option<(usize, usize)>,
 }
 
 impl Outcome {
@@ -492,6 +524,9 @@ impl Outcome {
             self.count(|v| *v == Verdict::Equal),
             self.refused_alike
         );
+        if let Some((tried, over)) = self.room {
+            let _ = writeln!(s, "room tried {tried} times: {over} sent over it");
+        }
         for (head, pick) in [("named", 0), ("not listening", 1), ("unexplained", 2)] {
             let mut by: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
             for i in &self.items {
@@ -582,6 +617,7 @@ struct Reader<'a> {
     taken: Vec<bool>,
     said: Vec<bool>,
     money: Option<Money>,
+    tried: usize,
 }
 
 impl<'a> Reader<'a> {
@@ -593,18 +629,26 @@ impl<'a> Reader<'a> {
             taken: vec![false; record.sends.len()],
             said: vec![false; record.kept.len()],
             money: None,
+            tried: 0,
         }
     }
 
     /// The order's price where the record's rows hold it: the live program rounds by today's tick, the replay by the 80 % step.
-    fn order_price(&self, r: &Row) -> Option<Verdict> {
-        let theirs = self.record.rows.iter().find(|x| {
+    fn order_price(&self, r: &Row, s: &Sent) -> Option<Verdict> {
+        let row = self.record.rows.iter().find(|x| {
             x.kind == RowKind::Send && x.coin == r.coin && x.side == r.side && x.ms == r.ms
-        })?;
+        });
+        let Some(theirs) = row else {
+            let why = "no row of the send in the record's rows".to_string();
+            return Some(Verdict::Unexplained(why));
+        };
         let off = (theirs.price - r.price).abs();
+        // One step is today's tick only where the program says it rounds by another step, and did.
+        let by_tick =
+            theirs.step != r.step && theirs.price == toward_extreme(r.side, s.extreme, theirs.step);
         if off < near(r) {
             None
-        } else if off <= r.step {
+        } else if off <= r.step && by_tick {
             let why = "the order's price: today's tick, one step".to_string();
             Some(Verdict::Named(why))
         } else {
@@ -664,6 +708,16 @@ impl<'a> Reader<'a> {
         })
     }
 
+    /// Whether the lots the program held left no room for the row's order; each such time is counted.
+    fn no_room(&mut self, r: &Row) -> bool {
+        let over = self
+            .held_live(r.ms)
+            .saturating_add(usd(r.price, coins_of(r)))
+            > ROOM;
+        self.tried += usize::from(over);
+        over
+    }
+
     /// The reason of the live core's word, found in the rows or the store; `r` = the backtest's send it kept back.
     fn proven(&mut self, why: &str, r: &Row) -> Option<&'static str> {
         match why {
@@ -696,7 +750,10 @@ impl<'a> Reader<'a> {
         if let Some((n, s)) = self.send_of(r) {
             let deaf = self.record.deaf(&r.coin, r.ms, self.tape);
             let against = if engine { r.coins } else { coins_of(r) };
-            let verdict = if other_blow(self.ours, r, s) {
+            let over = !engine && self.no_room(r);
+            let verdict = if over {
+                Verdict::Unexplained("sent with no room for it (16A.5)".to_string())
+            } else if other_blow(self.ours, r, s) {
                 Verdict::Unexplained("the blow's price differs".to_string())
             } else if let Some((why, true)) = deaf {
                 Verdict::Unexplained(format!("sent while the record says: {why}"))
@@ -712,10 +769,15 @@ impl<'a> Reader<'a> {
                     Verdict::Unexplained("size differs".to_string())
                 }
             } else {
-                self.order_price(r).unwrap_or(Verdict::Equal)
+                // The order's price is asked of our replay's send; the engine's is the replay's business (`rows.rs`).
+                let price = (!engine).then(|| self.order_price(r, s)).flatten();
+                price.unwrap_or(Verdict::Equal)
             };
             out.add(r.ms, line, verdict, Some(n), true);
             return;
+        }
+        if !engine {
+            self.no_room(r);
         }
         let deaf = self.record.deaf(&r.coin, r.ms, self.tape);
         let kept = self.word_of(r);
@@ -877,6 +939,14 @@ pub fn compare_replay(
         out.add(k.ms, line, verdict, None, false);
     }
     open_lots(ours, record, &mut out);
+    let over =
+        out.count(|v| matches!(v, Verdict::Unexplained(w) if w.starts_with("sent with no room")));
+    out.room = Some((reader.tried, over));
+    for line in &record.unused {
+        let why = "a line of the record the reader cannot use".to_string();
+        let end = today.end - 1;
+        out.add(end, line.clone(), Verdict::Unexplained(why), None, false);
+    }
     out
 }
 
@@ -1005,11 +1075,15 @@ pub fn count_lines(
         o.items.iter().filter(|i| i.ms >= from).collect()
     }
     let (engine, replay) = (after(engine, from), after(replay, from));
-    let builds: BTreeSet<&str> = engine
+    let mut builds: BTreeSet<&str> = engine
         .iter()
         .chain(&replay)
         .map(|i| record.build(i.ms))
         .collect();
+    // A day compared leaves its line even with nothing in it.
+    if builds.is_empty() {
+        builds.insert(record.build(from));
+    }
     let bad: BTreeSet<usize> = replay
         .iter()
         .filter(|i| matches!(i.verdict, Verdict::Unexplained(_)))
@@ -1084,6 +1158,56 @@ pub fn named_builds(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
+/// What the total must not lose with a new start: the unexplained of the counts before it, and the days with no line.
+fn history(text: &str, from: &str, out: &mut String) -> Result<()> {
+    let date = |ms: &str| -> Result<chrono::NaiveDate> {
+        let days = ms.parse::<i64>()?.div_euclid(DAY_MS);
+        chrono::NaiveDate::default()
+            .checked_add_signed(chrono::TimeDelta::days(days))
+            .with_context(|| format!("no date: {ms}"))
+    };
+    let mut closed: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut seen = BTreeSet::new();
+    let mut first = None;
+    for line in text.lines().skip(1) {
+        let c: Vec<&str> = line.split('\t').collect();
+        match c[..] {
+            ["start", ms, ..] => {
+                let day = date(ms)?;
+                first = first.or(Some(day));
+            }
+            [day, of, _, _, _, _, _, _, engine, replay, ..] => {
+                seen.insert(day.parse::<chrono::NaiveDate>()?);
+                if of != from {
+                    *closed.entry(of).or_default() +=
+                        engine.parse::<usize>()? + replay.parse::<usize>()?;
+                }
+            }
+            _ => {}
+        }
+    }
+    for (of, n) in closed.into_iter().filter(|c| c.1 > 0) {
+        let _ = writeln!(
+            out,
+            "a count was closed with {n} unexplained (the one started at {of})"
+        );
+    }
+    // Every day from the first start to the last line, and to the day before the start in force.
+    let before = date(from)?.pred_opt();
+    let last = seen.iter().next_back().copied().max(before);
+    let mut day = first;
+    while let (Some(d), Some(end)) = (day, last) {
+        if d > end {
+            break;
+        }
+        if !seen.contains(&d) {
+            let _ = writeln!(out, "day {d} left out");
+        }
+        day = d.succ_opt();
+    }
+    Ok(())
+}
+
 /// What the running total says since its last start, of the named builds: the sends not listened to, the sends that count toward
 /// [`WANTED`], what is left, and whether anything is unexplained.
 pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
@@ -1144,9 +1268,10 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
     for (commit, [live, bad]) in others {
         let _ = writeln!(
             s,
-            "build {commit} is not named: {live} live sends not counted, {bad} unexplained"
+            "STEP (a) STOPS: build {commit} is not named: {live} live sends not counted, {bad} unexplained"
         );
     }
+    history(text, &from, &mut s)?;
     let share = (deaf * 100).checked_div(sends).unwrap_or(0);
     let _ = writeln!(
         s,
@@ -1171,9 +1296,33 @@ pub struct Harm {
     pub hour: i64,
 }
 
+/// The sends a program that keeps the 500 $ refuses, taken in the order of time: one refused takes no room from the next.
+fn no_room_for(table: &[Row], gone: impl Fn(i64) -> bool) -> BTreeSet<(&str, bool, i64)> {
+    let mut sends: Vec<&Row> = table.iter().filter(|r| r.kind == RowKind::Send).collect();
+    sends.sort_by_key(|r| r.ms);
+    let (mut sent, mut refused) = (BTreeSet::new(), BTreeSet::new());
+    for r in sends.into_iter().filter(|r| !gone(r.ms)) {
+        let held = held_usd(table, r.ms, |x| {
+            sent.contains(&(x.coin.as_str(), x.side == Side::Long, x.send_ms))
+        });
+        let blow = (r.coin.as_str(), r.side == Side::Long, r.ms);
+        if held.saturating_add(usd(r.price, coins_of(r))) > ROOM {
+            refused.insert(blow);
+        } else {
+            sent.insert((r.coin.as_str(), r.side == Side::Long, r.send_ms));
+        }
+    }
+    refused
+}
+
 /// `(sends-DATE.tsv, events-DATE.log)` of a record that heard our replay's day whole, but for the harm: its sends with their
 /// sizes and its refusals, none within the hour down or the warm-up after it.
-pub fn made(table: &[Row], day: i64, harm: Harm) -> (String, String) {
+pub fn made(table: &[Row], day: i64, harm: Harm) -> (String, String, String) {
+    made_by(table, day, harm, true)
+}
+
+/// [`made`] of a program that keeps the 500 $, or of one that sends all the same. The third text = `rows-DATE.tsv`, the sends.
+pub fn made_by(table: &[Row], day: i64, harm: Harm, keeps_room: bool) -> (String, String, String) {
     let midnight = day * DAY_MS;
     let down = midnight + harm.hour * 3_600_000..midnight + (harm.hour + 1) * 3_600_000;
     let gone = down.start..down.end + WARM_MS;
@@ -1192,6 +1341,12 @@ pub fn made(table: &[Row], day: i64, harm: Harm) -> (String, String) {
     lines.push((down.start, "unit stopped\tsignal, killed TERM".to_string()));
     lines.push((down.end, "start\tpid 2 commit made".to_string()));
     let mut n = 0;
+    let refused = if keeps_room {
+        no_room_for(table, |ms| gone.contains(&ms))
+    } else {
+        BTreeSet::new()
+    };
+    let mut rows = Vec::new();
     for r in blows(table) {
         if r.kind == RowKind::NoSend {
             if !gone.contains(&r.ms) {
@@ -1206,11 +1361,24 @@ pub fn made(table: &[Row], day: i64, harm: Harm) -> (String, String) {
             }
             continue;
         }
+        if refused.contains(&(r.coin.as_str(), r.side == Side::Long, r.ms)) {
+            if !gone.contains(&r.ms) {
+                let note = format!(
+                    "note\tBounce {{ coin: Coin(0), side: {:?}, sig_ms: {}, reference: {p}, extreme: {p}, sent: Err(NoRoom) }}",
+                    r.side,
+                    r.ms,
+                    p = word(r, "ext:").unwrap_or(r.price)
+                );
+                lines.push((r.ms, note));
+            }
+            continue;
+        }
         let order = n;
         n += 1;
         if order == harm.drop || gone.contains(&r.ms) {
             continue;
         }
+        rows.push(r.clone());
         let blow = word(r, "ext:").unwrap_or(r.price);
         let extreme = if order == harm.spoil {
             blow + r.step.max(1)
@@ -1237,7 +1405,7 @@ pub fn made(table: &[Row], day: i64, harm: Harm) -> (String, String) {
     for (ms, rest) in lines {
         let _ = writeln!(events, "{ms}000000\t{rest}");
     }
-    (sends, events)
+    (sends, events, rows::write(&rows))
 }
 
 #[cfg(test)]
