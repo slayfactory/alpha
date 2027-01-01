@@ -2,7 +2,7 @@
 //! already lies inside the exchange, so the bounce itself puts our limit at the edge. Owner: «Ну в общем идеи чтобы хоть чут
 //! снизить очереди есть? Может виды заявок? Ищи что то».
 //!
-//! `xstop s1|s2|q OUT FIRST LAST THREADS SYMBOLS ROOTS [TABLES...]` - one piece of days (epoch days, GMT+4): lot tables for
+//! `xstop s1|s2|q|r2 OUT FIRST LAST THREADS SYMBOLS ROOTS [TABLES...]` - one piece of days (epoch days, GMT+4): lot tables for
 //! `alpha-rows` in OUT/<arm>-x<exit flight>/ and the counts in OUT/count-<piece>.tsv. TABLES (s1) = version 4's stored lot
 //! and send tables of 4 ms, for the age of the extreme.
 //! `xstop sum COUNTS...` - the pieces' counts added by span of days.
@@ -21,6 +21,8 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha_rows::table::{Lot, Sends, Stream, Table};
 use anyhow::{bail, Context, Result};
 
+#[path = "../xrobot.rs"]
+mod xrobot;
 #[path = "../xtape.rs"]
 mod xtape;
 use xtape::{
@@ -259,6 +261,10 @@ struct Out {
     lots: BTreeMap<(String, i64), Vec<Lot>>,
     /// a count's key -> (count, $ at exit 4, $ at exit 8)
     said: BTreeMap<String, (u64, f64, f64)>,
+    /// round 2: an arm's worst fall of one stick, $
+    worst: BTreeMap<String, f64>,
+    /// round 2: (g, alive) -> the ms of every order sent
+    sent: BTreeMap<(i64, i64), Vec<i64>>,
 }
 
 impl Out {
@@ -695,6 +701,7 @@ impl Job<'_> {
     fn coin(&self, coin: &str, out: &mut Out) {
         let seen = self.seen.get(coin).map(Vec::as_slice).unwrap_or_default();
         let mut quiet = [None; 2];
+        let mut blocks = HashMap::new();
         walk(
             &self.roots,
             coin,
@@ -709,6 +716,19 @@ impl Job<'_> {
                     let kind = if lot { "filled" } else { "sends" };
                     let ms = age(tape, &five, sd, send).map_or(-1, |a| a.min(1_000));
                     out.say(format!("age\t{kind}\t{}\t{ms}", side(sd)));
+                }
+                if self.mode == "r2" {
+                    let mine = |t| self.mine(t);
+                    return xrobot::day(
+                        coin,
+                        tape,
+                        (from, to),
+                        step,
+                        &five,
+                        mine,
+                        &mut blocks,
+                        out,
+                    );
                 }
                 for &b in &five {
                     let t5 = tape.ms(b.i);
@@ -822,6 +842,13 @@ fn run(mode: &str, a: &[String]) -> Result<()> {
         for (k, v) in p.lots {
             sum.lots.entry(k).or_default().extend(v);
         }
+        for (k, v) in p.worst {
+            let w = sum.worst.entry(k).or_default();
+            *w = w.min(v);
+        }
+        for (k, v) in p.sent {
+            sum.sent.entry(k).or_default().extend(v);
+        }
     }
     let ground = format!("{}_{}", date_of_day(first), date_of_day(last));
     let mut text = String::new();
@@ -830,6 +857,16 @@ fn run(mode: &str, a: &[String]) -> Result<()> {
     }
     std::fs::create_dir_all(&out_dir)?;
     std::fs::write(out_dir.join(format!("count-{mode}-{ground}.tsv")), text)?;
+    if mode == "r2" {
+        let worst: String = sum
+            .worst
+            .iter()
+            .map(|(arm, usd)| format!("{ground}\t{arm}\t{usd}\n"))
+            .collect();
+        std::fs::write(out_dir.join(format!("worst-{ground}.tsv")), worst)?;
+        let orders = xrobot::orders(&mut sum.sent);
+        std::fs::write(out_dir.join(format!("orders-{ground}.tsv")), orders)?;
+    }
     for ((arm, x), lots) in sum.lots {
         let t = Table {
             ground: ground.clone(),
@@ -884,7 +921,7 @@ fn sum(files: &[String]) -> Result<()> {
 fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().skip(1).collect();
     match a.split_first() {
-        Some((mode, rest)) if ["s1", "s2", "q"].contains(&mode.as_str()) => run(mode, rest),
+        Some((mode, rest)) if ["s1", "s2", "q", "r2"].contains(&mode.as_str()) => run(mode, rest),
         Some((word, rest)) if word == "sum" => sum(rest),
         _ => bail!("xstop s1|s2|sum ..."),
     }

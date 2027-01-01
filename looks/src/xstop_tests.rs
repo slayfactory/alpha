@@ -88,3 +88,28 @@ fn a_level_never_reached_rests_under_the_extreme_and_is_cancelled() {
     // it would fill at 2000, after the cancel
     assert!(first.fill.is_some_and(|(ms, _)| ms > first.cancel));
 }
+
+#[test]
+fn the_robot_sends_on_the_rolling_reference_and_counts_a_fall_that_never_blows() {
+    // a 4 % fall that comes back: level 5 is sent, never reached, fired on the way up and dropped
+    let (tape, _) = made(&[(1_900, 96_000), (1_950, 96_950), (3_500, 97_000)]);
+    let mut blocks = HashMap::new();
+    let mut out = Out::default();
+    xrobot::day(
+        "X",
+        &tape,
+        (0, tape.t.len()),
+        1,
+        &[],
+        |_| true,
+        &mut blocks,
+        &mut out,
+    );
+    assert!(out.sent.get(&(10, 7)).is_some_and(|s| s.contains(&1_900)));
+    assert!(out
+        .said
+        .keys()
+        .any(|k| k.starts_with("fall\t10-7\tlong\tnoblow")));
+    // no print reaches the level: no lot
+    assert!(out.lots.is_empty());
+}

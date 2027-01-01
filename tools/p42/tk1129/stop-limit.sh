@@ -1,7 +1,7 @@
 #!/bin/bash
 # Glue: TK-1129 `kb/task/TK-1129/stop-limit.md`, H-658, srv. `xstop` (looks/src/bin/xstop.rs) reads the tape one month at a
 # time and writes lot tables and counts, `alpha-rows` deals the tables on one deposit with the launch brake. No engine pass;
-# computes nothing itself. usage: stop-limit.sh count|rows s1|s2|q, stop-limit.sh controls s1
+# computes nothing itself. usage: stop-limit.sh count|rows s1|s2|q|r2 [SPANS] [ARM GLOB], stop-limit.sh controls s1
 set -euo pipefail
 export LC_ALL=C
 W=/root/tk1129-stop; cd $W
@@ -47,7 +47,7 @@ case $1 in
     export -f row files
     export ROWS B
     {
-      for d in $mode/*/; do d=${d%/}; for sp in feb-jul aug-sep oct-18dec late-dec year; do echo "$(basename $d) $d 4 $sp"; done; done
+      for d in $mode/${4:-*}/; do d=${d%/}; for sp in ${3:-feb-jul aug-sep oct-18dec late-dec year}; do echo "$(basename $d) $d 4 $sp"; done; done
     } | xargs -P 3 -n 4 bash -c 'set -euo pipefail; row $0 $1 "v4 road=$2" $3'
     ;;
   controls)
