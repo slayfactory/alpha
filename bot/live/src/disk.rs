@@ -448,6 +448,7 @@ impl Disk {
             What::Held => "held",
             What::Unfilled => "unfilled",
             What::Sold => "sold",
+            What::Would => "would",
         };
         // a refusal says the exchange's code
         let code = if r.code == 0 {

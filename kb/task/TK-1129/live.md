@@ -60,7 +60,7 @@ the same on srv.
 | yesterday's price step | own count of a whole day of raw prints, joined; else the public daily `aggTrades` zip of D-1, asked again every 10 min while missing; an empty list is never saved |
 | what is traded | only a `PERPETUAL` on a crypto coin (`underlyingType` `COIN`) quoted in `USDT`, never `LYNUSDT` (В-175, В-356): 515 of the 833 on 31.12 less `LYNUSDT` if listed. The rest are fed; a blow of theirs is `NotCrypto` |
 | after a silence (16A.13) or a hole | the 240 closes of the traded coins off the list are asked again, printed coins first, 100 ms apart; a dry run on the stamps has no silence rule |
-| a bar's end (11.4) | live: the clock closes it 5 ms after; dry: at once (stamps) |
+| a bar's end (11.4) | both close it 5 ms after its end: live by the clock, dry on the exchange's stamps |
 | D-1 not out yet | dry: the step of D-2 stands, the send's row says `oldstep` (`--no-old-step`: no trade); live: no trade (16A.3) |
 | contracts | `exchangeInfo` every 10 min: one that stops trading or gets a settlement date is not traded at once, new ticks and lots hold from the moment the coin has no lot (live: until then the core and the hands keep the old ones, then both take the new in the running program, `Hands::set_contract`), a new listing is fed at once and takes a row of the hands' table; a coin first traded after the start of D-1 is not traded that day (`onboardDate`) |
 | 240 closes | `/fapi/v1/klines` 1m, 100 ms apart, into `Bot::past_closes`; a minute with no trade goes as 0 |
@@ -99,7 +99,8 @@ cancel that arrives later than it.
 118 ms old when heard, and with the limit on no order can ever leave. With it off the core and `sim` run on the exchange's
 stamps, as the replay does (a print is heard 4 ms after its stamp; the clock is never more than 1 s behind the real one, so
 silence still shows), and each send in `sends-DATE.tsv` says «would have been late by N ms» in real time. Silence and blindness
-stay on. `--late-ms 16` gives the core the real time of hearing. So srv tests the logic and the feed; the time is tested later
+stay on. **Dry never refuses a post-only, the exchange does:** an entry the price has passed on its arrival (the last print of the
+blow's millisecond or the next) gets a row `would`, flags `would be refused`; dry still fills it. `--late-ms 16` gives the core the real time of hearing. So srv tests the logic and the feed; the time is tested later
 from a machine in Tokyo.
 
 `tests/dry.rs` takes spec 17's trade through this adapter: heard at once and 118 ms late with the limit off (entry, take and
@@ -181,15 +182,21 @@ are those of `bot/replay`'s own table (`rows::HEAD`, `rows::read` takes it as it
 |---|---|
 | `grid`, `attempt` | always 0 and 1 |
 | `side` | 1 long, -1 short |
-| `kind` | `send`, `refused` (post-only), `fill` (of the entry), `exit` (a closed piece) |
+| `kind` | `send`, `refused`, `fill` (of the entry), `exit` (a closed piece), `held` (the hands did not send it), `unfilled`, `sold` (a coin the guard or the resting stop closed; at a start also an earlier run's own sale), `would` (dry: above) |
 | `ms` | the exchange's: `send` the blow's stamp; `fill`, `exit`, `refused` the trade's or the answer's |
 | `price`, `coins` | of this row alone, eight decimals |
 | `send_ms` | the entry's blow stamp; 0 for a lot this process did not send |
 | `step`, `lot` | the price step the send was judged with (D-1's) and the lot step |
 | `usd` | **on `exit` rows**: that piece's result, fees in (paper in a dry run), 0 elsewhere; the replay's puts a lot's sum on its first fill row |
 | `flags` | `exit`: `take`, `limit`, `market stop`, `market colour`, `market silence`, `market restart`; `send`: `oldstep` = D-1's step was missing and D-2's stood |
+| `flags` of the new ones | `held`: why (`clock`, `guard fired`, `account`, …); `refused`: the exchange's code (0 = post-only); `sold`: `guard`, `stop`, `bot` |
 
-Sales the hands make themselves at a start (the hands on this branch) come out of `bot/hands` as one $ sum: no row for them.
+Each send the core gives ends in exactly one of: `held`, `refused`, `unfilled`, filled in full by `fill` rows (entry) or `exit`
+rows (close). A cancel or a question about a position is no order and has no row. `rows::read` of `bot/replay` takes the new
+kinds and does not compare them.
+
+What was sold while no bot listened (the guard, the resting stop) is read at a live start from the account's trades: a `sold` row
+and the brake's state take it.
 The `start` line of `events-*.log` ends with `commit <sha>` of the build.
 
 ## The count of 100 sends

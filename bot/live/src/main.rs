@@ -17,7 +17,7 @@ use alpha_bot_hands::{keys, state, Hands};
 use alpha_bot_live::address::Address;
 use alpha_bot_live::away;
 use alpha_bot_live::clock::{now_ns, process_cpu_ns};
-use alpha_bot_live::core::{Dry, LiveCore, NoCore};
+use alpha_bot_live::core::{Dry, LiveCore, NoCore, BAR_CLOSE_MS};
 use alpha_bot_live::disk::Disk;
 use alpha_bot_live::drill::{Clock, Drill, Plan, Real, Record, Tap, ENTRY_USD, MAX_OUT_USD};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
@@ -47,8 +47,6 @@ use std::time::{Duration, Instant};
 const SPARE: usize = 64;
 /// The dry run's delay line, when the command line does not say: a print waits this long.
 const HOLD_MS: i64 = 2_000;
-/// Live, a bar is closed this long after its end (in a dry run on the stamps: at once).
-const BAR_CLOSE_MS: i64 = 5;
 /// Records the ring holds: some seconds of the busiest hour.
 const RING: usize = 1 << 18;
 
