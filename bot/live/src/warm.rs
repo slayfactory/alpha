@@ -41,19 +41,32 @@ fn encoded(s: &str) -> String {
         .collect()
 }
 
-/// Prices of the second column, in file order; the header line has no number.
+/// The price of the second column; the header line has no number.
+fn count_line(count: &mut StepCount, line: &[u8]) {
+    let line = line.strip_suffix(b"\r").unwrap_or(line);
+    if let Some(px) = line
+        .split(|&b| b == b',')
+        .nth(1)
+        .and_then(|p| fixed(p, &mut 0))
+    {
+        count.print(px);
+    }
+}
+
+/// Prices of the second column, in file order.
 pub fn step_of_csv(csv: &str) -> Option<Px> {
     let mut count = StepCount::default();
     for line in csv.lines() {
-        if let Some(px) = line
-            .split(',')
-            .nth(1)
-            .and_then(|p| fixed(p.as_bytes(), &mut 0))
-        {
-            count.print(px);
-        }
+        count_line(&mut count, line.as_bytes());
     }
     count.finish()
+}
+
+/// The same of a day's zip, unpacked as a stream (the packed file is all that is held); a cut or wrong file counts nothing.
+pub fn step_of_zip(zip: &[u8]) -> io::Result<Option<Px>> {
+    let mut count = StepCount::default();
+    crate::zip::lines(zip, |line| count_line(&mut count, line))?;
+    Ok(count.finish())
 }
 
 /// `(open time, close)` of the minutes that are over at `now_ms`; 0 = a minute with no trade (the candle repeats the close
@@ -72,8 +85,13 @@ pub fn closes_of(body: &[u8], now_ms: i64) -> io::Result<Vec<(i64, Px)>> {
         .collect())
 }
 
-/// Yesterday's steps of the coins from the archive; a coin whose file is not there is left out.
-fn from_archive(address: &Address, wanted: &[String], day: i64) -> Vec<(String, Px)> {
+/// Yesterday's steps of the coins from the archive, read in the order given; a coin whose file is not there is left out.
+fn from_archive(
+    address: &Address,
+    wanted: &[String],
+    day: i64,
+    threads: usize,
+) -> Vec<(String, Px)> {
     let next = AtomicUsize::new(0);
     let date = date_of_day(day);
     let one = |client: &mut Option<Client>, name: &str| -> io::Result<Option<Px>> {
@@ -90,11 +108,10 @@ fn from_archive(address: &Address, wanted: &[String], day: i64) -> Vec<(String, 
         if status != 200 {
             return Ok(None);
         }
-        let csv = crate::zip::first_file(&body)?;
-        Ok(step_of_csv(&String::from_utf8_lossy(&csv)))
+        step_of_zip(&body)
     };
     std::thread::scope(|s| {
-        let workers: Vec<_> = (0..ARCHIVE_THREADS)
+        let workers: Vec<_> = (0..threads)
             .map(|_| {
                 s.spawn(|| {
                     let mut client = None;
@@ -150,7 +167,7 @@ pub struct Steps {
     pub have: usize,
     pub fetched: usize,
     pub old: usize,
-    /// Coins that could trade today and lack yesterday's step.
+    /// Coins that could trade today, the left-out ones aside, and lack yesterday's step.
     pub missing: usize,
 }
 
@@ -169,6 +186,24 @@ fn stepped(c: &Contract, day: i64) -> bool {
         && alpha_bot_wire::Symbol::new(c.name.as_bytes()).is_some()
 }
 
+/// The coins whose step of `day` is to be had and is not in `have`, the left-out ones last: nothing waits for theirs.
+fn unstepped<'a>(contracts: &'a [Contract], day: i64, have: &HashMap<String, Px>) -> Vec<&'a str> {
+    let mut lack: Vec<&Contract> = contracts
+        .iter()
+        .filter(|c| stepped(c, day) && !have.contains_key(&c.name))
+        .collect();
+    lack.sort_by_key(|c| c.out);
+    lack.iter().map(|c| c.name.as_str()).collect()
+}
+
+/// How many coins that could trade lack their step of `day`: those alone make the archive be asked again.
+fn awaited(contracts: &[Contract], day: i64, have: &HashMap<String, Px>) -> usize {
+    contracts
+        .iter()
+        .filter(|c| tradable(c, day) && !have.contains_key(&c.name))
+        .count()
+}
+
 impl Warm {
     fn now_ms(&self) -> i64 {
         (now_ns() + self.shared.offset_ns.load(Relaxed)) / 1_000_000
@@ -182,14 +217,19 @@ impl Warm {
     }
 
     /// The saved steps of `day` and what the archive adds for `names`; how many it added.
-    fn day_steps(&self, day: i64, names: &[&str]) -> io::Result<(HashMap<String, Px>, usize)> {
+    fn day_steps(
+        &self,
+        day: i64,
+        names: &[&str],
+        threads: usize,
+    ) -> io::Result<(HashMap<String, Px>, usize)> {
         let mut have: HashMap<String, Px> = steps::load(&self.dir, day)?.into_iter().collect();
         let wanted: Vec<String> = names
             .iter()
             .filter(|&&n| !have.contains_key(n))
             .map(|&n| n.to_string())
             .collect();
-        let got = from_archive(&self.address, &wanted, day);
+        let got = from_archive(&self.address, &wanted, day, threads);
         let fetched = got.len();
         have.extend(got);
         if fetched > 0 {
@@ -200,21 +240,16 @@ impl Warm {
         Ok((have, fetched))
     }
 
-    /// Yesterday's steps: the file, then the archive for what it lacks; and the rules to the core.
-    pub fn steps(&self) -> io::Result<Steps> {
+    /// Yesterday's steps: the file, then the archive for what it lacks; and the rules to the core. `threads` read the archive:
+    /// [`ARCHIVE_THREADS`] at the start, one while the bot trades.
+    fn steps(&self, threads: usize) -> io::Result<Steps> {
         let day = self.now_ms().div_euclid(DAY_MS) - 1;
         let contracts = self.contracts()?;
-        let names = |lack: &HashMap<String, Px>| -> Vec<&str> {
-            contracts
-                .iter()
-                .filter(|c| stepped(c, day) && !lack.contains_key(&c.name))
-                .map(|c| c.name.as_str())
-                .collect()
-        };
-        let (have, fetched) = self.day_steps(day, &names(&HashMap::new()))?;
-        let lacking = names(&have);
+        let (have, fetched) =
+            self.day_steps(day, &unstepped(&contracts, day, &HashMap::new()), threads)?;
+        let lacking = unstepped(&contracts, day, &have);
         let older = if self.old_step && !lacking.is_empty() {
-            self.day_steps(day - 1, &lacking)?.0
+            self.day_steps(day - 1, &lacking, threads)?.0
         } else {
             HashMap::new()
         };
@@ -241,7 +276,7 @@ impl Warm {
             have: have.len(),
             fetched,
             old,
-            missing: lacking.len(),
+            missing: awaited(&contracts, day, &have),
         })
     }
 
@@ -304,7 +339,7 @@ impl Warm {
 
     pub fn all(&self) -> io::Result<(Warmed, Steps)> {
         let with_closes = self.closes(None);
-        let steps = self.steps()?;
+        let steps = self.steps(ARCHIVE_THREADS)?;
         let warmed = Warmed {
             coins: self.contracts()?.len(),
             with_step: steps.have,
@@ -365,7 +400,7 @@ impl Warm {
             let listed = self.shared.listed.load(Relaxed);
             if turned || again || listed != seen {
                 (seen, asked) = (listed, Instant::now());
-                match self.steps() {
+                match self.steps(1) {
                     Ok(s) => {
                         eprintln!("steps: {s:?}");
                         last = s;
@@ -406,6 +441,32 @@ mod tests {
         assert!(tradable(&c, 11));
         c.trading = false;
         assert!(!tradable(&c, 11));
+    }
+
+    #[test]
+    fn left_out_coins_are_read_last_and_not_waited_for() {
+        let one = crate::slow::trading(br#"{"symbols":[{"symbol":"AUSDT","contractType":"PERPETUAL","underlyingType":"COIN","quoteAsset":"USDT","status":"TRADING","deliveryDate":4133404800000,"onboardDate":0}]}"#).unwrap().remove(0);
+        let coins = [
+            ("AUSDT", true),
+            ("BUSDT", false),
+            ("CUSDT", true),
+            ("DUSDT", false),
+        ]
+        .map(|(name, out)| Contract {
+            name: name.into(),
+            out,
+            ..one.clone()
+        });
+        let mut have = HashMap::new();
+        assert_eq!(
+            unstepped(&coins, 10, &have),
+            ["BUSDT", "DUSDT", "AUSDT", "CUSDT"]
+        );
+        assert_eq!(awaited(&coins, 10, &have), 2);
+        have.insert("BUSDT".to_string(), 1);
+        have.insert("DUSDT".to_string(), 1);
+        assert_eq!(unstepped(&coins, 10, &have), ["AUSDT", "CUSDT"]);
+        assert_eq!(awaited(&coins, 10, &have), 0);
     }
 
     #[test]
