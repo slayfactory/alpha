@@ -37,7 +37,7 @@ The archive was complete at 07:23 UTC, the site was staged at 08:24 (61 min): da
 - The page's counter against the reader: 7 722 rows, 0 different (versions 1 - 4, month 13 among them).
 - Older days: 6 170 / 6 665 / 6 665 / 6 665 feed lines before the cut, 13 / 14 / 14 / 14 changed, the same lots (key columns equal), only the $ column (and one more of version 4), all of 1.10 - 20.12; $ +0.22 / +0.22 / +0.24 / +0.07. The same kind as on 30.12 (lots without an exit book pay the mean of the worst quarter of the range, and the range grew a day).
 
-## The site: published on 1.01.2027, 10:57 UTC
+## The site: published on 1.01.2027, 10:41 UTC
 
 After the verifier's record (`docs/research/reviews/tk1125-verifier-2027-01-01-dec31.md`): the trades and sums right, the chart of «январь» was a false straight line (four hours rounded to no day), three places of `index.html` repaired. Way back: `new-day/back.sh 2026-12-31 2026-12-31`. Versions 1 - 4 through 31.12 by the page's setting fixed 500 $, 1x, 100 % of the prints, no brake, grid 0: $3 727.84 / $4 792.45 / $7 243.72 / $7 813.05 (before, published through 30.12: 3 725.31 / 4 777.17 / 7 205.97 / 7 731.39).
 
@@ -199,4 +199,4 @@ How to read the edges:
 | ASR | long | 01.01 01:52:06 | 4 | -4.92 |
 | MAGMA | long | 01.01 02:17:52 | 4 | -3.08 |
 
-The maker of the tables: `tools/p42/tk1125/new-day/table.py <run>/rows/out`. Five one-off scripts of 18.12 on srv (`gs2-ab.sh`, `nes-ab.sh`, `nes-eq-final.sh`, `wm-ab.sh`, `wm-eq-final.sh`) still name the moved `g7-rank`; nothing runs them.
+The maker of the tables: `tools/p42/tk1125/new-day/table.py <run>/rows/held`. Five one-off scripts of 18.12 on srv (`gs2-ab.sh`, `nes-ab.sh`, `nes-eq-final.sh`, `wm-ab.sh`, `wm-eq-final.sh`) still name the moved `g7-rank`; nothing runs them.
