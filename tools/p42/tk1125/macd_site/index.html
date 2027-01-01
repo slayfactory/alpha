@@ -49,11 +49,12 @@ nav{display:flex;gap:16px}nav a{text-decoration:none}
 #fvol{color:var(--dim);font-size:12px}#fvol b{color:var(--ink)}
 .sw{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:4px}
 [aria-pressed=false] .sw{opacity:.35}
-#plot{flex:1;position:relative;min-height:240px;touch-action:none;border-top:1px solid var(--line)}
+*{touch-action:manipulation}
+#plot{flex:1;position:relative;min-height:240px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-top:1px solid var(--line)}
 #cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none;text-align:center;padding:20px}
 #gear{position:absolute;right:12px;width:22px;height:22px;display:grid;place-items:center}#gear svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5}#gear[aria-expanded=true]{color:var(--ink)}
-#set{position:absolute;right:86px;width:300px;max-width:calc(100% - 94px);background:var(--bg);border:1px solid var(--line);padding:8px 12px;display:grid;grid-template-columns:auto 1fr 44px;gap:4px 12px;align-items:center;color:var(--dim);touch-action:auto}
+#set{position:absolute;right:86px;width:300px;max-width:calc(100% - 94px);background:var(--bg);border:1px solid var(--line);padding:8px 12px;display:grid;grid-template-columns:auto 1fr 44px;gap:4px 12px;align-items:center;color:var(--dim);touch-action:manipulation}
 #set input{width:100%;padding:0}#set input[type=text]{text-align:right;color:var(--ink);border-bottom:1px solid var(--line)}
 #set input[type=range]{appearance:none;height:20px;cursor:pointer}#set input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--dim)}#set input[type=range]::-moz-range-track{height:1px;background:var(--dim)}
 #set input[type=range]::-webkit-slider-thumb{appearance:none;width:5px;height:15px;margin-top:-7px;background:var(--ink)}#set input[type=range]::-moz-range-thumb{border:0;border-radius:0;width:5px;height:15px;background:var(--ink)}
@@ -71,12 +72,18 @@ th,td{text-align:right;padding:1px 0 1px 16px;white-space:nowrap;font-weight:400
 th{color:var(--dim)}td{color:var(--dim)}tr.t td,td:nth-child(2){color:var(--ink)}td.up{color:var(--up)!important}td.dn{color:var(--dn)!important}
 tr.t td{border-top:1px solid var(--line);padding-top:4px}tr.e td{padding-bottom:4px}
 th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-child{padding-left:0;color:var(--ink)}
-@media(max-width:800px){html,body{height:auto}body{display:block;overflow:auto}#work{display:block}#left{border:0;height:70vh}#right{height:85vh}button,select,input{padding:8px 0}}
+#cfg{display:none}
+@media(max-width:800px){input,select{font-size:16px}html,body{height:auto}body{display:block;overflow:auto;-webkit-text-size-adjust:100%}button,select,input{padding:8px 0}
+header{gap:0 18px;padding:0 12px 4px;white-space:normal}header nav{gap:18px}nav a{padding:8px 0}#cfg{display:block;margin-left:auto}#book{flex:1 1 100%;min-width:0}#period{flex-basis:100%;padding-bottom:4px}
+body:not(.cfg) #opt,body:not(.cfg) #period,body:not(.cfg) #vol{display:none}.seg{flex-wrap:wrap;gap:0 14px}
+#work{display:flex;flex-direction:column}#right{order:-1;height:66vh;height:66svh;min-height:480px}#head{gap:0 12px;padding:4px 12px}#tools{gap:0 12px;padding:0 12px}#tools .sp,#fvol,#note,#copy{display:none}#t-lim{margin-left:auto}#foot{padding:0 12px}
+#left{border:0;border-top:1px solid var(--line)}#flt{padding:0 12px}#list{flex:none;height:52vh;height:52svh}#eqbox{height:60vh;height:60svh}.row,#cols{line-height:22px}}
 </style>
 </head>
 <body>
 <header>
-  <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
+  <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a><a href="bot.html">Бот</a></nav>
+  <button id="cfg" aria-expanded="false" aria-controls="opt">Настройки</button>
   <select id="book" aria-label="Какая книга сделок">
     <optgroup label="По шагам"><option value="wk-v1">1 · база</option><option value="wk-v2">2 · + лимитка у края</option><option value="wk-v3">3 · + лонг на стоячей</option><option value="wk-v4">4 · + меньше риска и лимитка на стопе</option></optgroup><optgroup label="Прежние"><option value="wk-risk">Меньше риска</option><option value="wk-line4">4 мс</option><option value="wk-macd-p">Текущая</option><option value="wk-macd-n">Новый импульс</option><option value="wk-macd-s">Плюс ведём</option></optgroup>
   </select>
@@ -408,7 +415,7 @@ function rows(){
   L.querySelectorAll('.row').forEach(r=>r.remove());
   for(let i=a;i<z;i++){const e=view[i],r=el('div','row'+(e===cur?' on':''));r.style.top=i*RH+'px';
     const g=marks[key(e)]?.g;if(g){r.classList.add('g'+g);r.title=['','Верно','Спорно','Косяк'][g]}
-    r.append(el('span','',day(e.open_ms)+' '+hms(e.open_ms)),el('span','',e.sym.replace('USDT','')),el('span','',e.lg?'лонг':'шорт'),el('span','',String(e.nf)),el('span',cls(e.pnl),sgn(e.pnl)));r.onclick=()=>pick(e);L.append(r)}
+    r.append(el('span','',day(e.open_ms)+' '+hms(e.open_ms)),el('span','',e.sym.replace('USDT','')),el('span','',e.lg?'лонг':'шорт'),el('span','',String(e.nf)),el('span',cls(e.pnl),sgn(e.pnl)));r.onclick=()=>{pick(e);if(innerWidth<=800)scrollTo({top:0,behavior:'smooth'})};L.append(r)}
 }
 const dealHash=()=>(cur?`#deals/${cur.sym}/${cur.open_ms}`:'#deals')+(SETS(book)||idx?.pairs?'~'+tagH():'');
 function pick(e,scroll){
@@ -506,13 +513,13 @@ function near(times){const a=rel(Math.min(...times)),b=rel(Math.max(...times));f
 const limits=()=>{const n=tr.n,a=n?tr.x[0]:box[0],b=n?tr.x[n-1]:box[1],s=Math.max(1e3,b-a);return{a:a-s*.05,b:b+s*.05,w:s*1.1}};
 
 let rf=0;const redraw=()=>{if(!rf)rf=requestAnimationFrame(()=>{rf=0;draw()})};
-function size(c){const r=c.getBoundingClientRect(),k=devicePixelRatio||1,w=Math.round(r.width*k),h=Math.round(r.height*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,r.width,r.height);g.font='13px "Roboto Condensed","Segoe UI",sans-serif';g.textAlign='left';g.textBaseline='middle';return[g,r.width,r.height]}
+function size(c){const r=c.getBoundingClientRect(),k=Math.min(r.width<700?2:9,devicePixelRatio||1),w=Math.round(r.width*k),h=Math.round(r.height*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,r.width,r.height);g.font='13px "Roboto Condensed","Segoe UI",sans-serif';g.textAlign='left';g.textBaseline='middle';return[g,r.width,r.height]}
 const line=(g,x0,y0,x1,y1)=>{g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};
 const TSTEP=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1e3,2e3,5e3,1e4,15e3,3e4,6e4,12e4,3e5,6e5,9e5,18e5,36e5,72e5,216e5,864e5];
 function tag(g,x,y,rows,W){const w=Math.max(...rows.map(r=>g.measureText(r).width))+16,h=rows.length*18+8;x=Math.min(x,W-w-4);g.fillStyle=C.hi;g.fillRect(x,y,w,h);g.fillStyle=C.ink;rows.forEach((r,i)=>g.fillText(r,x+8,y+13+i*18))}
 function draw(){
   const[g,W,H]=size($('#cv'));if(!W||!tr||!tr.n||!box)return;
-  const{n,x,p,u,s,e}=tr,R=W-80,hM=tr.H.length?Math.max(70,H*.18):0,hP=H-hM-24,[a,b]=box,kx=R/(b-a),X=t=>(t-a)*kx,cx=t=>Math.max(-20,Math.min(R+20,(t-a)*kx));
+  const{n,x,p,u,s,e}=tr,R=W-(W<700?Math.max(56,g.measureText(price_(p[0])).width+16):80),hM=tr.H.length?Math.max(70,H*.18):0,hP=H-hM-24,[a,b]=box,kx=R/(b-a),X=t=>(t-a)*kx,cx=t=>Math.max(-20,Math.min(R+20,(t-a)*kx));
   const i0=lb(x,a,n),i1=lb(x,b,n),vis=i1-i0;
   let lo,hi;
   if(ys)[lo,hi]=ys;else{lo=Infinity;hi=-Infinity;const add=v=>{if(v<lo)lo=v;if(v>hi)hi=v};
@@ -567,12 +574,12 @@ function draw(){
   /* the third book's breaks: all lines first, then the labels on their own rows, so two close ones stay readable */
   const br=(tr.line.length?[[tr.line[0].brk,'слом MACD'],[e.close_ms,'выход']]:[[e.brk,'слом 6 / 52 / 21'],[e.end,LED[e.why]]]).flatMap(([ms,s],i)=>ms!=null&&rel(ms)>=a&&rel(ms)<=b?[[X(rel(ms)),s,hP-10-18*i]]:[]);
   g.strokeStyle=C.mid;g.setLineDash([5,4]);for(const[q]of br)line(g,q,0,q,hP+hM);g.setLineDash([]);
-  for(const[q,s,y]of br){const w=g.measureText(s).width,x=q+w+8>R?q-w-4:q+4;g.fillStyle=C.bg;g.fillRect(x-2,y-8,w+4,16);g.fillStyle=C.mid;g.fillText(s,x,y)}
+  if(W>=700)for(const[q,s,y]of br){const w=g.measureText(s).width,x=q+w+8>R?q-w-4:q+4;g.fillStyle=C.bg;g.fillRect(x-2,y-8,w+4,16);g.fillStyle=C.mid;g.fillText(s,x,y)}
   pane();
   /* the fourth book: the stop, then the sends that came to nothing and the one that filled */
   const note=(t,q,y,c,left)=>{const w=g.measureText(t).width,lx=Math.max(4,Math.min(R-w-4,left?q-w-6:q+6)),ly=Math.max(10,Math.min(hP-10,y));g.fillStyle=C.bg;g.fillRect(lx-3,ly-8,w+6,16);g.fillStyle=c;g.fillText(t,lx,ly)};
   for(const L of tr.line){const own_=e.lg?C.buy:C.sell;
-    if(L.stop!=null&&rel(e.close_ms)>=a&&rel(L.at)<=b){const y=Y(L.stop);g.strokeStyle=C.dn;g.lineWidth=1;g.setLineDash([6,3]);line(g,cx(rel(L.at)),y,cx(rel(e.close_ms)),y);g.setLineDash([]);note('стоп '+price_(L.stop),cx(rel(e.close_ms)),y,C.dn)}
+    if(L.stop!=null&&rel(e.close_ms)>=a&&rel(L.at)<=b){const y=Y(L.stop);g.strokeStyle=C.dn;g.lineWidth=1;g.setLineDash([6,3]);line(g,cx(rel(L.at)),y,cx(rel(e.close_ms)),y);g.setLineDash([]);if(W>=700)note('стоп '+price_(L.stop),cx(rel(e.close_ms)),y,C.dn)}
     if(!show.lim)continue;
     let last=-1e9;for(const[,,,gone,q]of L.drops){const t=rel(gone);if(t<a||t>b)continue;const x_=X(t),y=Y(q);g.strokeStyle=own_;g.lineWidth=1.5;line(g,x_-3,y-3,x_+3,y+3);line(g,x_-3,y+3,x_+3,y-3);if(x_-last>90){note('отклонена биржей',x_,y+(e.lg?14:-14),C.dim);last=x_}}
     const t0=rel(L.sent),t1=rel(L.arrive),y=Y(L.px);g.strokeStyle=own_;g.lineWidth=1;g.setLineDash([2,2]);line(g,cx(t0),y,cx(t1),y);g.setLineDash([]);
@@ -589,7 +596,7 @@ function draw(){
   g.restore();
   if(hov&&hov[0]<R){g.strokeStyle=C.dim;g.lineWidth=1;line(g,hov[0],0,hov[0],hP+hM);if(hov[1]<hP)line(g,0,hov[1],R,hov[1])}
   g.restore();
-  $('#gear').hidden=!hM;if(hM){g.fillStyle=C.dim;g.fillText('MACD',R+6,hP+18);g.fillText(setText(),6,hP+16);$('#gear').style.top=hP+7+'px';$('#set').style.bottom=H-hP+6+'px'}
+  $('#gear').hidden=!hM;if(hM){g.fillStyle=C.dim;if(W>=700)g.fillText('MACD',R+6,hP+18);g.fillText(setText(),6,hP+16);$('#gear').style.top=hP+7+'px';$('#set').style.bottom=H-hP+6+'px'}
   if(hov&&hov[0]<R){
     if(hov[1]<hP){g.fillStyle=C.hi;g.fillRect(R+1,hov[1]-9,79,18);g.fillStyle=C.ink;g.fillText(price(hov[1]).toFixed(Math.min(12,dec+1)).replace('.',','),R+6,hov[1])}
     const t=a+hov[0]/kx;let k=lb(x,t,n)-1;if(k+1<n&&X(x[k+1])-hov[0]<4)k++;
@@ -646,7 +653,7 @@ function drawEq(){
   grid(niceStep(dd/3),0,dd,Z,v=>(v?'−':'')+num(v,0)+' $');
   const z_=SETS(book)?GMT:0;
   for(let d=a;d<b;){const q=new Date(d+z_),nx=Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1)-z_,x0=Math.round(X(d))+.5,x1=X(Math.min(b,nx));
-    g.strokeStyle=C.line;if(d>a)line(g,x0,0,x0,H-18);g.fillStyle=C.dim;g.fillText(MONF[q.getUTCMonth()],x0+4,H-9);
+    g.strokeStyle=C.line;if(d>a)line(g,x0,0,x0,H-18);g.fillStyle=C.dim;if(x1-x0>18)g.fillText((x1-x0<74?MON:MONF)[q.getUTCMonth()],x0+4,H-9);
     for(const k of[10,20]){const x=X(Date.UTC(q.getUTCFullYear(),q.getUTCMonth(),k)-z_);if(x<x1-10&&x1-x0>180){g.strokeStyle=C.line;line(g,x,H-22,x,H-18);g.fillText(String(k),x-6,H-9)}}d=nx}
   const path=(L,f,color,w)=>{g.strokeStyle=color;g.lineWidth=w;g.lineJoin='round';g.beginPath();g.moveTo(0,f(0));let v=0;for(const q of L){const x=X(q.t);g.lineTo(x,f(v));v=f===Y?q.sum:q.dd;g.lineTo(x,f(v))}g.lineTo(R,f(v));g.stroke()};
   g.fillStyle=C.dn;g.globalAlpha=.25;g.beginPath();g.moveTo(0,Z(0));let v=0;for(const q of all){const x=X(q.t);g.lineTo(x,Z(v));v=q.dd;g.lineTo(x,Z(v))}g.lineTo(R,Z(v));g.lineTo(R,Z(0));g.fill();g.globalAlpha=1;
@@ -661,13 +668,17 @@ function drawEq(){
 }
 
 /* ---------- input ---------- */
-const P=$('#cv');let drag=null;
-P.onpointerdown=ev=>{if(!tr?.map)return;drag={x:ev.offsetX,y:ev.offsetY,a:box[0],b:box[1],lo:tr.map.lo,hi:tr.map.hi,v:!!ys};P.setPointerCapture(ev.pointerId)};
-P.onpointerup=P.onpointercancel=()=>drag=null;
-P.onpointermove=ev=>{if(!tr?.map)return;hov=[ev.offsetX,ev.offsetY];
-  if(drag){const m=tr.map,q=limits(),w=drag.b-drag.a,a=Math.max(q.a-w/2,Math.min(q.b-w/2,drag.a+(drag.x-ev.offsetX)/m.R*w));box=[a,a+w];
-    if(Math.abs(ev.offsetY-drag.y)>6)drag.v=true;
-    if(drag.v){const k=(ev.offsetY-drag.y)/(m.hP-16)*(drag.hi-drag.lo);ys=[drag.lo+k,drag.hi+k]}}
+const P=$('#cv'),pts=new Map();let drag=null;
+/* one finger moves the window, two stretch it round the point between them */
+const gap=v=>Math.max(24,Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)),mid=v=>v[1]?(v[0].x+v[1].x)/2:v[0].x;
+const grab=()=>{const v=[...pts.values()],m=tr?.map;drag=v.length&&m?{x:mid(v),y:v[0].y,s:v[1]?gap(v):0,a:box[0],b:box[1],lo:m.lo,hi:m.hi,v:!!ys}:null};
+P.onpointerdown=ev=>{if(!tr?.map)return;if(pts.size<2)pts.set(ev.pointerId,{x:ev.offsetX,y:ev.offsetY});grab();P.setPointerCapture(ev.pointerId)};
+P.onpointerup=P.onpointercancel=ev=>{if(pts.delete(ev.pointerId))grab()};
+P.onpointermove=ev=>{if(!tr?.map)return;if(pts.has(ev.pointerId))pts.set(ev.pointerId,{x:ev.offsetX,y:ev.offsetY});
+  hov=drag?.s?null:[ev.offsetX,ev.offsetY];
+  if(drag){const v=[...pts.values()],m=tr.map,q=limits(),w0=drag.b-drag.a,w=Math.min(Math.max(q.w,w0),Math.max(1,drag.s?w0*drag.s/gap(v):w0)),t=drag.a+drag.x/m.R*w0,a=Math.max(q.a-w/2,Math.min(q.b-w/2,t-mid(v)/m.R*w));box=[a,a+w];
+    if(!drag.s){if(Math.abs(ev.offsetY-drag.y)>6)drag.v=true;
+      if(drag.v){const k=(ev.offsetY-drag.y)/(m.hP-16)*(drag.hi-drag.lo);ys=[drag.lo+k,drag.hi+k]}}}
   redraw()};
 P.onpointerleave=()=>{hov=null;redraw()};
 P.addEventListener('wheel',ev=>{if(!tr?.map||!box)return;ev.preventDefault();const m=tr.map,d=(ev.deltaY||ev.deltaX)*(ev.deltaMode===1?33:1),k=Math.exp(Math.max(-300,Math.min(300,d))*.0028);
@@ -715,6 +726,7 @@ $('#copy').onclick=async e=>{const G=['без оценки','верно','спо
   let ok=!!x;if(x)try{await navigator.clipboard.writeText(x)}catch{const a=el('textarea');a.value=x;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
   b.textContent=!x?'Заметок пока нет':ok?'Скопировано':'Не скопировалось';setTimeout(()=>b.textContent='Скопировать',1800)};
 $('#cols').onclick=e=>{const k=e.target.dataset.s;if(!k||!per)return;S=S.k===k?{k,d:-S.d}:{k,d:k==='c'||k==='p'?1:-1};filter();$('#list').scrollTop=0;rows();pick(view[0])};
+$('#cfg').onclick=()=>$('#cfg').setAttribute('aria-expanded',document.body.classList.toggle('cfg'));
 for(const s of['#f-w','#f-c'])$(s).oninput=()=>{if(!per)return;filter();$('#list').scrollTop=0;rows();if(!view.includes(cur))pick(view[0])};
 let lf=0;$('#list').onscroll=()=>{cancelAnimationFrame(lf);lf=requestAnimationFrame(rows)};
 addEventListener('keydown',e=>{if(sheet!=='deals'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const s={ArrowDown:1,ArrowUp:-1}[e.key];if(s){e.preventDefault();const n=view[view.indexOf(cur)+s];if(n)pick(n)}else if('123'.includes(e.key))$(`#grade [data-g="${e.key}"]`).click()});
