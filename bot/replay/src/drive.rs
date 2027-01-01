@@ -142,7 +142,10 @@ impl Run<'_> {
                     extreme,
                     sent: Ok(id),
                     ..
-                } => self.border(id, coin, side, reference, extreme),
+                } => {
+                    self.blow(id, reference, extreme);
+                    self.border(id, coin, side, reference, extreme);
+                }
                 // Loud in the table: a row of its own, outside the comparison.
                 Note::Alarm { coin, what } => {
                     let ms = self
@@ -175,6 +178,15 @@ impl Run<'_> {
         let coins = i64::try_from(coins / i128::from(lot) * i128::from(lot)).unwrap_or(0);
         sim.book.whole(o.side, coins);
         self.flag(o.coin, o.side, send_ms, &format!("full:{}", fixed(coins)));
+    }
+
+    /// The blow of the send: the live record names it by these, the order's price is not the blow's.
+    fn blow(&mut self, entry: OrderId, reference: i64, extreme: i64) {
+        if let Some((_, s)) = self.sent.iter().rev().find(|(id, _)| *id == entry) {
+            let (o, send_ms) = (s.order, s.send_ms);
+            let words = format!("ref:{} ext:{}", fixed(reference), fixed(extreme));
+            self.flag(o.coin, o.side, send_ms, &words);
+        }
     }
 
     fn flag(&mut self, coin: Coin, side: Side, send_ms: i64, word: &str) {

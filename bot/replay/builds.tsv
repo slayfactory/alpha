@@ -1,0 +1,3 @@
+# Builds of one trade code: only their sends count (`alpha-bot-replay total --builds`). A line: <commit>\t<why it belongs>
+f3b11dabf2e15e9c712e6a6883ddfd2090667ad8	the count's first build (live.md, started 31.12 20:49:32 UTC)
+271e21b7977be37c6df2e2ada6ea636491909e45	the joined program (join-2 record, LAND): the same sends as f3b11dabf on 28.12 and 14.04

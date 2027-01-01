@@ -17,8 +17,8 @@ ARC="$T/p42-build-$$.tgz"; ARCR=$RB/in/p42-$$.tgz; CMDF=$RB/in/p42cmd-$$.sh
 RSH=tools/srv-build-run.sh; RUNR=$RB/run-srv.$(md5sum < "$RSH" | cut -c1-8).sh
 HELPER=
 # TK-1057 (measured 21.12): the whole tree is 250 MB, 12.5 k files, 27 s to pack + the upload; a `build` needs only the build inputs (2.7 MB, 0.7 s) — the same list as the cache key
-# (tools/rbuild-cache.sh RB_CACHE_INPUTS; tools/tests/test_rbuild_cache_inputs.py guards that nothing outside src/ and looks/ is included). test / all / full keep the whole tree.
-if [ "$MODE" = build ]; then ARCLIST=(Cargo.toml Cargo.lock rust-toolchain.toml rust-toolchain build.rs .cargo src looks); else ARCLIST=(.); fi
+# (tools/rbuild-cache.sh RB_CACHE_INPUTS; tools/tests/test_rbuild_cache_inputs.py guards that nothing outside src/, looks/ and bot/ is included). test / all / full keep the whole tree.
+if [ "$MODE" = build ]; then ARCLIST=(Cargo.toml Cargo.lock rust-toolchain.toml rust-toolchain build.rs .cargo src looks bot); else ARCLIST=(.); fi
 git ls-files -z --cached --others --exclude-standard -- "${ARCLIST[@]}" | tar --force-local --null -T - -czf "$ARC"
 ssh "${K[@]}" "$H" "mkdir -p $RB/in && { [ -s $RUNR ] || { cat > $RUNR.$$ && mv $RUNR.$$ $RUNR; }; }" < "$RSH"
 scp -q "${K[@]}" "$ARC" "$H:$ARCR"; [ "$MODE" = build ] || rm -f "$ARC"   # a build keeps it for Sofia (below)
@@ -74,7 +74,7 @@ on_sofia() {
   [ $RC -eq 99 ] || return 1
   T1=$(date +%s)
   ssh "${K[@]}" "$S" "mkdir -p $D/bin-out && find $D/bin-out -type f -mmin +120 -delete; rm -rf $SRC && mkdir -p $SRC && tar -xzf - -C $SRC" < "$ARC" || { ssh "${K[@]}" "$H" "rm -rf $PRE" < /dev/null; return 1; }
-  ssh "${K[@]}" "$S" "cd $SRC && find src looks build.rs Cargo.toml -type f -exec touch {} + 2>/dev/null; export PATH=\$HOME/.cargo/bin:\$PATH
+  ssh "${K[@]}" "$S" "cd $SRC && find src looks bot build.rs Cargo.toml -type f -exec touch {} + 2>/dev/null; export PATH=\$HOME/.cargo/bin:\$PATH
     flock -n -E 98 $D/.build.lock nice -n 5 $D/sweep.sh run $TGT bash -c '$DEF
 $BUILD > $SRC.log 2>&1; RC=\$?; grep -A14 -E \"^(error|warning)\" $SRC.log | head -80; tail -2 $SRC.log; [ \$RC -eq 0 ] || exit \$RC; cp $BIN $OUT'
     RC=\$?; rm -rf $SRC $SRC.log; exit \$RC" < /dev/null; RC=$?

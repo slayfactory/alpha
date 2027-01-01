@@ -12,3 +12,7 @@ alpha-bot = { path = ".." }
 anyhow = "1"
 chrono = "0.4"
 sitecount = { path = "../../looks/sitecount" }
+
+# The program's own writer of a line the comparison reads: the two forms are one by a test.
+[target.'cfg(unix)'.dev-dependencies]
+alpha-bot-live = { path = "../live" }
