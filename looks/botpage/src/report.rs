@@ -140,31 +140,85 @@ impl Day {
     }
 }
 
-/// A reason of the comparison, in a man's words.
+/// A reason of the comparison as one plain phrase: the first line here the comparison's word begins with or holds.
 fn reason(why: &str) -> String {
-    const KNOWN: [(&str, &str); 14] = [
-        ("down", "бот был выключен"),
-        ("warm-up", "бот прогревался после запуска"),
-        ("hole proven", "у бота был пробел в ленте"),
-        ("lost prints", "бот потерял сделки этой монеты"),
-        ("silence", "биржа молчала"),
+    const KNOWN: [(&str, &str); 27] = [
+        ("down", "бот в это время был выключен"),
+        (
+            "sent while the record says: down",
+            "по записи бот был выключен, а заявка ушла",
+        ),
+        ("warm-up after a start", "бот прогревался после запуска"),
+        (
+            "warm-up after a return",
+            "монета вернулась в список и ещё прогревалась",
+        ),
+        ("hole proven", "у бота был пробел в ленте этой монеты"),
+        ("lost prints", "бот потерял часть сделок этой монеты"),
+        ("silence", "биржа по монетам молчала"),
         ("240 minutes", "монета ещё не в списке после запуска"),
+        (
+            "a coin left out",
+            "бот эту монету не слушает по своему списку",
+        ),
+        (
+            "sent on a coin left out",
+            "заявка ушла по монете не из списка бота",
+        ),
+        (
+            "the account refuses",
+            "биржевой счёт не даёт торговать монетой: плечо или маржа",
+        ),
         ("no room", "не было свободных денег"),
-        ("live never trades", "бот не торгует эту монету"),
+        (
+            "sent with no room",
+            "заявка ушла, хотя свободных денег не было",
+        ),
         ("no whole day", "у монеты нет целого дня истории"),
         ("busy", "по монете уже была открыта сделка"),
+        (
+            "engine: LYN / BABY",
+            "бектест считает эту монету иначе, чем бот",
+        ),
+        (
+            "engine: a second send",
+            "бектест отправил второй раз, бот так не делает",
+        ),
+        ("engine: no room", "в бектесте свободных денег не было"),
+        ("engine: no whole day", "у монеты нет целого дня истории"),
+        (
+            "engine: exactly",
+            "удар ровно на пороге: бот и бектест округляют по-разному",
+        ),
+        (
+            "the live core refused it: Late",
+            "бот отказался: заявка опоздала бы",
+        ),
+        (
+            "the live core refused it: NotOurs",
+            "бот отказался: эту монету он не торгует",
+        ),
         ("the live core refused it", "бот отказался от входа"),
-        ("refusals differ", "бот отказался от входа"),
-        ("only the backtest", "причина не названа"),
-        ("only live", "бектест эту заявку не отправил"),
+        (
+            "refusals differ",
+            "оба отказались от входа по разным причинам",
+        ),
+        (
+            "sent what our replay refused",
+            "бектест от этого входа отказался",
+        ),
+        (
+            "only the backtest",
+            "почему бот не отправил, ещё не объяснено",
+        ),
+        ("only live", "бектест такую заявку не отправил"),
     ];
-    let known = KNOWN.iter().find(|k| why.starts_with(k.0));
-    // the comparison's own word stays beside ours where ours does not say it all
-    match known {
-        Some(k) if why.contains(':') => format!("{} ({why})", k.1),
-        Some(k) => k.1.to_string(),
-        None => why.to_string(),
-    }
+    // the longest start that fits: a narrower word wins over the one it begins with
+    let known = KNOWN
+        .iter()
+        .filter(|k| why.starts_with(k.0))
+        .max_by_key(|k| k.0.len());
+    known.map_or_else(|| "причина ещё не названа".to_string(), |k| k.1.to_string())
 }
 
 /// `(coin, long, send ms) -> reason` of the items of «== live vs engine».
@@ -228,14 +282,17 @@ impl Days {
             };
             let preliminary = !dir.join(format!("{date}.final")).exists();
             let (ran_minutes, sends) = said(&text);
+            let replay = lots(&replay);
+            let mut engine = lots(&engine);
+            name_exits(&mut engine, &replay);
             days.push(Day {
                 date,
                 day_ms,
                 preliminary,
                 ran_minutes,
                 sends,
-                lots: lots(&replay),
-                engine: lots(&engine),
+                lots: replay,
+                engine,
                 why: reasons(&text),
             });
         }
@@ -253,6 +310,29 @@ impl Days {
     /// Does the backtest have the send of this lot? `None` = the day is not compared.
     fn has(&self, key: &(i64, String, bool)) -> Option<bool> {
         Some(self.day(key.0)?.lots.get(key).is_some_and(|l| l.sent))
+    }
+}
+
+/// The backtest's rows name no exit: the prints before the last part are the take's, the last one a stop where part of it was
+/// the resting limit (`blend`), else as the bot's core sold the same lot over the same day.
+fn name_exits(
+    engine: &mut BTreeMap<(i64, String, bool), Lot>,
+    replay: &BTreeMap<(i64, String, bool), Lot>,
+) {
+    for (key, lot) in engine {
+        let core = replay
+            .get(key)
+            .and_then(|l| l.sales.iter().max_by_key(|s| s.0));
+        let last = lot.sales.iter().map(|s| s.0).max();
+        for sale in &mut lot.sales {
+            if Some(sale.0) != last {
+                sale.3 = "take".to_string();
+            } else if sale.3 == "blend" {
+                sale.3 = "limit".to_string();
+            } else if let Some(c) = core.filter(|c| c.3 != "take") {
+                sale.3.clone_from(&c.3);
+            }
+        }
     }
 }
 
@@ -298,7 +378,8 @@ fn price(v: f64) -> f64 {
 
 /// How a lot ended, in words.
 fn how(lot: &Lot) -> String {
-    const WORDS: [(&str, &str); 8] = [
+    const WORDS: [(&str, &str); 9] = [
+        ("own stop", "свой стоп"),
         ("take", "тейк"),
         ("limit", "стоп"),
         ("market stop", "стоп"),

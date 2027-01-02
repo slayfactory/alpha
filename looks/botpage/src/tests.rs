@@ -590,14 +590,14 @@ fn a_chart_of_one_side_carries_its_reason() {
     assert_eq!(only.len(), 1);
     let j = chart::file(&only[0], &p, &gaps, send + 600_000);
     assert!(j["bot"].is_null());
-    assert_eq!(j["why"], "бот был выключен");
+    assert_eq!(j["why"], "бот в это время был выключен");
     // and the day's row names it, to be opened
     let page = report(&crate::Run::default(), None, true, 100.0, send, &days);
     assert_eq!(page["days"][0]["bt_only"][0]["c"], only[0].name());
     // the bot's trade the backtest does not have
     let days = compared_day("theirs", "", send);
     let mine = jobs("live", &run, &days);
-    assert_eq!(mine[0].why.as_deref(), Some("бот был выключен"));
+    assert_eq!(mine[0].why.as_deref(), Some("бот в это время был выключен"));
 }
 
 #[test]
@@ -634,4 +634,51 @@ fn a_lot_no_row_closes_has_an_end_on_its_chart() {
     let jobs = jobs("dry", &run, &Days::default());
     let (one, two) = (send + 86_400_000, send + 2 * 86_400_000);
     assert_eq!(jobs[0].window(one), jobs[0].window(two));
+}
+
+#[test]
+fn the_backtests_exits_are_named_though_its_rows_name_none() {
+    let send = DAY + 3_600_000;
+    let exit = |ms: i64, flags: &str| {
+        tagged(
+            "COINUSDT",
+            1,
+            "exit",
+            ms,
+            "2.04000000",
+            "100.00000000",
+            send,
+            "0.00000000",
+            flags,
+        )
+    };
+    let engine = [
+        row(
+            "COINUSDT",
+            1,
+            "send",
+            send,
+            "2.00000000",
+            "200.00000000",
+            send,
+        ),
+        row(
+            "COINUSDT",
+            1,
+            "fill",
+            send + 2,
+            "2.00000000",
+            "200.00000000",
+            send,
+        ),
+        exit(send + 100, ""),
+        exit(send + 900, "blend"),
+    ]
+    .join("\n");
+    let days = compared_day("exits", &engine, send);
+    let only = jobs("live", &crate::Run::default(), &days);
+    let (p, gaps) = joined(&prints(send));
+    let j = chart::file(&only[0], &p, &gaps, send + 600_000);
+    assert_eq!(j["bt"]["sales"][0][2], "тейк");
+    assert_eq!(j["bt"]["sales"][1][2], "стоп");
 }

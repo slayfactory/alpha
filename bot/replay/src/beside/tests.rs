@@ -1,0 +1,71 @@
+use super::*;
+use crate::rows;
+
+const DAY: std::ops::Range<i64> = 0..86_400_000;
+
+/// A row of one lot of ABCUSDT long sent at ms 1000.
+fn row(kind: &str, ms: i64, price: &str, coins: &str, flags: &str) -> String {
+    format!("0\tABCUSDT\t1\t{kind}\t{ms}\t{price}\t{coins}\t1\t1000\t0.00001000\t1.00000000\t0.00000000\t{flags}\n")
+}
+
+fn table(lines: &[String]) -> Vec<Row> {
+    let text = format!("{}\n{}", rows::HEAD, lines.concat());
+    rows::read(&text).unwrap()
+}
+
+fn lot(fill_ms: i64, fill: &str, take: &str, rest_ms: i64, rest: &str) -> Vec<Row> {
+    table(&[
+        row("send", 1000, "1.00000000", "30.00000000", ""),
+        row("fill", fill_ms, fill, "30.00000000", ""),
+        row("exit", 1100, "1.01000000", "10.00000000", take),
+        row("exit", rest_ms, "0.99000000", "20.00000000", rest),
+    ])
+}
+
+fn only(live: &[Row], engine: &[Row], replay: &[Row]) -> BTreeSet<Kind> {
+    let all = pairs(live, engine, replay, DAY);
+    assert_eq!(all.len(), 1);
+    differences(&all[0].1, &all[0].2)
+}
+
+#[test]
+fn the_engines_last_part_takes_its_name_from_the_replay() {
+    let engine = lot(1004, "1.00000000", "", 1200, "");
+    let replay = lot(1004, "1.00000000", "take", 1200, "market colour");
+    let live = lot(1013, "1.00000000", "take", 1210, "market colour");
+    assert_eq!(only(&live, &engine, &replay), BTreeSet::new());
+    let stopped = lot(1013, "1.00000000", "take", 1210, "market stop");
+    assert_eq!(
+        only(&stopped, &engine, &replay),
+        BTreeSet::from([Kind::Exit])
+    );
+}
+
+#[test]
+fn an_own_stop_has_its_own_name_and_price_and_time_are_counted() {
+    let engine = lot(1004, "1.00000000", "", 1200, "blend");
+    let live = lot(1060, "1.00100000", "take", 1200, "own stop");
+    assert_eq!(
+        only(&live, &engine, &[]),
+        BTreeSet::from([Kind::Price, Kind::Time, Kind::OwnStop])
+    );
+}
+
+#[test]
+fn a_fill_on_one_side_alone() {
+    let engine = lot(1004, "1.00000000", "", 1200, "blend");
+    let unfilled = table(&[
+        row("send", 1000, "1.00000000", "30.00000000", ""),
+        row("unfilled", 2005, "1.00000000", "30.00000000", ""),
+    ]);
+    assert_eq!(
+        only(&unfilled, &engine, &[]),
+        BTreeSet::from([Kind::ThereNotHere])
+    );
+    assert_eq!(
+        only(&engine, &unfilled, &[]),
+        BTreeSet::from([Kind::HereNotThere])
+    );
+    let s = text(&unfilled, &[], &[], DAY);
+    assert!(s.contains("orders 1, equal 1"), "{s}");
+}
