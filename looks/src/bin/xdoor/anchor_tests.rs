@@ -58,6 +58,13 @@ fn where_the_exchanges_stop_closed_a_far_worse_engine_exit_is_not_applied() {
     let mut stopped = lot(Stream::V4, "a", 100, 4, -0.012);
     a.apply(&mut stopped, true);
     assert!((stopped.limit.net + 0.012).abs() < 1e-12);
+    let every = Anchor {
+        every: true,
+        by: a.by.clone(),
+        mean: a.mean,
+    };
+    every.apply(&mut stopped, true);
+    assert!((stopped.limit.net + 0.032).abs() < 1e-12);
     let mut coloured = lot(Stream::V4, "a", 100, 4, -0.012);
     a.apply(&mut coloured, false);
     assert!((coloured.limit.net + 0.032).abs() < 1e-12);

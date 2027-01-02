@@ -45,6 +45,8 @@ mod late;
 mod maker;
 #[path = "xdoor/money.rs"]
 mod money;
+#[path = "xdoor/parts.rs"]
+mod parts;
 
 /// The MACD of the order's life (spec 12.1).
 const LIFE_MACD: (u32, u32, u32) = (6, 52, 21);

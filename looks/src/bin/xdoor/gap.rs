@@ -13,6 +13,7 @@ use anyhow::{bail, ensure, Context, Result};
 
 use super::late::{Cure, Late, Plan};
 use super::maker::spread;
+use super::maker::{self, Maker};
 use super::xtape::Tape;
 use super::{Entry, Sale, Stick, MAKER, OURS, TAKER};
 
@@ -281,9 +282,43 @@ pub(super) fn record(
     for p in got.parts {
         line.push_str(&format!("\t{p:.6}"));
     }
+    // the engine's own walk of the exit's book by size (version 4): what ours adds to a 25 $ order's
+    let ours = l
+        .walk
+        .as_ref()
+        .map_or(0.0, |w| got.rest * (w.per_usd(size) - w.per_usd(SMALL)));
+    line.push_str(&format!("\t{ours:.6}"));
+    // what the colour sale's walk would keep with the book full again at each of two and three parts: a bound
+    for n in [2.0, 3.0] {
+        let kept = l
+            .walk
+            .as_ref()
+            .filter(|_| how == "colour")
+            .map_or(0.0, |w| got.rest * (w.per_usd(size / n) - w.per_usd(size)));
+        line.push_str(&format!("\t{kept:.6}"));
+    }
+    // H-661's main cell: what the share its maker's price fills does not pay - the walk, and the whole sale's difference
+    let from = e.fill + 2 * plan.door.wait(st.tape, e.fill);
+    let filled = if how == "colour" {
+        maker::exit(plan, &sale, MAIN, from).1.filled
+    } else {
+        0.0
+    };
+    let [_, _, _, _, print, walk, charge, _, _] = got.parts;
+    for kept in [walk, print + walk + charge] {
+        line.push_str(&format!("\t{:.6}", -filled * kept));
+    }
     line
 }
 
+/// H-661's main cell.
+const MAIN: Maker = Maker {
+    ms: 100,
+    nearer: 0,
+    at_price: false,
+};
+/// The order that walks nothing of the book beside ours, $.
+const SMALL: f64 = 25.0;
 const HEAD: usize = 15;
 
 /// A lot's line, read back.
@@ -300,12 +335,20 @@ struct Row {
     reader: f64,
     anchor: f64,
     parts: [f64; PARTS.len()],
+    ours: f64,
+    halves: f64,
+    thirds: f64,
+    kept_walk: f64,
+    kept_all: f64,
     text: String,
 }
 
 fn row(line: &str) -> Result<Row> {
     let f: Vec<&str> = line.split('\t').collect();
-    ensure!(f.len() == HEAD + PARTS.len(), "not a lot's line: {line}");
+    ensure!(
+        f.len() == HEAD + PARTS.len() + 5,
+        "not a lot's line: {line}"
+    );
     let [stream, grid, coin, _, fill, how, size, spread, rest, engine, reader, anchor, _, _, _, parts @ ..] =
         f.as_slice()
     else {
@@ -328,6 +371,11 @@ fn row(line: &str) -> Result<Row> {
         reader: reader.parse()?,
         anchor: anchor.parse()?,
         parts: got,
+        ours: f.get(HEAD + PARTS.len()).context("short")?.parse()?,
+        halves: f.get(HEAD + PARTS.len() + 1).context("short")?.parse()?,
+        thirds: f.get(HEAD + PARTS.len() + 2).context("short")?.parse()?,
+        kept_walk: f.get(HEAD + PARTS.len() + 3).context("short")?.parse()?,
+        kept_all: f.get(HEAD + PARTS.len() + 4).context("short")?.parse()?,
         text: line.to_owned(),
     })
 }
@@ -341,6 +389,11 @@ struct Sum {
     engine: f64,
     reader: f64,
     anchor: f64,
+    ours: f64,
+    halves: f64,
+    thirds: f64,
+    kept_walk: f64,
+    kept_all: f64,
     parts: [f64; PARTS.len()],
 }
 
@@ -352,6 +405,11 @@ impl Sum {
         self.engine += r.engine;
         self.reader += r.reader;
         self.anchor += r.anchor;
+        self.ours += r.ours;
+        self.halves += r.halves;
+        self.thirds += r.thirds;
+        self.kept_walk += r.kept_walk;
+        self.kept_all += r.kept_all;
         for (a, b) in self.parts.iter_mut().zip(r.parts) {
             *a += b;
         }
@@ -419,7 +477,7 @@ pub fn sum(files: &[String]) -> Result<()> {
         }
     }
     println!(
-        "set\tspan\tgroup\tlots\torder_usd\tengine_usd\treader_usd\tgap_usd\tgap_bps\t{}\tanchor_extra_usd",
+        "set\tspan\tgroup\tlots\torder_usd\tengine_usd\treader_usd\tgap_usd\tgap_bps\t{}\tanchor_extra_usd\tour_size_usd\thalves_usd\tthirds_usd\tmaker_kept_walk_usd\tmaker_kept_sale_usd",
         PARTS.join("\t")
     );
     for ((set, span, group), s) in by {
@@ -440,7 +498,15 @@ pub fn sum(files: &[String]) -> Result<()> {
         for p in s.parts {
             text.push_str(&format!("\t{:.1}", p / 4.0));
         }
-        println!("{text}\t{:.1}", s.anchor / 4.0);
+        println!(
+            "{text}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
+            s.anchor / 4.0,
+            s.ours / 4.0,
+            s.halves / 4.0,
+            s.thirds / 4.0,
+            s.kept_walk / 4.0,
+            s.kept_all / 4.0
+        );
     }
     rows.sort_by(|a, b| {
         (b.engine - b.reader)

@@ -9,7 +9,7 @@
 #        dealt into money/engine-<door>/rows.tsv.
 set -euo pipefail
 export LC_ALL=C
-W=/root/tk1129-xq2; DOOR=${2:-4,11,294}; O=$W/money/$DOOR; K=$W/r2/keep; X=${X:-$W/xdoor.money}
+W=/root/tk1129-xq2; DOOR=${2:-4,11,294}; MONEY=${MONEY:-$W/money}; O=$MONEY/$DOOR; K=$W/r2/keep; X=${X:-$W/xdoor.money}
 T=/dev/shm/tk1125-day31/rows/tables; T3=/dev/shm/tk1129-queues/tables
 STORE=/data/p42-tk599/tick-store,/dev/shm/tk1125-day29/store,/dev/shm/tk1125-day31/store
 
@@ -84,8 +84,8 @@ rows() {
 }
 
 engine() {
-  local src=$W/money/$1 ctl=$W/money/$2; shift 2
-  O=$W/money/engine-${src##*/}
+  local src=$MONEY/$1 ctl=$MONEY/$2; shift 2
+  O=$MONEY/engine-${src##*/}
   mkdir -p $O
   $X anchor $ctl $src $O "$@" > $O/anchor.log
   rows

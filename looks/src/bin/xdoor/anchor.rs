@@ -2,9 +2,10 @@
 //! (`tk1129-critic-2027-01-02-money-by-ms.md`): each lot gets the engine's exit minus the reader's exit of the same send at 4 ms
 //! (`ctl-stored` against `ctl-lim`, the reader's sale with the same limit stop; until `exit-gap.md` it was `ctl-walk`, our own
 //! market sale, and the two rules' difference was added on top of `lim`), the stream's mean where the send has no stored lot; where the stop on the exchange did the
-//! closing, an engine exit over 1 % worse is not applied (that is the engine's own late stop).
+//! closing, an engine exit over 1 % worse is not applied (that is the engine's own late stop); `every` applies those too, so that
+//! `lim` is the engine's exit on every stored lot (`exit-gap.md`: how much of a year rests on the rule).
 //!
-//! `xdoor anchor CTL SRC OUT ARM...`: CTL and SRC = money directories with `p*/`; each ARM (`<scenario>-lim-<set>`, its `-own-`
+//! `xdoor anchor [every] CTL SRC OUT ARM...`: CTL and SRC = money directories with `p*/`; each ARM (`<scenario>-lim-<set>`, its `-own-`
 //! twin beside it) of SRC is written to OUT/p*/ARM. A variant's arm (`<scenario>-<x>-<set>`) takes the base's answer to «did the
 //! stop close it»: `-lim-` against `-own-`.
 
@@ -56,6 +57,8 @@ fn send(l: &Lot) -> Send {
 struct Anchor {
     by: HashMap<Send, f64>,
     mean: [f64; 3],
+    /// the engine's difference is applied to every lot, the late stops too
+    every: bool,
 }
 
 impl Anchor {
@@ -80,7 +83,11 @@ impl Anchor {
             by.insert(k.clone(), d);
         }
         let mean = sums.map(|(a, b)| if b > 0.0 { a / b } else { 0.0 });
-        Anchor { by, mean }
+        Anchor {
+            by,
+            mean,
+            every: false,
+        }
     }
 
     /// The lot by the engine's exit; `closed` = the stop on the exchange did its closing (the base's net differs from its twin's
@@ -92,7 +99,7 @@ impl Anchor {
             .get(&send(l))
             .copied()
             .unwrap_or_else(|| mean.unwrap_or(0.0));
-        if !(closed && d < LATE_STOP) {
+        if self.every || !(closed && d < LATE_STOP) {
             l.limit.net += d;
         }
     }
@@ -147,11 +154,13 @@ fn twin(l: &Lot) -> (u8, u32, String, i8, i64) {
 }
 
 pub fn run(a: &[String]) -> Result<()> {
-    let [ctl, src, out, arms @ ..] = a else {
-        bail!("usage: xdoor anchor CTL SRC OUT ARM...");
+    let every = a.first().is_some_and(|x| x == "every");
+    let [ctl, src, out, arms @ ..] = a.get(usize::from(every)..).unwrap_or_default() else {
+        bail!("usage: xdoor anchor [every] CTL SRC OUT ARM...");
     };
     let (ctl, src) = (Path::new(ctl), Path::new(src));
-    let anchor = Anchor::new(&lots(ctl, "ctl-stored-c")?, &lots(ctl, "ctl-lim-c")?);
+    let mut anchor = Anchor::new(&lots(ctl, "ctl-stored-c")?, &lots(ctl, "ctl-lim-c")?);
+    anchor.every = every;
     println!(
         "sends anchored one by one {}\tstream means, bps: v4 {:.1} s {:.1} c {:.1}",
         anchor.by.len(),

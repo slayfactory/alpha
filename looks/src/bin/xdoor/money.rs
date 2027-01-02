@@ -8,7 +8,8 @@
 //! model sent that wait ahead. OUT/<scenario>-<own|lim>-<v4|c|sticks>/ = the lots; OUT/ctl-<stored|walk>-<v4|c|sticks>/ = the
 //! stored 4 ms lots as stored and re-sold by this reader's exits at a flat 4 ms. DOOR may end in `:name,name` to count those
 //! scenarios only. `near10` / `near20`: a crowded send placed 10 / 20 bps nearer the market (read against `hm`). `maker`, counted
-//! only when named: `door`'s entries, the colour exit by a maker's price first (`xdoor/maker.rs`).
+//! only when named: `door`'s entries, the colour exit by a maker's price first (`xdoor/maker.rs`). `parts` /
+//! `partshalf`, the same entries (all; the crowded ones halved) with the colour sale in parts (`xdoor/parts.rs`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -20,6 +21,7 @@ use anyhow::{bail, ensure, Context, Result};
 use super::gap::{self, Walks};
 use super::late::{busy_minutes, Cure, Late, Plan};
 use super::maker::Maker;
+use super::parts::Parts;
 use super::{
     blows, bounce, class, each, stops, walk, Blow, Door, Entry, Out, Sale, Stick, Stops, BOUNCE_MS,
     CROWD, DAY_MS, GRIDS, OURS,
@@ -111,8 +113,22 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
             door: d,
         },
     };
+    let cut = |name: &str, how: Crowd| Scenario {
+        name: name.to_owned(),
+        entry: d,
+        exact: true,
+        crowd: how,
+        near: 0,
+        plan: Plan {
+            arms: parts_arms(),
+            busy: busy.clone(),
+            door: d,
+        },
+    };
     vec![
         maker,
+        cut("parts", Crowd::Send),
+        cut("partshalf", Crowd::Half),
         nearer(10),
         nearer(20),
         one("door", d, d, true, Crowd::Send, both, now),
@@ -162,6 +178,32 @@ fn maker_arms() -> Vec<Late> {
     };
     arms.push(arm("limfx", true, Cure::Nothing, true));
     arms.push(arm("t100fx", true, Cure::Maker(main), true));
+    arms
+}
+
+/// The arms of the scenarios `parts` / `partshalf`: today's sale, two halves and three thirds 50 / 100 / 250 ms apart, and
+/// parts by the last second's prints (`pv`).
+fn parts_arms() -> Vec<Late> {
+    let arm = |name: String, cure: Cure| Late {
+        name,
+        exchange: true,
+        ms: 0,
+        busy_only: false,
+        cure,
+        venue: false,
+    };
+    // `own`: the stop as our own sale - the anchor reads from it which lots the exchange's stop closed
+    let own = Late {
+        exchange: false,
+        ..arm("own".to_owned(), Cure::Nothing)
+    };
+    let mut arms = vec![own, arm("lim".to_owned(), Cure::Nothing)];
+    for gap in [100, 50, 250] {
+        for n in [2, 3] {
+            arms.push(arm(format!("p{n}g{gap}"), Cure::Parts(Parts { n, gap })));
+        }
+    }
+    arms.push(arm("pv".to_owned(), Cure::Parts(Parts { n: 0, gap: 100 })));
     arms
 }
 
@@ -601,7 +643,7 @@ pub fn run(a: &[String]) -> Result<()> {
     let exact = exact && door.crowd == 11;
     let mut scenarios = scenarios(door, &busy);
     if only.is_empty() {
-        scenarios.retain(|s| s.name != "maker");
+        scenarios.retain(|s| !["maker", "parts", "partshalf"].contains(&s.name.as_str()));
     } else {
         scenarios.retain(|s| only.contains(&s.name.as_str()));
         ensure!(

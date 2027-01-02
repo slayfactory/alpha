@@ -62,7 +62,7 @@ By month of exit (fall % / R:R / $), today -> main (August, September, late Dece
 4. Our order's fills from the account stream; journal words for asked / refused / part / cancelled.
 5. Orders per exit: 1 if filled whole, 3 (limit, cancel, market) in about 75 % of exits; today 1.
 ## Not checked, and what next
-- The engine's exit difference (-23.5 bps v4, -21.6 C) is put on the filled part too. If it is a market order's walk of the book, a maker's fill would not pay it and the gain is understated: at most about 160 $ (v4), 260 $ (C), our estimate, not counted.
+- The engine's exit difference is split and its base repaired in [exit-gap.md](exit-gap.md): this page's $ stand on the old base; there the main cell is +74 ... +117 $ (v4), +105 ... +179 (C).
 - The queue at our price is covered only by «a step past»; our own order's pull on the price is not modelled. Next: split the engine's difference into book walk and timing on the stored colour exits; live dummies of one post-only order at the exit.
 
 How: `xdoor money ... 4,11,294:maker` + `xdoor maker-sum` (`looks/src/bin/xdoor/maker.rs`, 7 tape tests), glue `tools/p42/tk1129/maker-exit.sh`,

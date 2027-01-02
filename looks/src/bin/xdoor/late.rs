@@ -21,6 +21,7 @@ use alpha_rows::table::{Exit, Lot, Stream, Table};
 use anyhow::{bail, Context, Result};
 
 use super::maker::{self, Maker, Met};
+use super::parts::{self, Parts};
 use super::{
     date_of_day, dollars, each, engine, span, stops, Bounce, Door, Entry, Job, Out, Sale, Stick,
     DAY_MS, DOOR, GRIDS, MAKER, OURS, REST_MS, TAKER, VENUE, WORD_MS,
@@ -55,6 +56,8 @@ pub(super) enum Cure {
     /// every colour lot filled at that price at once, and the base plus 1 bp: the measures of the ceiling
     Ceiling,
     Bp,
+    /// the MACD's sale in parts (`xdoor/parts.rs`)
+    Parts(Parts),
 }
 
 pub(super) struct Late {
@@ -270,6 +273,7 @@ impl Plan {
                 let (left, met) = maker::ceiling(self, sale);
                 return Left { met, ..left };
             }
+            Cure::Parts(p) => return parts::exit(self, sale, p),
             _ => {}
         }
         if let Cure::Rest(r) = a.cure {
