@@ -9,6 +9,7 @@ use alpha_bot::types::{Act, Answer, Kind, Ns, Order, OrderId, Said, NS_IN_MS};
 use alpha_bot_wire::codes::OVERLOADED;
 use alpha_bot_wire::{recover, ClientId};
 
+use crate::lane;
 use crate::link::{Maker, NOT_SENT};
 use crate::pulse::Pulse;
 use crate::shots;
@@ -76,9 +77,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             self.shot_sent(o, shots::BY_REST);
         }
         if let Act::Send(_) = act {
-            // it may be written until its age has passed, and carried out within its window after that: `surely_not_coming`
-            // counts the window from here
-            let late = now.mono + Ns::try_from(AGE.as_millis()).unwrap_or(0) * NS_IN_MS;
+            // it is written within its age or not at all, and carried out within the lane's window after that. `surely_not_coming`
+            // adds the core's close window to this time, so the time is the latest moment less that window
+            let latest = u64::try_from(AGE.as_millis()).unwrap_or(0) + lane::WINDOW_MS;
+            let from = latest.saturating_sub(self.writer.windows.close_ms);
+            let late = now.mono + Ns::try_from(from).unwrap_or(0) * NS_IN_MS;
             if let Some(b) = self.born.get_mut(id.0 as usize % BORN) {
                 *b = (id.0, late);
             }

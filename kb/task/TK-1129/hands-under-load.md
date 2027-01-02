@@ -15,45 +15,46 @@ Numbers = tapes in made time (`bot/hands/tests/tapes.rs`, last section), an answ
 | 503 «Service Unavailable», no code | 1 | a question 1 s after the send (999 ms) | at once (read as `-1008`) | WS |
 | 503 «Unknown error» | 1 | a question 1 s after the send (it may have been carried out) | unchanged | WS |
 
-- One budget for every order message of both connections and REST (an order, a cancel, a question): under 290 in 10 s and 1 150 a minute; cancels and
-  questions only while under 140 and 600, so the rest is the closes'. A held cancel is refused and paced, a held question asked again later. At the
-  ceiling a close is held too (the 11th lot's): more would be the exchange's own `-1015`.
-- Counted, ten lots with every order, cancel and question refused for 90 s: at most **280 in 10 s, 880 in 60 s**, 1 000 of 1 171 are closes
-  (before this repair the verifier counted 1 263 in 10 s and 6 393 in a minute). Weight of cancels and questions: at most 600 a minute of 2 400.
+- No budget over all messages. A lot paces its own refused cancels (20 a minute freely, then one a second); cancels and questions are counted and
+  never held. Orders alone are capped: entries stop at 240 in 10 s and 960 a minute, closes at 290 and 1 150. A cancel the hands cannot send is told to the core.
+- Ten lots, everything refused: at most 290 orders in 10 s and 1 560 messages a minute of the 2 400; 1 812 when the questions are refused too.
 - `-1008`, by the documentation: not carried out; closing orders and cancels are exempt. That hedge-mode closes (`positionSide`, no `reduceOnly`)
   and cancels are exempt was read in the exchange's documentation **by a search only**, not seen live. «Service Unavailable» = failed, «Unknown error» = not known.
-
 ## Both order connections gone, a lot open
-
-| | today | after |
-|---|---|---|
-| our sale | left 553 ms after the connections came back (2 s gone): refused to the core each try, 50 … 1 000 ms pauses | by REST in the same turn, ahead of the stops |
-| take's cancel | the same | by REST in the same turn |
-| refusal from REST (`-2022`), or surely not sent (no connection, waited 500 ms) | - | told to the core at once, paced as usual |
-| both gone 3 s and REST silent | first sale ~570 ms after the line is back | one by REST; 97 ms after the line is back, the 2 coins once; REST surely not sent: 582 ms |
-
+Today the sale and the take's cancel wait for a connection (553 ms after the connections came back from 2 s). After: both go by REST in the same turn,
+ahead of the stops; a refusal from REST (`-2022`, 429, 418, `-1008`) or a surely not sent one (no connection, waited 500 ms) is told to the core at once.
+Gone 3 s, REST silent: one sale by REST, the next 97 ms after the line is back (today ~570 ms); surely not sent: 582 ms.
 - The REST sale is tried **once** (a filled order's id can be reused). No word = unknown, never «not gone»: it is asked about the moment a connection
-  logs on, no «unknown» is believed before 1.1 s from the send, and REST gets no new close for 5 s.
+  logs on, no «unknown» is believed before 1.6 s from the send (the request's latest moment + 0.5 s), and REST gets no new close for 5 s.
 - 429 / 418 still hold REST; the 1 s pause after a 503 does not hold this road. A REST connection cold at that moment adds its handshake (not measured).
+## Made worlds of faults, master | this branch (`tests/faulted.rs`; two lots out, 40 seeds; ms to position zero, middle / worst)
 
+| world | master | branch |
+|---|---|---|
+| all refused 300 ms (`-1008`; bare 503) | 386 / 386; 2 012 / 2 012 | 376 / 376 |
+| half refused 2 s; part fills too | 136 / 2 784; 224 / 4 725 | 28 / 468; 60 / 4 140 |
+| all refused 5 s, on both connections or one | 5 634 / 5 634 | **6 556 / 6 556** |
+| a stop, 1 s of `-1008`, late stream | 260 / 1 602 | 52 / 468 |
+| cut 100 - 600 ms, REST silent or 2.5 s late | 1 070 / 2 012 | **2 020 / 2 020** |
+| cut 1 s, REST silent or 1.5 s late | 2 012 / 2 070 | 2 020 / 2 070 |
+| cut 3 s; 10 s, REST silent | 3 568 / 4 070; 10 575 / 11 070 | 3 113 / **5 012**; 10 153 / 11 070 |
+| cut 3 s; 10 s, REST well (3 s silent but done: 3 156) | 3 568 / 4 070; 10 575 / 11 070 | 3 016 / 4 070; 3 016 / 11 070 |
+| cut 3 s; 10 s, REST surely not sent | 3 568 / 4 070; 10 575 / 11 070 | 3 584 / 4 070; 10 591 / 11 070 |
+| ten lots, all refused 300 ms; 2 s; 15 s (12 seeds, middle) | 386; 2 610; 16 706 | 376; **3 556**; 16 556 |
+| storm of 22.08 (34 entries in 10 s): entry rests; lot leaves (worst) | 1 004; 12 | 1 004; 12 |
+
+The other worlds of the 33 are within 60 ms of master; nothing is sold twice; 800 calm runs send the same bytes. Where the exchange carries out a
+refused request, or REST answers after its window, it refuses more closes as over the position (`-2022`: 27 → 99 and 0 → 42).
 ## The account's stream says nothing (entry filled, the order's reply came)
-
-- Today: the fill is learnt when the entry's 1 s life ends (its cancel answers `-2011`, then a question): **982 ms** after the print. The level is known at once
-  (a print through it sells the whole order, 16A.11); the take, the spare stop and the colour exit wait. The guard does not act: the coin is named
-  in the pulse and within the room (read in the code, not taped).
-- After: a print strictly through the entry's price and no word 100 ms later: `order.status`. The fill known **101 ms** after the print.
-- Cost on the hot path: one price compare a print of a held coin; one question (no order count) an entry at most.
-
+Today the fill is learnt when the entry's 1 s life ends, **982 ms** after the print (the take, the spare stop and the colour exit wait). After: a print
+strictly through the entry's price and no word 100 ms later asks `order.status`: **101 ms**. One price compare a print of a held coin, one question an entry at most.
 ## The entry's own road: `orders-DATE.tsv`
-One line a real order (entry, take, own sale): coin, side, id, kind, signal ms, our send ns, clock offset ns, the order's stamp, reply heard ns,
-refusal code, first fill's stamp and heard ns, connection (0, 1; 2 = REST), the coin's raw prints in the 10 ms up to the signal.
-The deciding thread copies the row; the prints are counted on the disk thread. Own stops keep their own file.
-
+One line a real order: coin, side, id, kind, signal ms, send ns, clock offset ns, order's stamp, reply heard ns, refusal code, first fill's stamp and
+heard ns, connection (0, 1; 2 = REST), the coin's raw prints in the 10 ms before the signal. Prints are counted on the disk thread.
 ## Open
-- A take filled with the stream silent is not asked about (the coins are refused over the position, `-2022`, then the position is asked).
-- A fill with no print through our price (the level traded at, not through) still waits for the 1 s.
+- A take filled with the stream silent is not asked about (`-2022`, then the position is asked). A fill at our price, not through it, waits for the 1 s.
 - Own stop refused `-1008`: never placed again; any REST 503 holds own stops and their cancels for 1 s.
 - Live: exemption of our closes, how often `-1008` comes, REST handshake at a cold moment.
-
 ## Next
-CI green on the head, then the second verifier and the landing; goes into the restart after the next one.
+CI green on the head, a verifier, the landing; goes into the restart after the next one. First minutes live: no order with «our order limit», no
+entry resting over 1.1 s against its cancel in `orders-DATE.tsv`.
