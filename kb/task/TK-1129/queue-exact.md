@@ -2,6 +2,8 @@
 
 ## Round 3 (2.01.2027, H-648): the stop standing on the exchange, over the whole seen year, every order waiting by the crowd
 
+**Replaced (2.01): the +472 $ for the stop on the exchange was the bounce the reader gave it. Paid at its level it costs: 2 904 $ against 3 484 of our own sale (v4, 1.02 - 31.12, engine's exits), risk/reward 1.75 against 1.63 ([stop-further.md](stop-further.md)).**
+
 **The verifier's reading** (`docs/research/reviews/tk1129-verifier-2027-01-02-queue-exact.md`): the numbers repeat; the smaller fall is the
 firmer half (sends that lose over 10 $: 34 -> 10), the gain in $ is not separable from zero (raw +170 $ [-67; +408] a year, the brake makes
 most of the 472 $), and all of it comes from 692 lots whose level is touched under 3 ms after the entry's arrival, a case no live stop has met.
