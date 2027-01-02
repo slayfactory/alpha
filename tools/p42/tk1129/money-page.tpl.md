@@ -3,7 +3,7 @@
 Owner: «над посмотреть сколько реально очередь задержки и все прочее и вытащить попробовать максимальный профил».
 
 **Best working variant: C with the limit stop on the exchange, every order waiting by the crowd - {{engine;door-lim-c;year;all;-;usd}} $ at a {{engine;door-lim-c;year;all;-;fall}} % largest fall (R:R {{engine;door-lim-c;year;all;-;rr}}) by the engine's exits, against version 4's {{engine;door-lim-v4;year;all;-;usd}} $ / {{engine;door-lim-v4;year;all;-;fall}} % / {{engine;door-lim-v4;year;all;-;rr}}.**
-**The fall is deeper, not the same; C at half size in the crowd is the calmer choice. The order of the sets holds, the levels are a model.**
+**The fall is deeper, not the same; C at half size in the crowd is the calmer choice. The order of the sets holds, the levels are a model.** If the queue starts at 660 prints, not 294 (an assumption about the exchange, not our choice), the same C is {{engine-660;door-lim-c;year;all;-;usd}} $ at {{engine-660;door-lim-c;year;all;-;fall}} % (below).
 Backtest, 1.02 - 31.12.2026, one 500 $ deposit with its growth, mean of four grids, launch brake, door 4 / 11 ms at 294 prints.
 Cells: largest fall % / risk-reward / $ / lots.
 
@@ -48,6 +48,30 @@ A crowded send's fill is the prints model here, so the like-for-like base is «m
 October - December was not used to choose a distance. A nearer price does fill more: {{diff;engine-near;near10-lim-c;engine;hm-lim-c;year;lots}} | {{diff;engine-near;near20-lim-c;engine;hm-lim-c;year;lots}} lots a year for C (10 | 20 bps),
 {{diff;engine-near;near10-lim-v4;engine;hm-lim-v4;year;lots}} | {{diff;engine-near;near20-lim-v4;engine;hm-lim-v4;year;lots}} for version 4, but every crowded fill pays the bps: {{diff;engine-near;near10-lim-c;engine;hm-lim-c;year;usd}} | {{diff;engine-near;near20-lim-c;engine;hm-lim-c;year;usd}} $ (C), {{diff;engine-near;near10-lim-v4;engine;hm-lim-v4;year;usd}} | {{diff;engine-near;near20-lim-v4;engine;hm-lim-v4;year;usd}} $ (v4) against the model at 0.
 By this reader's kinder exits the sign on February - July is the same (C: {{near;near10-lim-c;feb-jul;all;-;usd}} | {{near;near20-lim-c;feb-jul;all;-;usd}} against {{k;door-lim-c;feb-jul;all;-;usd}}). Rows `rows-near.tsv`, `rows-engine-near.tsv`.
+
+## The door at 660 prints instead of 294
+
+Reason (the critic): 6 of 6 live dummies at 311 - 659 prints did not wait. Engine's exits, stop on the exchange. Nearer prices at 660 do not pay either: February - July {{engine-near-660;near10-lim-v4;feb-jul;all;-;usd}} | {{engine-near-660;near20-lim-v4;feb-jul;all;-;usd}} $ against {{engine-660;door-lim-v4;feb-jul;all;-;usd}} (v4), {{engine-near-660;near10-lim-c;feb-jul;all;-;usd}} | {{engine-near-660;near20-lim-c;feb-jul;all;-;usd}} against {{engine-660;door-lim-c;feb-jul;all;-;usd}} (C).
+
+| set, door | February - July | 1.10 - 18.12 | year | year long | year short |
+|---|---|---|---|---|---|
+| version 4, 294 | {{engine;door-lim-v4;feb-jul;all;-}} | {{engine;door-lim-v4;oct-18dec;all;-}} | {{engine;door-lim-v4;year;all;-}} | {{engine;door-lim-v4;year;long;-}} | {{engine;door-lim-v4;year;short;-}} |
+| version 4, 660 | {{engine-660;door-lim-v4;feb-jul;all;-}} | {{engine-660;door-lim-v4;oct-18dec;all;-}} | {{engine-660;door-lim-v4;year;all;-}} | {{engine-660;door-lim-v4;year;long;-}} | {{engine-660;door-lim-v4;year;short;-}} |
+| C, 294 | {{engine;door-lim-c;feb-jul;all;-}} | {{engine;door-lim-c;oct-18dec;all;-}} | {{engine;door-lim-c;year;all;-}} | {{engine;door-lim-c;year;long;-}} | {{engine;door-lim-c;year;short;-}} |
+| C, 660 | {{engine-660;door-lim-c;feb-jul;all;-}} | {{engine-660;door-lim-c;oct-18dec;all;-}} | {{engine-660;door-lim-c;year;all;-}} | {{engine-660;door-lim-c;year;long;-}} | {{engine-660;door-lim-c;year;short;-}} |
+| C, half in the crowd, 294 | {{engine;half-lim-c;feb-jul;all;-}} | {{engine;half-lim-c;oct-18dec;all;-}} | {{engine;half-lim-c;year;all;-}} | {{engine;half-lim-c;year;long;-}} | {{engine;half-lim-c;year;short;-}} |
+| C, half in the crowd, 660 | {{engine-660;half-lim-c;feb-jul;all;-}} | {{engine-660;half-lim-c;oct-18dec;all;-}} | {{engine-660;half-lim-c;year;all;-}} | {{engine-660;half-lim-c;year;long;-}} | {{engine-660;half-lim-c;year;short;-}} |
+| version 4, 660, model, 0 bps | {{engine-660;hm-lim-v4;feb-jul;all;-}} | {{engine-660;hm-lim-v4;oct-18dec;all;-}} | {{engine-660;hm-lim-v4;year;all;-}} | {{engine-660;hm-lim-v4;year;long;-}} | {{engine-660;hm-lim-v4;year;short;-}} |
+| version 4, 660, 10 bps nearer | {{engine-near-660;near10-lim-v4;feb-jul;all;-}} | {{engine-near-660;near10-lim-v4;oct-18dec;all;-}} | {{engine-near-660;near10-lim-v4;year;all;-}} | {{engine-near-660;near10-lim-v4;year;long;-}} | {{engine-near-660;near10-lim-v4;year;short;-}} |
+| version 4, 660, 20 bps nearer | {{engine-near-660;near20-lim-v4;feb-jul;all;-}} | {{engine-near-660;near20-lim-v4;oct-18dec;all;-}} | {{engine-near-660;near20-lim-v4;year;all;-}} | {{engine-near-660;near20-lim-v4;year;long;-}} | {{engine-near-660;near20-lim-v4;year;short;-}} |
+| C, 660, model, 0 bps | {{engine-660;hm-lim-c;feb-jul;all;-}} | {{engine-660;hm-lim-c;oct-18dec;all;-}} | {{engine-660;hm-lim-c;year;all;-}} | {{engine-660;hm-lim-c;year;long;-}} | {{engine-660;hm-lim-c;year;short;-}} |
+| C, 660, 10 bps nearer | {{engine-near-660;near10-lim-c;feb-jul;all;-}} | {{engine-near-660;near10-lim-c;oct-18dec;all;-}} | {{engine-near-660;near10-lim-c;year;all;-}} | {{engine-near-660;near10-lim-c;year;long;-}} | {{engine-near-660;near10-lim-c;year;short;-}} |
+| C, 660, 20 bps nearer | {{engine-near-660;near20-lim-c;feb-jul;all;-}} | {{engine-near-660;near20-lim-c;oct-18dec;all;-}} | {{engine-near-660;near20-lim-c;year;all;-}} | {{engine-near-660;near20-lim-c;year;long;-}} | {{engine-near-660;near20-lim-c;year;short;-}} |
+
+The map's row (a), no queue at the entry, by this reader's exits, year (% / R:R / $, difference):
+door 294: version 4 {{k;q0-lim-v4;year;all;-;usd}} $ (**{{diff;k;q0-lim-v4;k;door-lim-v4}}**), C {{k;q0-lim-c;year;all;-;usd}} $ (**{{diff;k;q0-lim-c;k;door-lim-c}}**);
+door 660: version 4 {{660;q0-lim-v4;year;all;-;usd}} $ (**{{diff;660;q0-lim-v4;660;door-lim-v4}}**), C {{660;q0-lim-c;year;all;-;usd}} $ (**{{diff;660;q0-lim-c;660;door-lim-c}}**);
+the door itself: version 4 {{k;door-lim-v4;year;all;-}} -> {{660;door-lim-v4;year;all;-}}, C {{k;door-lim-c;year;all;-}} -> {{660;door-lim-c;year;all;-}}.
 
 ## Below: this reader's own exits (kinder: a lot exits about 20 bps better than in the engine) - compare rows, not levels
 

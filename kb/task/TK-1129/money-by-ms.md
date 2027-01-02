@@ -3,7 +3,7 @@
 Owner: «над посмотреть сколько реально очередь задержки и все прочее и вытащить попробовать максимальный профил».
 
 **Best working variant: C with the limit stop on the exchange, every order waiting by the crowd - 8334 $ at a 9.69 % largest fall (R:R 1.68) by the engine's exits, against version 4's 4615 $ / 8.27 % / 1.80.**
-**The fall is deeper, not the same; C at half size in the crowd is the calmer choice. The order of the sets holds, the levels are a model.**
+**The fall is deeper, not the same; C at half size in the crowd is the calmer choice. The order of the sets holds, the levels are a model.** If the queue starts at 660 prints, not 294 (an assumption about the exchange, not our choice), the same C is 10895 $ at 9.69 % (below).
 Backtest, 1.02 - 31.12.2026, one 500 $ deposit with its growth, mean of four grids, launch brake, door 4 / 11 ms at 294 prints.
 Cells: largest fall % / risk-reward / $ / lots.
 
@@ -48,6 +48,30 @@ A crowded send's fill is the prints model here, so the like-for-like base is «m
 October - December was not used to choose a distance. A nearer price does fill more: +84 | +141 lots a year for C (10 | 20 bps),
 +34 | +59 for version 4, but every crowded fill pays the bps: -265 | -451 $ (C), -39 | -366 $ (v4) against the model at 0.
 By this reader's kinder exits the sign on February - July is the same (C: 6942 | 6878 against 7250). Rows `rows-near.tsv`, `rows-engine-near.tsv`.
+
+## The door at 660 prints instead of 294
+
+Reason (the critic): 6 of 6 live dummies at 311 - 659 prints did not wait. Engine's exits, stop on the exchange. Nearer prices at 660 do not pay either: February - July 3987 | 3940 $ against 4042 (v4), 7865 | 7821 against 7973 (C).
+
+| set, door | February - July | 1.10 - 18.12 | year | year long | year short |
+|---|---|---|---|---|---|
+| version 4, 294 | 7.24 / 1.80 / 3096 / 1274 | 7.92 / 1.71 / 738 / 368 | 8.27 / 1.80 / 4615 / 2153 | 7.11 / 1.92 / 3366 / 1326 | 11.07 / 1.58 / 1249 / 826 |
+| version 4, 660 | 7.61 / 1.86 / 4042 / 1450 | 6.91 / 1.87 / 981 / 410 | 7.61 / 1.84 / 6219 / 2456 | 6.86 / 1.89 / 4293 / 1484 | 8.58 / 1.73 / 1925 / 971 |
+| C, 294 | 7.67 / 1.69 / 6368 / 2750 | 7.74 / 1.75 / 880 / 593 | 9.69 / 1.68 / 8334 / 4277 | 11.39 / 1.77 / 6369 / 2857 | 12.86 / 1.50 / 1966 / 1420 |
+| C, 660 | 7.24 / 1.73 / 7973 / 3289 | 7.30 / 1.76 / 1189 / 762 | 9.69 / 1.70 / 10895 / 5223 | 7.11 / 1.78 / 7900 / 3373 | 7.02 / 1.55 / 2995 / 1850 |
+| C, half in the crowd, 294 | 6.33 / 1.82 / 5703 / 2752 | 4.93 / 1.89 / 767 / 591 | 7.35 / 1.80 / 7390 / 4268 | 8.54 / 1.85 / 5847 / 2847 | 5.30 / 1.61 / 1543 / 1421 |
+| C, half in the crowd, 660 | 7.71 / 1.76 / 7787 / 3289 | 5.79 / 1.83 / 1137 / 762 | 7.91 / 1.74 / 10562 / 5221 | 6.79 / 1.80 / 7716 / 3370 | 7.09 / 1.60 / 2846 / 1851 |
+| version 4, 660, model, 0 bps | 7.41 / 1.84 / 3983 / 1410 | 9.94 / 1.77 / 688 / 389 | 9.94 / 1.82 / 5867 / 2396 | 8.14 / 1.85 / 4048 / 1466 | 8.52 / 1.75 / 1819 / 930 |
+| version 4, 660, 10 bps nearer | 7.41 / 1.84 / 3987 / 1412 | 9.42 / 1.77 / 677 / 390 | 9.42 / 1.83 / 5874 / 2404 | 8.26 / 1.87 / 4058 / 1473 | 9.34 / 1.75 / 1816 / 931 |
+| version 4, 660, 20 bps nearer | 7.41 / 1.81 / 3940 / 1414 | 10.07 / 1.73 / 608 / 392 | 10.07 / 1.82 / 5712 / 2414 | 8.39 / 1.86 / 3953 / 1476 | 9.82 / 1.73 / 1759 / 937 |
+| C, 660, model, 0 bps | 7.24 / 1.73 / 7918 / 3247 | 9.19 / 1.76 / 1026 / 744 | 9.69 / 1.71 / 10676 / 5164 | 7.84 / 1.78 / 7783 / 3358 | 7.93 / 1.55 / 2893 / 1806 |
+| C, 660, 10 bps nearer | 7.24 / 1.73 / 7865 / 3249 | 8.36 / 1.73 / 1062 / 746 | 9.45 / 1.70 / 10683 / 5179 | 7.67 / 1.77 / 7808 / 3371 | 8.03 / 1.55 / 2875 / 1808 |
+| C, 660, 20 bps nearer | 7.37 / 1.70 / 7821 / 3261 | 8.55 / 1.69 / 1012 / 746 | 10.52 / 1.68 / 10438 / 5198 | 7.73 / 1.76 / 7642 / 3380 | 8.16 / 1.52 / 2796 / 1818 |
+
+The map's row (a), no queue at the entry, by this reader's exits, year (% / R:R / $, difference):
+door 294: version 4 8174 $ (**+2657**), C 14557 $ (**+4602**);
+door 660: version 4 8229 $ (**+1141**), C 14455 $ (**+1738**);
+the door itself: version 4 7.39 / 1.97 / 5517 / 2130 -> 6.75 / 2.00 / 7088 / 2452, C 8.19 / 1.82 / 9955 / 4254 -> 7.82 / 1.86 / 12717 / 5215.
 
 ## Below: this reader's own exits (kinder: a lot exits about 20 bps better than in the engine) - compare rows, not levels
 
