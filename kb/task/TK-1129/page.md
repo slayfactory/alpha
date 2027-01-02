@@ -89,3 +89,5 @@ book's breaks), and `index.html` is republished by another chain.
 
 ![390, open positions (made)](page-390-open.png)
 ![1440, the reader stopped (made)](page-1440-stale.png)
+
+**The state line (2.01):** «Работает» only when the bot's own count (`events`, `coins Census`, once a minute) has a coin open; part open names them («Работает · 428 из 486 монет»), else «Прогрев, N мин»; the same words head «Тревоги». A count older than 3 min, from before the last start, or none = not open. Publishing needs the new reader beside the new `bot.html`: with the old one every living source reads «Прогрев».
