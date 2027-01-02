@@ -503,7 +503,7 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
         Line::Off,
         rtt,
         quiet,
-        settings.lines,
+        (settings.lines, settings.lines_pick),
     )
 }
 

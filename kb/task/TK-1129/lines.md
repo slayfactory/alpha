@@ -296,3 +296,15 @@ in each turn); its late time is stamped by the kernel and does not depend on tha
 **The cost inside on the Tokyo machine is NOT measured.** It is read there from `minutes-DATE.tsv` (`inside_p50_us`,
 `inside_p99_us`) in the first 10 minutes after switching on, beside the minutes before. The way back: `lines full+ours` and one
 restart.
+
+## 6. `lines_pick N`: a place is given to the quickest of N connections
+
+Owner: «раз мы делаем супер бота то давай выжимать максимум» · «Больше всего беспокоит очередь на вход и выход конечно» · «3 - да мощности пока не наращиваем». Measured ground: [addresses.md](addresses.md). Setting `lines_pick 0` - 24; absent = 0 = as before.
+
+- Lines are made as before, with every coin, so the warm-up is the same. Then `N` candidates with the ten busy coins (those in the pool) are timed 2 min beside the standing lines (kernel stamps); a place moves only to a candidate that lowers the mean lag of its coins' first copy by over 0.05 ms.
+- A move: the new line is subscribed, read beside the old one 3 s, then the old one is dropped. No print can fall between; a new line that dies on the way changes nothing.
+- Any line made anew (loss, another list of names, age) comes back at once as before; a choice among 4 follows, 5 min or more after the last. Two lines of the same coins are never given one address. Off the first thread except writing down the ten coins' copies during the 2 min (no allocation). With `N` = 0 the old address rule stands, its flaw too.
+- Record (`events-DATE.tsv`, kind `pick`): each line's and candidate's address, mean lag, first share; which line moves.
+- **Not measured:** a standing line carries hundreds of coins, a candidate ten, so the comparison leans to the candidate; the load's own share of the lag is unknown.
+- **See in the first hour:** `pick` lines with «moves to candidate», mean of the taken one at least 0.05 ms under the middle candidate; no `Hole` or lost line around a move; `inside_p99_us`, first thread ≤ 18 %, memory ≤ 250 MB.
+- **Stays or goes (pair, same machine, same second):** in `lines-DATE.tsv` take each moved line and its unmoved twin of the group (same coins), seconds under 3 000 prints; after 24 h it stays if the moved line's middle `late_p50_ms` is not above its twin's in 8 of 10 moved lines (fewer than 10: pooled, 0.05 ms or more below) and missing ids are not more than before. Way back: remove the key, one restart.
