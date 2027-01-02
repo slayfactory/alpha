@@ -3838,7 +3838,8 @@ fn crowd(h: &mut H, coin: u16, n: u32) {
     let (t, now) = (T0 + h.ms(), h.tick());
     for i in 0..n {
         let px = if i == 0 { 101 * E8 } else { 100 * E8 };
-        h.hands.crowd_print(Coin(coin), t, px);
+        // each the other side's: none is joined to the one before
+        h.hands.crowd_print(Coin(coin), t, px, i % 2 == 0);
     }
     if h.hands.crowd_due(Coin(coin), now) {
         h.hands.crowd_dummy(Coin(coin), AT_100, now);
@@ -3855,24 +3856,24 @@ fn crowded(h: &mut H) -> Vec<(u16, u32)> {
     let mut all: Vec<Shot> = shots(h);
     h.told.clear();
     all.retain(|s| s.why.is_empty() && s.moment == Moment::Crowd);
-    let seen = |s: &Shot| (s.coin.0, s.prints_10ms.unwrap_or(0));
+    let seen = |s: &Shot| (s.coin.0, s.aggs_10ms.unwrap_or(0));
     all.iter().map(seen).collect()
 }
 
 fn crowd_hands(most: u32) -> H {
     let mut h = H::start(None, false);
     h.calm();
-    h.hands.crowd_dummies(most, [0, 0]);
+    h.hands.crowd_dummies(most, &[]);
     h
 }
 
 #[test]
 fn a_crowd_dummy_goes_once_at_each_level_and_keeps_its_pace() {
     let mut h = crowd_hands(200);
-    crowd(&mut h, 0, 714);
+    crowd(&mut h, 0, 294);
     assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
     h.step(20);
-    crowd(&mut h, 0, 715);
+    crowd(&mut h, 0, 295);
     // a fall of the window: sold 3 % above, as at a falling stick
     let text = last_text(&h, 0);
     for part in [
@@ -3883,41 +3884,42 @@ fn a_crowd_dummy_goes_once_at_each_level_and_keeps_its_pace() {
         assert!(text.contains(part), "{part} in {text}");
     }
     // one in all in a second
-    crowd(&mut h, 1, 715);
+    crowd(&mut h, 1, 295);
     assert_eq!(h.sent(0).len(), 1, "{:?}", h.sent(0));
-    assert_eq!(crowded(&mut h), [(0, 715)]);
-    crowd(&mut h, 1, 715);
-    assert_eq!(crowded(&mut h), [(1, 715)]);
+    assert_eq!(crowded(&mut h), [(0, 295)]);
+    crowd(&mut h, 1, 295);
+    assert_eq!(crowded(&mut h), [(1, 295)]);
     // the coin's minute
-    crowd(&mut h, 0, 1_600);
+    crowd(&mut h, 0, 661);
     assert!(crowded(&mut h).is_empty());
     h.skip(60_000);
     // it has had a low one: the next is a high one
-    crowd(&mut h, 0, 900);
+    crowd(&mut h, 0, 400);
     assert!(crowded(&mut h).is_empty());
-    crowd(&mut h, 0, 1_600);
-    assert_eq!(crowded(&mut h), [(0, 1_600)]);
+    crowd(&mut h, 0, 661);
+    assert_eq!(crowded(&mut h), [(0, 661)]);
 }
 
 #[test]
 fn a_crowd_dummy_keeps_its_half_of_the_day_and_its_hour() {
     let mut h = crowd_hands(2);
-    crowd(&mut h, 0, 715);
-    assert_eq!(crowded(&mut h), [(0, 715)]);
+    crowd(&mut h, 0, 295);
+    assert_eq!(crowded(&mut h), [(0, 295)]);
     // `most / 12` an hour, one at least
-    crowd(&mut h, 1, 1_600);
+    crowd(&mut h, 1, 661);
     assert!(crowded(&mut h).is_empty());
     h.skip(3_600_000);
     // the low half of the day is used, the high one is not
-    crowd(&mut h, 1, 715);
+    crowd(&mut h, 1, 295);
     assert!(crowded(&mut h).is_empty());
-    crowd(&mut h, 1, 1_600);
-    assert_eq!(crowded(&mut h), [(1, 1_600)]);
+    crowd(&mut h, 1, 661);
+    assert_eq!(crowded(&mut h), [(1, 661)]);
     // what an earlier start of the day sent is counted
     let mut h = H::start(None, false);
     h.calm();
-    h.hands.crowd_dummies(2, [1, 1]);
-    crowd(&mut h, 0, 1_600);
+    h.hands
+        .crowd_dummies(2, &[(None, 295, false), (None, 661, false)]);
+    crowd(&mut h, 0, 661);
     assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
 }
 
@@ -3927,11 +3929,11 @@ fn no_crowd_dummy_with_a_lot_a_real_order_or_entries_shut() {
     h.act(&order(41, Kind::Entry, 3));
     h.calm();
     // the order of coin 0 is a lot of the coin
-    crowd(&mut h, 0, 715);
+    crowd(&mut h, 0, 295);
     assert_eq!(whys(&h), ["lot"]);
     // written once: the coin's minute runs for a moment not sent too
     h.told.clear();
-    crowd(&mut h, 0, 715);
+    crowd(&mut h, 0, 295);
     assert!(h.told.is_empty(), "{:?}", whys(&h));
     assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
 
@@ -3940,12 +3942,12 @@ fn no_crowd_dummy_with_a_lot_a_real_order_or_entries_shut() {
     h.api(0, error("n41", 400, -2010));
     h.step(2);
     h.told.clear();
-    crowd(&mut h, 0, 715);
+    crowd(&mut h, 0, 295);
     assert_eq!(whys(&h), ["real order"]);
 
     let mut h = crowd_hands(200);
     h.hands.hold_entries(Some("made"));
-    crowd(&mut h, 0, 715);
+    crowd(&mut h, 0, 295);
     assert_eq!(whys(&h), ["entries shut"]);
     assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
 }
@@ -3957,21 +3959,23 @@ fn a_crowd_dummy_takes_nothing_from_the_sticks() {
     dummy(&mut h, 0, Side::Long, AT_100);
     assert!(h.told.is_empty() && h.sent(0).is_empty());
     h.hands.dummies(1, 0);
-    h.hands.crowd_dummies(200, [0, 0]);
-    crowd(&mut h, 0, 715);
+    h.hands.crowd_dummies(200, &[]);
+    crowd(&mut h, 0, 295);
     h.step(20);
     dummy(&mut h, 0, Side::Long, AT_100);
     assert_eq!(h.sent(0).len(), 2, "{:?}", whys(&h));
     // and a stick's holds the crowd's for the coin's minute
     h.step(30_000);
-    crowd(&mut h, 0, 1_600);
+    crowd(&mut h, 0, 661);
     assert_eq!(h.sent(0).len(), 2, "{:?}", h.sent(0));
 }
 
 #[test]
-fn a_crowd_dummy_that_fills_is_sold_and_ends_the_crowd_ones_too() {
+fn a_crowd_dummy_that_fills_is_sold_and_ends_only_the_crowd_ones_for_the_day() {
     let mut h = crowd_hands(200);
-    crowd(&mut h, 0, 715);
+    h.hands.dummies(10, 0);
+    h.hands.crowd_dummies(200, &[]);
+    crowd(&mut h, 0, 295);
     let client = format!("d{RUN}-1");
     h.stream(event(&client, "TRADE", "FILLED", [1, 1, 1], 5, 205));
     h.api(1, ok("d1", result(&client, "FILLED", 1, 1, 205)));
@@ -3986,8 +3990,59 @@ fn a_crowd_dummy_that_fills_is_sold_and_ends_the_crowd_ones_too() {
     });
     h.step(61_000);
     h.calm();
-    crowd(&mut h, 1, 1_600);
-    assert!(h.told.is_empty() && h.sent(0).is_empty(), "{:?}", h.sent(0));
+    h.told.clear();
+    let sent = h.sent(0).len();
+    crowd(&mut h, 1, 661);
+    assert!(h.told.is_empty(), "{:?}", whys(&h));
+    assert_eq!(h.sent(0).len(), sent, "{:?}", h.sent(0));
+    // a stick's goes on
+    dummy(&mut h, 1, Side::Long, AT_100);
+    assert_eq!(h.sent(0).len(), sent + 1, "{:?}", whys(&h));
+}
+
+#[test]
+fn six_crowd_dummies_a_coin_a_day_at_each_level() {
+    let mut h = crowd_hands(200);
+    for i in 0..8 {
+        crowd(&mut h, 0, 661);
+        assert_eq!(crowded(&mut h).len(), usize::from(i < 6), "high {i}");
+        h.skip(60_000);
+        h.calm();
+    }
+    // the low level has its own six, and another coin its own
+    crowd(&mut h, 0, 295);
+    assert_eq!(crowded(&mut h), [(0, 295)]);
+    crowd(&mut h, 1, 661);
+    assert_eq!(crowded(&mut h), [(1, 661)]);
+}
+
+#[test]
+fn an_earlier_start_of_the_day_counts_against_the_coin_and_a_fill_of_it_holds() {
+    let six = [(Some(Coin(0)), 661, false); 6];
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.crowd_dummies(200, &six);
+    crowd(&mut h, 0, 661);
+    assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
+    crowd(&mut h, 1, 661);
+    assert_eq!(crowded(&mut h), [(1, 661)]);
+
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.crowd_dummies(200, &[(Some(Coin(0)), 295, true)]);
+    crowd(&mut h, 1, 661);
+    assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
+}
+
+/// Three hundred prints of one stamp, price and side are one: no crowd.
+#[test]
+fn a_run_of_one_print_is_no_crowd() {
+    let mut h = crowd_hands(200);
+    let (t, now) = (T0 + h.ms(), h.tick());
+    for _ in 0..2_000 {
+        h.hands.crowd_print(Coin(0), t, 100 * E8, true);
+    }
+    assert!(!h.hands.crowd_due(Coin(0), now));
 }
 
 #[test]
@@ -3997,12 +4052,12 @@ fn without_the_crowd_setting_there_is_no_byte_of_one() {
         h.calm();
         h.hands.dummies(10, 0);
         if let Some(most) = most {
-            h.hands.crowd_dummies(most, [0, 0]);
+            h.hands.crowd_dummies(most, &[]);
         }
-        crowd(&mut h, 1, 2_000);
+        crowd(&mut h, 1, 900);
         dummy(&mut h, 0, Side::Long, AT_100);
         h.step(3_100);
-        let seen: Vec<Option<u32>> = shots(&h).iter().map(|s| s.prints_10ms).collect();
+        let seen: Vec<Option<u32>> = shots(&h).iter().map(|s| s.aggs_10ms).collect();
         (h.sent(0), seen)
     };
     let (off, seen) = run(None);

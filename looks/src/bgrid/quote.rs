@@ -283,6 +283,8 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     let mut out: BTreeSet<(String, i64, i8, u64)> = BTreeSet::new();
     // (month of the arrival, cell) -> sends and those with a picture of the book
     let mut by_month: BTreeMap<(u32, u32), (usize, usize)> = BTreeMap::new();
+    // the moments of the sends no stored book holds: warming these alone is what warming `moments.tsv` adds to the verdicts
+    let mut missing = String::from("coin\tms\n");
     for (id, list) in &by_cell {
         let mut n = [0usize; 8];
         for coin in list.chunk_by(|x, y| x.o.coin == y.o.coin) {
@@ -294,6 +296,11 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
                 let pr = prints(&mut tape, c);
                 for &s in &c.sends {
                     let j = judge(c, &pr, s, s.price, &pics);
+                    if j.quote.is_none() {
+                        for at in [s.arrive, s.arrive + LATER] {
+                            let _ = writeln!(missing, "{}\t{at}", c.o.coin);
+                        }
+                    }
                     let [sends, print, picture, crossed, blind, seen, later, old] = &mut n;
                     if j.print {
                         *blind += usize::from(j.quote.is_none());
@@ -338,6 +345,7 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     }
     std::fs::write(a.out.join("crossed.tsv"), text)?;
     std::fs::write(a.out.join("counts.tsv"), &counts)?;
+    std::fs::write(a.out.join("missing.tsv"), missing)?;
     let mut months = String::from("month\tcell\tsends\tpicture\n");
     for ((month, cell), (sends, picture)) in by_month {
         let _ = writeln!(months, "{month}\t{cell}\t{sends}\t{picture}");

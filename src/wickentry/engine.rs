@@ -7,8 +7,8 @@
 //! Time comes from the event timestamps only; the per-window buffers are `Vec`s of the research pass, not the live decision path.
 
 use super::blow::{
-    blow_fills, next_order, second_fill, state_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone,
-    Side, BLOW_RUNG, BLOW_RUNG2, BLOW_RUNG_NEXT,
+    blow_fills, move_at_fill, next_order, second_fill, state_fill, BlowCfg, BlowCtx, BlowFill,
+    BlowOrder, Gone, Side, BLOW_RUNG, BLOW_RUNG2, BLOW_RUNG_NEXT,
 };
 use super::drops::Drops;
 use super::fillcap::{e8, matching_usd, ms_has_match, CapBook, FillView, LIFE_MS};
@@ -2288,7 +2288,22 @@ fn gen_core(
         // the impulse-extreme stop (run K `ihs`): beyond the extreme the rung was measured from, on the side the position loses on; 0 = off (the stored engines)
         // the stop with a grace window (TK-1125 combos, keys `ihs` + `sr` / `sg`): another reference than the rung's extreme, or a disarmed time after the fill; run K's own (`Wick`, no window) stays here with the rung gate
         // the position's `R` is its first lot's; the stop sits `R` from the average, awake at once
-        let r_pos = led.risk(sdi == 1).unwrap_or(r_own);
+        // H-653 `xf=1`: the stop's share from the extreme known at the news of the fill; `r_own` above has sized the lot
+        let r_stop = if rr.on() && is_blow && blow.is_some_and(|(c, _)| c.stop_at_fill) {
+            blow_log
+                .as_deref()
+                .and_then(|l| {
+                    l.iter()
+                        .find(|o| o.i_fill == ie && o.rung == r && o.sd * sd > 0.0)
+                })
+                .map_or(r_own, |o| {
+                    let sent = (o.t_blow, o.sd, o.ref_p, o.ext);
+                    rr.risk_of(prm.macd.stop.x, move_at_fill(sc.t, sc.p, sent, ie))
+                })
+        } else {
+            r_own
+        };
+        let r_pos = led.risk(sdi == 1).unwrap_or(r_stop);
         let (stop, arm_t) = if rr.on() {
             (
                 led.average(sdi == 1, entry_p, w_in) * (1.0 - sd * r_pos),

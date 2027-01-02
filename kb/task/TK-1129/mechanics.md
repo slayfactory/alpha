@@ -187,6 +187,12 @@ rests at + 2.5 %. The level is waited for 120 s, then the step cancels and sells
 touching print (from `aggTrades`), trigger, match, our hearing, cancel, status; the last line is `own stop: PASS` or
 `own stop: FAIL <why>`. Where a third is under the smallest order it says so and sends one stop.
 
+**Two more exit paths** (`drill/exits.rs`, long then short, a 6 $ lot each; same conditions, no `own_stop` setting needed):
+`./alpha-bot-live-probe drill --coin XRPUSDT --settings settings-own --key bot.key --dir exit-drill --stop-unfilled --send-orders-to-the-real-exchange`
+and the same with `--spare-stop`. PASS = one line a side, `stop-unfilled long: PASS ms after the trigger print: triggered +a, match +b,
+known +c, position zero +d …; market sent +e after the trigger` (e ≥ 100); `spare-stop long: PASS …; the bot sent no sale`. Any FAIL
+cancels all of the coin, sells by market, exit code 1. Cost (estimate, not measured): four round trips of 6 $, under 0.05 $.
+
 **Way back:** the same build with `own_stop off` and a restart: the start cancels what stands and sells the lot. Do not go back to the
 older build directly: it refuses the line `own_stop`, and a `state.txt` with a row `own` reads as not whole.
 

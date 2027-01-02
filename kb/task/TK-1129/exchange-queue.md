@@ -532,7 +532,7 @@ fast) +1 651 $, and rests on the middle third waiting as little as a quiet one, 
 **One exit model (no book) in every row of these tables**, so they do not compare with sections 2 and 3. (a) = the sticks whose
 version 4 send was crowded (1 529): known only after the limit would have been placed, **so (a) is not a row anyone can trade**.
 (b) = the sticks crowded at the 4 % print, by the same cut: known when the limit is placed. The earlier sends: not counted (the
-page `queue-exact.md`, on branch `t3/tk1129-queue-exact` and not on master, has no row of them).
+page `queue-exact.md`, on master since 2.01.2027, has no row of them).
 
 **(b) crowded at the 4 % print**
 

@@ -1,4 +1,4 @@
-//! `alpha-rows [--gate] [--one-deposit] [--against] [--check-sends] [--extra] [--trades] [--rows FILE] [--row SPEC]... [--threads N] TABLE|SENDS|DIR...`, the syntax of a row: `spec.rs`.
+//! `alpha-rows [--gate] [--one-deposit] [--against] [--check-sends] [--extra] [--trades] [--runs] [--rows FILE] [--row SPEC]... [--threads N] TABLE|SENDS|DIR...`, the syntax of a row: `spec.rs`.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use alpha_rows::blows::{self, Blows};
 use alpha_rows::mark::{hard, marks, Pairing};
-use alpha_rows::report::{beside, check_sends, gate, listed, table};
+use alpha_rows::report::{beside, check_sends, gate, in_runs, listed, table};
 use alpha_rows::roads::Ground;
 use alpha_rows::spec::{file, parse, Spec};
 use alpha_rows::table::{Sends, Table};
@@ -30,6 +30,7 @@ struct Asked {
     check_sends: bool,
     extra: bool,
     trades: bool,
+    runs: bool,
     specs: Vec<Spec>,
     marks: Vec<Pairing>,
     hard: Vec<Pairing>,
@@ -47,6 +48,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
         check_sends: false,
         extra: false,
         trades: false,
+        runs: false,
         specs: Vec::new(),
         marks: Vec::new(),
         hard: Vec::new(),
@@ -66,6 +68,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
             "--blows" => out.blows.push(PathBuf::from(value()?)),
             "--extra" => out.extra = true,
             "--trades" => out.trades = true,
+            "--runs" => out.runs = true,
             "--row" => out.specs.push(parse(&value()?)?),
             "--rows" => {
                 let path = value()?;
@@ -194,6 +197,9 @@ fn main() -> Result<()> {
         text.push_str(&hard(&grounds, &a.specs, &a.hard, a.threads)?);
         if a.trades {
             text.push_str(&listed(&grounds, &a.specs, a.threads)?);
+        }
+        if a.runs {
+            text.push_str(&in_runs(&grounds, &a.specs, a.threads)?);
         }
         // one print at the end: a run that dies has said no figure
         print!("{text}");

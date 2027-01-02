@@ -584,7 +584,7 @@ struct Unheard(
 
 impl Sink for Unheard {
     fn dummy(&mut self, shot: alpha_bot_hands::dummy::Shot, _: Ns) {
-        self.1.push((shot.why, shot.prints_10ms));
+        self.1.push((shot.why, shot.aggs_10ms));
     }
     fn trigger(&mut self, shot: alpha_bot_hands::trigger::TrigShot, _: Ns) {
         self.0.push((shot.why, shot.status));
@@ -601,7 +601,7 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
     through_live(most, 0, dir).0
 }
 
-/// The same path with `crowd` crowd dummies and, after the fall, 715 prints of one millisecond: what was written of them.
+/// The same path with `crowd` crowd dummies and, after the fall, 295 prints of one millisecond, the taking side turning: what was written of them.
 fn through_live(most: u32, crowd: u32, dir: &str) -> (u32, Vec<(&'static str, Option<u32>)>) {
     let before = TRIGGERS.load(Relaxed);
     let (port, tls) = exchange();
@@ -624,7 +624,7 @@ fn through_live(most: u32, crowd: u32, dir: &str) -> (u32, Vec<(&'static str, Op
     if most > 0 {
         hands.trigger_dummies(most, 0);
     }
-    hands.crowd_dummies(crowd, [0, 0]);
+    hands.crowd_dummies(crowd, &[]);
     let dir = std::env::temp_dir().join(format!("alpha-bot-{dir}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let keep = OnDisk::new(dir.clone(), coins).unwrap();
@@ -652,7 +652,7 @@ fn through_live(most: u32, crowd: u32, dir: &str) -> (u32, Vec<(&'static str, Op
     }
     // 1.2 s of prints at 100, then 95.9
     let (t0, mut out) = (wall_ms(), Out::default());
-    let burst = if crowd > 0 { 715 } else { 0 };
+    let burst = if crowd > 0 { 295 } else { 0 };
     for i in 0..=12 + burst {
         let t_ms = t0 + i.min(13) * 100;
         let px = if i == 12 { 959 * E8 / 10 } else { 100 * E8 };
@@ -662,7 +662,8 @@ fn through_live(most: u32, crowd: u32, dir: &str) -> (u32, Vec<(&'static str, Op
             qty: E8,
             t_ms,
             id: u64::try_from(i).unwrap() + 1,
-            taker_buy: false,
+            // the burst is not joined to one print
+            taker_buy: i > 12 && i % 2 == 0,
         };
         let ev = Event::Print(print);
         live.on(
@@ -700,7 +701,7 @@ fn through_live(most: u32, crowd: u32, dir: &str) -> (u32, Vec<(&'static str, Op
 #[test]
 fn a_crowd_of_prints_through_the_live_path_sends_one_crowd_dummy() {
     assert_eq!(through_live(0, 0, "no-crowd").1, []);
-    assert_eq!(through_live(0, 24, "crowd").1, [("", Some(715))]);
+    assert_eq!(through_live(0, 24, "crowd").1, [("", Some(295))]);
 }
 
 #[test]

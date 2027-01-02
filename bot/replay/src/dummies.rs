@@ -24,11 +24,17 @@ const BUCKETS: [(usize, &str); 5] = [
     (500, "200-500"),
     (usize::MAX, ">500"),
 ];
+/// A crowd dummy's band is not the prints after its send but the record's own last column, `aggs_10ms`: the prints before it in
+/// the door's unit, by the bot's two levels (`bot/hands/src/crowd.rs`).
+const CROWD_HIGH: usize = 661;
+const CROWD_BANDS: [&str; 2] = ["aggs 295-660", "aggs 661+"];
 const KINDS: [&str; 5] = ["stick", "bounce", "real entry", "real exit", "crowd"];
 
 struct Dummy {
     coin: String,
     kind: usize,
+    /// `aggs_10ms` of a crowd one.
+    aggs: Option<usize>,
     /// On the exchange's scale, µs; all times below are µs too.
     send_us: i64,
     stamp_ms: i64,
@@ -40,7 +46,7 @@ fn dummies(text: &str) -> Result<(Vec<Dummy>, BTreeMap<String, usize>)> {
     let (mut sent, mut other) = (Vec::new(), BTreeMap::new());
     for line in text.lines().filter(|l| !l.starts_with("coin\t")) {
         let c: Vec<&str> = line.split('\t').collect();
-        // `prints_10ms` is a column more with `crowd_dummies`
+        // `aggs_10ms` is a column more with `crowd_dummies`
         let [coin, _, moment, why, _, sent_ns, offset_ns, ack_ms, stream_ms, answer_ns, _, status, _, ..] =
             c[..]
         else {
@@ -56,7 +62,12 @@ fn dummies(text: &str) -> Result<(Vec<Dummy>, BTreeMap<String, usize>)> {
             continue;
         }
         let (at, answer) = (number(sent_ns)?, number(answer_ns)?);
+        let aggs = match (moment, c.last()) {
+            ("crowd", Some(n)) => Some(usize::try_from(number(n)?)?),
+            _ => None,
+        };
         sent.push(Dummy {
+            aggs,
             coin: coin.to_string(),
             kind: match moment {
                 "bounce" => 1,
@@ -140,27 +151,36 @@ pub fn table(text: &str, prints: &str, orders: &str, rtt_us: Option<i64>) -> Res
     let rtt = calm(&sent, &prints, rtt_us);
 
     let mut waits: BTreeMap<(usize, usize), Vec<i64>> = BTreeMap::new();
-    let mut add = |kind: usize, n: usize, wait: i64| {
-        let bucket = BUCKETS.iter().position(|b| n <= b.0).unwrap_or(0);
+    let mut add = |kind: usize, n: usize, aggs: Option<usize>, wait: i64| {
+        // the crowd's two bands stand after the buckets of prints
+        let bucket = match aggs {
+            Some(a) => BUCKETS.len() + usize::from(a >= CROWD_HIGH),
+            None => BUCKETS.iter().position(|b| n <= b.0).unwrap_or(0),
+        };
         waits.entry((kind, bucket)).or_default().push(wait);
     };
     for d in &sent {
         let n = busy(&prints, &d.coin, from(d));
-        add(d.kind, n, d.stamp_ms * 1_000 - (d.send_us + rtt / 2));
+        let wait = d.stamp_ms * 1_000 - (d.send_us + rtt / 2);
+        add(d.kind, n, d.aggs, wait);
     }
     let real = |l: &&str| !l.trim().is_empty() && !of_dummy(l);
     for line in orders.lines().filter(real) {
         let o = order(line)?;
         let sent_ms = (o.received * 1_000 - rtt / 2).div_euclid(1_000);
         let n = busy(&prints, &o.coin, sent_ms);
-        add(2 + usize::from(o.exit), n, held(&prints, &o) * 1_000);
+        add(2 + usize::from(o.exit), n, None, held(&prints, &o) * 1_000);
     }
 
     let mut out = format!("calm round trip {} ms\n{HEAD}\n", ms(rtt));
     for ((kind, bucket), mut v) in waits {
         v.sort_unstable();
         let kind = KINDS.get(kind).copied().unwrap_or("?");
-        let prints = BUCKETS.get(bucket).map_or("?", |b| b.1);
+        let band = bucket.checked_sub(BUCKETS.len());
+        let prints = match band {
+            Some(b) => CROWD_BANDS.get(b).copied().unwrap_or("?"),
+            None => BUCKETS.get(bucket).map_or("?", |b| b.1),
+        };
         writeln!(
             out,
             "{kind}\t{prints}\t{}\t{}\t{}\t{}",

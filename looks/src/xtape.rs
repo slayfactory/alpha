@@ -96,6 +96,7 @@ impl Tape {
 }
 
 /// An entry as filled.
+#[derive(Clone)]
 pub struct Entry {
     pub sd: i8,
     /// when the order was sent, arrived and filled

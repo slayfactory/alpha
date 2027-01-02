@@ -14,7 +14,6 @@ use crate::steps::{self, DayCount};
 use crate::trades::{Row, What};
 use alpha_bot::main_loop::Settings;
 use alpha_bot::types::{Note, Side, E8, NS_IN_MS};
-use alpha_bot_hands::crowd::HIGH;
 use alpha_bot_hands::dummy::{Moment, Shot};
 use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::shots::OrderShot;
@@ -152,15 +151,24 @@ fn count_sent(path: &Path, counted: impl Fn(&str) -> bool) -> u32 {
     u32::try_from(sent.filter(|l| counted(l)).count()).unwrap_or(u32::MAX)
 }
 
-/// How many crowd dummies the day's record says were sent, at the low level and at the high (by the line's last column).
-pub fn crowd_sent(dir: &Path, day: i64) -> [u32; 2] {
+/// The crowd dummies the day's record says were sent: the coin's name, the count in the line's last column, whether it filled.
+pub fn crowd_sent(dir: &Path, day: i64) -> Vec<(String, u32, bool)> {
     let path = dir.join(format!("dummies-{}.tsv", date_of_day(day)));
-    [false, true].map(|high| {
-        count_sent(&path, |l| {
-            let n = l.rsplit('\t').next().and_then(|n| n.parse::<u32>().ok());
-            l.split('\t').nth(2) == Some("crowd") && n.is_some_and(|n| (n >= HIGH) == high)
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    text.lines()
+        .filter_map(|l| {
+            let c: Vec<&str> = l.split('\t').collect();
+            let sent = c.get(2) == Some(&"crowd") && c.get(3) == Some(&"-");
+            let n = c.last()?.parse().ok()?;
+            sent.then(|| {
+                (
+                    c.first().map_or_else(String::new, |n| n.to_string()),
+                    n,
+                    c.get(11) == Some(&"filled"),
+                )
+            })
         })
-    })
+        .collect()
 }
 
 /// How many dummies the record of the exchange's day `day` says were sent.
@@ -652,8 +660,8 @@ impl Disk {
             Moment::Bounce => "bounce",
             Moment::Crowd => "crowd",
         };
-        let (head, tail) = match s.prints_10ms {
-            Some(n) => ("\tprints_10ms", format!("\t{n}")),
+        let (head, tail) = match s.aggs_10ms {
+            Some(n) => ("\taggs_10ms", format!("\t{n}")),
             None => ("", String::new()),
         };
         let side = match s.side {
