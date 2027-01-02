@@ -124,7 +124,7 @@ pub(crate) struct Dummies {
     day: Option<i64>,
     used: u32,
     /// Shut until a person starts the program again.
-    off: bool,
+    pub(crate) off: bool,
     /// Refusals in a row.
     refusals: u8,
     n: u32,

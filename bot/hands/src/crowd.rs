@@ -7,7 +7,7 @@ use alpha_bot::types::{Coin, Ns, Px, Side, Usd, NS_IN_MS};
 use crate::dummy::{Moment, Shot};
 use crate::link::Maker;
 use crate::pulse::Pulse;
-use crate::{Hands, Tick, Told};
+use crate::{Hands, Tick};
 
 /// The most the setting may ask for in a UTC day.
 pub const CROWD_CEILING: u32 = 200;

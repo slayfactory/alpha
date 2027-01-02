@@ -75,3 +75,21 @@ the bot enters gives no dummy: the real order is the other half.
 (test `a_move_of_four_percent_through_the_live_path_sends_one_trigger_dummy`, Linux); one trigger dummy in the air on the
 lane at most; a cancel with no answer or refused goes again each 2 s, five in all; a 5xx to the `POST` is no refusal; none is
 sent or cancelled while the exchange asks for a pause (429, 418).
+
+## Crowd dummies (`crowd_dummies N`, 1 - 200 a UTC day; no line = off)
+
+**What.** The same dummy, without a stick: a pool coin whose raw prints stamped in the last 10 ms (its own included) reach 715 (295 aggregates at 0.413) or 1 600 (660). Sold above after a fall of those 10 ms, bought below after a rise.
+**Levels.** Half of N each; a coin that had a low one takes only a high one for an hour. One a coin in 60 s (a stick's dummy counts), one in all in 1 s, N / 12 an hour. A stick's own dummy and a real order go first; every other "not sent" and safety rule is the dummies'.
+**Files.** `dummies-DATE.tsv`, moment `crowd`, and with the setting a last column `prints_10ms` on every line. Cost: 33 ns a print (srv, 500 coins), one check when off.
+**Read:** `alpha-bot-replay dummies` (kind `crowd`). A band = `prints_10ms` 715 - 1 599 or 1 600 and more; share of waits over 3 ms.
+**Enough per band:** 42 dummies tell "under 1 of 4 over 3 ms" (15 or fewer) from "over half" (16 or more), 5 % error either way; at 10 % error 26 (10 or more).
+`xlive` (branch `t3/tk1129-live-door`) calls a `crowd` line `dummy-stick`: give it its own kind before reading that door.
+
+**How many a day** (stored aggregates 7 - 13.12.2026, 519 coins, levels 295 / 661, the bot's paces; `looks/src/bin/xcrowdn.rs`): at N = 200 about 122 a day, both bands pass 42 in two days.
+
+| N | low a day | high a day | sent a day |
+|---|---|---|---|
+| 24 | 12 | 11 | 23 |
+| 100 | 50 | 23 | 73 |
+| 200 | 100 | 22 (12 - 42) | 122 |
+| no day or hour cap | 130 | 21 | 151 |

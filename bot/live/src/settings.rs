@@ -83,7 +83,7 @@ impl Settings {
             "own_stop",
             "crowd_dummies",
         ];
-        let mut values: [Option<&str>; 16] = [None; 16];
+        let mut values: [Option<&str>; 17] = [None; 17];
         for line in text.lines().map(str::trim) {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -324,9 +324,7 @@ mod tests {
         assert!(!s.full_line && !with("lines ours").unwrap().full_line);
         assert!(with("lines full+ours").unwrap().full_line);
         assert!(with("lines all").is_err());
-        assert_eq!((s.dummies, s.crowd_dummies), (0, 0));
-        assert_eq!(with("crowd_dummies 200").unwrap().crowd_dummies, 200);
-        assert!(with("crowd_dummies 201").is_err() && with("crowd_dummies 0").is_err());
+        assert_eq!(s.dummies, 0);
         assert_eq!(with("dummies 300").unwrap().dummies, 300);
         assert!(with("dummies 301").is_err());
         assert!(with("dummies 0").is_err());
@@ -346,6 +344,9 @@ mod tests {
         assert_eq!(with("trigger_dummies 200").unwrap().trigger_dummies, 200);
         assert!(with("trigger_dummies 201").is_err());
         assert!(with("trigger_dummies 0").is_err());
+        assert_eq!(s.crowd_dummies, 0);
+        assert_eq!(with("crowd_dummies 200").unwrap().crowd_dummies, 200);
+        assert!(with("crowd_dummies 201").is_err() && with("crowd_dummies 0").is_err());
         assert!(Settings::parse(&WHOLE.replace("max_out_usd 100", "max_out_usd 501")).is_err());
         for line in WHOLE.lines() {
             assert!(Settings::parse(&WHOLE.replace(line, "")).is_err(), "{line}");
