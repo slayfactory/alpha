@@ -21,7 +21,7 @@ equal the critic's (`reviews/tk1129-critic-2027-01-02-money-by-ms.md` on `t3/tk1
 critic reads: version 4 10.86 / 1.63 / 3484, C 10.59 / 1.60 / 6594, C half 8.35 / 1.71 / 6233.
 
 **Why C pays:** twice the lots (4277 against 2153) on the same deposit. A 3 - 5 % stick's send is crowded in **24 %** of cases against
-**38 %** for a 5 % one, but among filled lots it is **54 % against 56 %** (a stick's order lives 40 ms, so quiet ones often do not fill).
+**38 %** for a 5 % one, but among filled lots it is **54 % against 56 %**, by the door's own lots 42 % against 46 % (a stick's order lives 40 ms, so quiet ones often do not fill).
 
 - **Measured:** nothing on the exchange. Stored engine fills at 3 / 4 / 11 ms, stored tick tapes, stored books at 4 ms.
 - **Model:** a crowded stick's fill and crowded version 4 in August, September and after 18.12 = the prints model sent 11 ms.
