@@ -25,6 +25,10 @@ const LEAST_USD: i64 = 5;
 /// The flag without which an address that is not this machine's is refused.
 pub const REAL_FLAG: &str = "--send-orders-to-the-real-exchange";
 
+/// The furthest `own_stop_out`, bps. The widest level of a lot is 5 % (9.1), so a stop stood out never reaches the spare stop.
+pub const OWN_OUT_MAX: u32 = 300;
+const _: () = assert!(500 + OWN_OUT_MAX < alpha_bot_hands::stops::STOP_BPS);
+
 /// `lines`: how the feed's connections share the coins.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Lines {
@@ -60,6 +64,9 @@ pub struct Settings {
     /// `own_stop market|limit`: every lot's stop lies on the exchange from its entry on (`mechanics.md`). Absent or `off` = the
     /// bot sells at the level itself.
     pub own_stop: Option<OwnStop>,
+    /// `own_stop_out <bps>`, 0 - [`OWN_OUT_MAX`]: the exchange's stop stands that far beyond the lot's level and the bot's own sale
+    /// goes at the level; 0 or absent = it stands at the level.
+    pub own_stop_out: u32,
     /// `size rule`: the step's deposit; `None` = `size flat`.
     pub deposit_usd: Option<i64>,
     /// Live: the longest round trip an offset of the clock is taken from, ms.
@@ -77,7 +84,7 @@ fn host(value: &str) -> Option<Host> {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        const KEYS: [&str; 17] = [
+        const KEYS: [&str; 18] = [
             "order_usd",
             "max_out_usd",
             "api",
@@ -95,8 +102,9 @@ impl Settings {
             "trigger_dummies",
             "own_stop",
             "crowd_dummies",
+            "own_stop_out",
         ];
-        let mut values: [Option<&str>; 17] = [None; 17];
+        let mut values: [Option<&str>; 18] = [None; 18];
         for line in text.lines().map(str::trim) {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -113,7 +121,7 @@ impl Settings {
                 return Err(format!("settings: {key} twice"));
             }
         }
-        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies, triggers, own, crowds] =
+        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies, triggers, own, crowds, out] =
             values;
         let own_stop = match own {
             None | Some("off") => None,
@@ -152,6 +160,16 @@ impl Settings {
                 ))
             }
         };
+        let own_stop_out = out.map_or(Ok(0), |v| {
+            let v = v
+                .parse()
+                .map_err(|_| "settings: own_stop_out is not a number".to_string())?;
+            within("own_stop_out", v, 0, i64::from(OWN_OUT_MAX))
+        })?;
+        let own_stop_out = u32::try_from(own_stop_out).map_err(|_| "settings: own_stop_out")?;
+        if own_stop_out > 0 && own_stop.is_none() {
+            return Err("settings: own_stop_out wants own_stop market or limit".into());
+        }
         let (order_usd, max_out_usd, deposit_usd) = match size {
             None | Some("flat") => {
                 if deposit.is_some() {
@@ -223,6 +241,7 @@ impl Settings {
             quiet_list: quiet.map(Into::into),
             lines,
             own_stop,
+            own_stop_out,
             dummies: u32::try_from(dummies).map_err(|_| "settings: dummies")?,
             crowd_dummies: u32::try_from(crowds).map_err(|_| "settings: crowd_dummies")?,
             trigger_dummies: u32::try_from(triggers).map_err(|_| "settings: trigger_dummies")?,

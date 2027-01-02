@@ -193,6 +193,18 @@ and the same with `--spare-stop`. PASS = one line a side, `stop-unfilled long: P
 known +c, position zero +d …; market sent +e after the trigger` (e ≥ 100); `spare-stop long: PASS …; the bot sent no sale`. Any FAIL
 cancels all of the coin, sells by market, exit code 1. Cost (estimate, not measured): four round trips of 6 $, under 0.05 $.
 
+**The stop stood out** (setting `own_stop_out <bps>`, 0 - 300, absent = 0 = as above; 2.01.2027, not live). The two orders stand that far beyond
+the lot's level (trigger and limit, on a whole tick outward); `own-stops-DATE.tsv` carries the level sent. Two roads at a print of the **true**
+level: (1) the lot's own 9A sale goes at once for the whole lot, by an order connection, and nothing is cancelled yet; when the exchange says
+the sale has filled, the stops are cancelled (REST). (2) A sale refused, or one that never arrives, leaves the stops resting: at their price
+the exchange triggers them and sells. A run through both prices in one ms sends both: the exchange sells what is held once and refuses the
+rest (`-2022`, raising no alarm here). The take's third cancels its stop as before; any exit other than the stop cancels both at once.
+Refused at start: over 300, without `own_stop`, or wider than the price band (`PERCENT_PRICE`) of a traded coin. The distance from the
+entry is the level's (up to 5 %) and this, so it can pass a 3 or 5 % band; whether the exchange takes such a stop is **not known** (a
+refused one leaves the lot's sale armed at the level).
+At the touch the take is cancelled and its third goes by market beside the 9A limit, as today. Cost in the made worlds: 10 lots stopped at
+once send 60 orders, 420 messages in 10 s (at the level: 50 and 320).
+
 **Way back:** the same build with `own_stop off` and a restart: the start cancels what stands and sells the lot. Do not go back to the
 older build directly: it refuses the line `own_stop`, and a `state.txt` with a row `own` reads as not whole.
 

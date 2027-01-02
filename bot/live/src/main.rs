@@ -35,7 +35,7 @@ use alpha_bot_live::ring::{ring, Producer};
 use alpha_bot_live::risk;
 use alpha_bot_live::settings::{Lines, Settings, CLOCK_RTT_MS, REAL_FLAG};
 use alpha_bot_live::slow::{
-    day_trades, every, heard, list, offset, small_market_lot, Contract, Quiet, Slow,
+    self, day_trades, every, heard, list, offset, small_market_lot, Contract, Quiet, Slow,
 };
 use alpha_bot_live::warm::Warm;
 use alpha_bot_wire::{Coins, Writer};
@@ -378,6 +378,9 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     let tls = settings.tls()?;
     let address = settings.address(tls.clone());
     let contracts = list(&address)?;
+    if settings.own_stop_out > 0 {
+        slow::fits_the_bands(settings.own_stop_out, &contracts, &slow::bands(&address)?)?;
+    }
     let rows: Vec<(&str, _, _)> = contracts
         .iter()
         .map(|c| (c.name.as_str(), c.tick, c.lot))
@@ -483,6 +486,7 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
             // 11.4: a bar closes on its time, the last prints of the road let in
             bar_close_ms: BAR_CLOSE_MS,
             own_stop: settings.own_stop,
+            own_stop_out: settings.own_stop_out,
             ..Default::default()
         };
         let bot = Bot::new(set, &vec![Rules::default(); room]);

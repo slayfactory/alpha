@@ -13,7 +13,8 @@ use alpha_bot::coin::Rules;
 use alpha_bot::exits::{Ids, Lot, Plan};
 use alpha_bot::size::stop_share;
 use alpha_bot::types::{
-    Act, Coin, Kind, Ns, Order, OrderId, Out, OwnStop, Print, Said, Side, E8, NS_IN_MS,
+    Act, Alarm, Coin, Kind, Note, Ns, Order, OrderId, Out, OwnStop, Print, Px, Said, Side, E8,
+    NS_IN_MS,
 };
 use alpha_bot_hands::dummy::{Moment, Shot};
 use alpha_bot_hands::lane;
@@ -721,6 +722,8 @@ struct Ride {
     out: Out,
     at: usize,
     done_at: Option<i64>,
+    /// The core's alarms.
+    alarms: Vec<Alarm>,
 }
 impl Ride {
     fn new(mut h: H) -> Ride {
@@ -733,12 +736,17 @@ impl Ride {
             out,
             at: 0,
             done_at: None,
+            alarms: Vec::new(),
         };
         r.acts();
         r
     }
     fn acts(&mut self) {
         let acts: Vec<Act> = self.out.acts().copied().collect();
+        self.alarms.extend(self.out.notes().filter_map(|n| match n {
+            Note::Alarm { what, .. } => Some(*what),
+            _ => None,
+        }));
         self.out.clear();
         for a in &acts {
             self.h.act(a);
@@ -4639,4 +4647,309 @@ fn a_cut_with_rest_down_closes_as_fast_as_without_it() {
         assert!(left.is_some_and(|ms| ms <= 1_100), "{left:?}");
         assert_eq!(told.is_some(), not_sent, "{told:?}");
     }
+}
+
+// ---- the exchange's stop stood out (`own_stop_out`, TK-1129): the level is 98.58, the two stops stand 0.5 % beyond, at 98.08 ----
+
+/// A lot of 3 coins with its stops stood out, the entry filled, both stops standing: (ride, entry, third, two thirds).
+fn stood_out() -> (Ride, u32, u32, u32) {
+    let mut h = H::start(None, false);
+    h.w.borrow_mut().exchange = true;
+    h.hands.own_stop(Some(OwnStop::Limit));
+    h.calm();
+    let (mut lot, mut ids, mut out) = lot(h.hands.floor());
+    lot.stand_out(50);
+    lot.arm(OwnStop::Limit, h.at(), &mut ids, &mut out);
+    let mut r = Ride {
+        h,
+        lot,
+        ids,
+        out,
+        at: 0,
+        done_at: None,
+        alarms: Vec::new(),
+    };
+    r.acts();
+    let entry = r.lot.entry_id().0;
+    r.step(4);
+    r.h.api(
+        0,
+        ok(
+            &format!("n{entry}"),
+            result(&text(RUN, entry), "NEW", 3, 0, 204),
+        ),
+    );
+    r.h.stream(event(&text(RUN, entry), "NEW", "NEW", [3, 0, 0], 0, 204));
+    r.h.stream(event(
+        &text(RUN, entry),
+        "TRADE",
+        "FILLED",
+        [3, 3, 3],
+        1,
+        210,
+    ));
+    let (third, rest) = (entry + 1, entry + 2);
+    r.h.stream(own_algo(third, "NEW", 212));
+    r.h.stream(own_algo(rest, "NEW", 212));
+    r.step(20);
+    (r, entry, third, rest)
+}
+
+fn printed(r: &mut Ride, px: Px) {
+    let p = Print {
+        coin: Coin(0),
+        px,
+        qty: E8,
+        t_ms: T0 + r.h.ms(),
+        id: 1,
+        taker_buy: false,
+    };
+    let at = r.h.at();
+    r.lot.on_print(&p, at, &mut r.ids, &mut r.out);
+    r.acts();
+}
+
+/// A print of the level, and the exchange's word that the take it cancels is gone (the take is the lot's fourth order).
+fn left(r: &mut Ride, px: Px, take: u32) {
+    printed(r, px);
+    r.step(2);
+    let at = r.h.ms();
+    r.h.api(
+        0,
+        ok(
+            &format!("x{take}"),
+            result(&text(RUN, take), "CANCELED", 1, 0, at),
+        ),
+    );
+    r.step(2);
+}
+
+/// The lot's own sales written so far: (id, quantity in coins, the text), the take left out.
+fn sales(r: &Ride, from: usize, take: Option<u32>) -> Vec<(u32, i64, String)> {
+    written(&r.h, from)
+        .into_iter()
+        .filter(|w| w.2.starts_with('n') && w.3.contains(r#""side":"SELL""#))
+        .filter_map(|w| {
+            let id: u32 = w.2[1..].parse().ok()?;
+            let q = w.3.split(r#""quantity":""#).nth(1)?.split('"').next()?;
+            (Some(id) != take).then_some((id, q.parse::<f64>().ok()? as i64, w.3))
+        })
+        .collect()
+}
+
+/// Every sale written since `from` is refused with `code`, on the connection it came by; the mark for the next call (a
+/// refusal makes the core write again at once, so it is taken before the answers) and how many there were.
+fn refuse(r: &mut Ride, from: usize, code: i32) -> (usize, usize) {
+    let next = r.h.n_sent();
+    let sent = sales(r, from, None);
+    for w in written(&r.h, from) {
+        if sent.iter().any(|s| w.2 == format!("n{}", s.0)) {
+            r.h.api(w.1, error(&w.2, 400, code));
+        }
+    }
+    (next, sent.len())
+}
+
+fn cancels(r: &Ride, id: u32) -> usize {
+    let name = format!("=r{RUN}-{id}&");
+    own_said(&r.h, false)
+        .iter()
+        .filter(|t| t.contains(&name))
+        .count()
+}
+
+fn filled(r: &mut Ride, id: u32, qty: i64, trade: u64) {
+    let at = r.h.ms();
+    r.h.stream(event(
+        &text(RUN, id),
+        "TRADE",
+        "FILLED",
+        [qty, qty, qty],
+        trade,
+        at,
+    ));
+}
+
+#[test]
+fn stood_out_two_stops_beyond_the_level() {
+    let (r, ..) = stood_out();
+    let posts = own_said(&r.h, true);
+    assert_eq!(posts.len(), 2, "{posts:?}");
+    for (post, qty) in posts.iter().zip(["quantity=1", "quantity=2"]) {
+        for part in ["triggerPrice=98.08&", "price=98.08&", qty] {
+            assert!(post.contains(part), "{part} in {post}");
+        }
+    }
+}
+
+#[test]
+fn stood_out_a_wick_is_sold_by_the_lot_and_the_stops_go_after() {
+    let (mut r, entry, third, rest) = stood_out();
+    let from = r.h.n_sent();
+    // through the level, short of the stops
+    left(&mut r, 98 * E8 + E8 / 2, entry + 3);
+    r.step(40);
+    let sent = sales(&r, from, None);
+    // the whole lot, the take's third once it is free: the limit at the level, and beside it by market (9A)
+    assert_eq!(sent.iter().map(|s| s.1).sum::<i64>(), 3, "{sent:?}");
+    assert!(sent[0].2.contains(r#""price":"98.58""#), "{sent:?}");
+    assert_eq!(
+        (cancels(&r, third), cancels(&r, rest)),
+        (0, 0),
+        "not before it has sold"
+    );
+    for (k, (id, qty, _)) in sent.iter().enumerate() {
+        filled(&mut r, *id, *qty, 10 + k as u64);
+    }
+    r.step(40);
+    assert_eq!((cancels(&r, third), cancels(&r, rest)), (1, 1));
+    r.h.stream(own_algo(third, "CANCELED", 300));
+    r.h.stream(own_algo(rest, "CANCELED", 300));
+    r.step(1_000);
+    assert!(r.done_at.is_some() && r.lot.open() == 0);
+    assert!(r.alarms.is_empty(), "{:?}", r.alarms);
+}
+
+#[test]
+fn stood_out_a_run_through_both_sells_once_and_raises_nothing() {
+    let (mut r, entry, third, rest) = stood_out();
+    // the account still shows the coins for a moment: the sales go again and are refused again
+    r.h.w.borrow_mut().lists[2] = position(3);
+    let mut from = r.h.n_sent();
+    left(&mut r, 97 * E8, entry + 3);
+    let mut refused = 0;
+    for _ in 0..12_000 {
+        r.step(1);
+        let (next, n) = refuse(&mut r, from, -2022);
+        (from, refused) = (next, refused + n);
+    }
+    assert!(refused >= 3, "{refused}");
+    assert!(r.alarms.is_empty(), "{:?}", r.alarms);
+    // the exchange's stops have them
+    r.h.w.borrow_mut().lists[2] = "[]".into();
+    for (id, qty, trade) in [(third, 1, 2), (rest, 2, 3)] {
+        r.h.stream(own_algo(id, "TRIGGERED", 300));
+        filled(&mut r, id, qty, trade);
+    }
+    r.step(3_000);
+    assert!(r.done_at.is_some() && r.lot.open() == 0, "{:?}", r.h.held());
+    assert_eq!(r.h.held(), Vec::<i64>::new());
+}
+
+#[test]
+fn stood_out_a_sale_refused_leaves_the_stops_to_sell() {
+    let (mut r, entry, third, rest) = stood_out();
+    r.h.w.borrow_mut().lists[2] = position(3);
+    let mut from = r.h.n_sent();
+    left(&mut r, 98 * E8 + E8 / 2, entry + 3);
+    for _ in 0..2_000 {
+        r.step(1);
+        from = refuse(&mut r, from, -4131).0;
+    }
+    assert_eq!(
+        (cancels(&r, third), cancels(&r, rest)),
+        (0, 0),
+        "they cover the lot"
+    );
+    r.h.w.borrow_mut().lists[2] = "[]".into();
+    for (id, qty, trade) in [(third, 1, 2), (rest, 2, 3)] {
+        r.h.stream(own_algo(id, "TRIGGERED", 300));
+        filled(&mut r, id, qty, trade);
+    }
+    // what is still on its way meets a flat position and dead orders: refused, unknown, and no new alarm
+    for _ in 0..12_000 {
+        r.step(1);
+        let next = r.h.n_sent();
+        for w in written(&r.h, from) {
+            let code = match w.2.as_bytes().first() {
+                Some(b'n') => -2022,
+                Some(b'x') => -2011,
+                Some(b'q') => -2013,
+                _ => continue,
+            };
+            r.h.api(w.1, error(&w.2, 400, code));
+        }
+        from = next;
+    }
+    assert_eq!((r.lot.open(), r.h.held()), (0, Vec::new()));
+    assert!(r.done_at.is_some(), "{:?}", r.alarms);
+    assert!(
+        r.alarms
+            .iter()
+            .all(|a| matches!(a, Alarm::Refused { code: -4131, .. })),
+        "{:?}",
+        r.alarms
+    );
+}
+
+#[test]
+fn stood_out_a_dead_line_leaves_the_stops_to_sell() {
+    let (mut r, _, third, rest) = stood_out();
+    {
+        let mut w = r.h.w.borrow_mut();
+        (w.net, w.rest_ok) = (false, false);
+        for c in &mut w.conns {
+            c.cut = true;
+        }
+    }
+    r.step(50);
+    printed(&mut r, 98 * E8 + E8 / 2);
+    r.step(2_000);
+    assert_eq!((cancels(&r, third), cancels(&r, rest)), (0, 0));
+    for (id, qty, trade) in [(third, 1, 2), (rest, 2, 3)] {
+        r.h.stream(own_algo(id, "TRIGGERED", 300));
+        filled(&mut r, id, qty, trade);
+    }
+    r.step(100);
+    assert_eq!(r.lot.open(), 0);
+    assert_eq!(r.h.held(), Vec::<i64>::new());
+}
+
+#[test]
+fn stood_out_after_the_take_only_the_two_thirds_stop_stands() {
+    let (mut r, _, third, rest) = stood_out();
+    let takes = sales(&r, 0, None);
+    assert!(takes.len() == 1 && takes[0].1 == 1, "{takes:?}");
+    let take = takes[0].0;
+    r.h.api(
+        0,
+        ok(
+            &format!("n{take}"),
+            result(&text(RUN, take), "NEW", 1, 0, 230),
+        ),
+    );
+    filled(&mut r, take, 1, 2);
+    r.step(40);
+    assert_eq!((cancels(&r, third), cancels(&r, rest)), (1, 0), "as today");
+    r.h.stream(own_algo(third, "CANCELED", 240));
+    let from = r.h.n_sent();
+    printed(&mut r, 98 * E8 + E8 / 2);
+    r.step(2);
+    r.step(40);
+    let sent = sales(&r, from, Some(take));
+    assert!(sent.len() == 1 && sent[0].1 == 2, "{sent:?}");
+    assert_eq!(cancels(&r, rest), 0);
+    filled(&mut r, sent[0].0, 2, 3);
+    r.step(40);
+    assert_eq!(cancels(&r, rest), 1);
+    r.h.stream(own_algo(rest, "CANCELED", 250));
+    r.step(1_000);
+    assert!(r.done_at.is_some() && r.alarms.is_empty(), "{:?}", r.alarms);
+}
+
+/// The stops of a run that has died stand where it put them; the next run cancels what the exchange lists.
+#[test]
+fn stood_out_a_restart_cancels_the_stops_that_rest() {
+    let (r, _, third, rest) = stood_out();
+    let mut h = H::new(None, false);
+    {
+        let mut w = h.w.borrow_mut();
+        w.exchange = true;
+        for id in [third, rest] {
+            w.algos.push((format!("r3-{id}"), "BTCUSDT".into(), true));
+        }
+    }
+    drop(r);
+    h.step(1_500);
+    assert!(h.w.borrow().algos.is_empty());
 }

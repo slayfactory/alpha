@@ -56,6 +56,8 @@ pub struct Settings {
     pub sticks: bool,
     /// Every lot's stop lies on the exchange from its entry on ([`Lot::arm`]); `None` = the bot sells at the level itself.
     pub own_stop: Option<OwnStop>,
+    /// `own_stop_out`: the exchange's stop stands this far beyond the lot's level, bps.
+    pub own_stop_out: u32,
 }
 
 impl Default for Settings {
@@ -69,6 +71,7 @@ impl Default for Settings {
             min_list: 0,
             sticks: true,
             own_stop: None,
+            own_stop_out: 0,
         }
     }
 }
@@ -902,6 +905,7 @@ impl<D: Depth> Bot<D> {
         let mut lot = Lot::send(plan, colour, &mut self.ids, out);
         let id = lot.entry_id();
         if let Some(kind) = self.set.own_stop {
+            lot.stand_out(self.set.own_stop_out);
             lot.arm(kind, at, &mut self.ids, out);
         }
         *slot = Some(Held {

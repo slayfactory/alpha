@@ -35,6 +35,10 @@
 //! sells at once: the lot is its side's only one (16A.6), so a double sale is refused by the exchange. One the exchange drops with
 //! nothing sold goes out again once, at the first news of a fill.
 //!
+//! **The stop stood out** (`own_stop_out`, [`Lot::stand_out`]): the two orders stand that far beyond the level, against a run and a
+//! dead line. At the level the lot sells as if there were none: they reserve nothing of it and are cancelled once its own sales have
+//! sold it, so one whose sale is refused or never arrives is still covered. Both sell only what is held; `-2022` is then expected.
+//!
 //! **The stop** (9.3, 16A.11) is armed by prints after the entry's arrival: the stamp of «accepted», else of a fill. A print through the level
 //! heard before that news is kept (its ms) and judged by it.
 
@@ -405,6 +409,8 @@ pub struct Lot {
     /// The lot's own stops, if it has them ([`Lot::arm`]); the id of the third's; the coins of those the exchange dropped with
     /// nothing sold, and whether that one has gone out again.
     own: Option<OwnStop>,
+    /// How far beyond the level they stand, bps; 0 = at it.
+    out_bps: u32,
     third: OrderId,
     lost: [Qty; 2],
     restopped: [bool; 2],
@@ -478,6 +484,7 @@ impl Lot {
             seen: [(OrderId(0), 0, 0, 0); SEEN],
             n_seen: 0,
             own: None,
+            out_bps: 0,
             third: OrderId(0),
             lost: [0; 2],
             restopped: [false; 2],
@@ -500,6 +507,29 @@ impl Lot {
         }
     }
 
+    /// The own stops of this lot stand `bps` beyond its level (before [`Lot::arm`]).
+    pub fn stand_out(&mut self, bps: u32) {
+        self.out_bps = bps;
+    }
+
+    /// Where an own stop stands: the level, or `out_bps` beyond it on a whole tick.
+    fn stand_px(&self) -> Px {
+        let (level, side, tick) = (self.level(), self.plan.side, self.plan.rules.tick);
+        if self.out_bps == 0 {
+            return level;
+        }
+        let x = i128::from(level) * (10_000 - i128::from(side.sign()) * i128::from(self.out_bps));
+        match side {
+            Side::Long => tick_down(x, 10_000, tick),
+            Side::Short => tick_up(x, 10_000, tick),
+        }
+    }
+
+    /// The lot is leaving by its stop with the own stops stood out: they are beside the sale, not a part of it.
+    fn beside(&self) -> bool {
+        self.out_bps > 0 && self.exit == Some(Exit::Stop)
+    }
+
     /// The price of an own stop: the level our own price gives, known at the send.
     fn level(&self) -> Px {
         let (side, tick) = (self.plan.side, self.plan.rules.tick);
@@ -515,7 +545,7 @@ impl Lot {
             return;
         };
         let sig_ms = at.div_euclid(NS_IN_MS);
-        self.put(i, Kind::OwnStop, self.level(), qty, at, sig_ms, ids, out);
+        self.put(i, Kind::OwnStop, self.stand_px(), qty, at, sig_ms, ids, out);
         if k == 0 {
             self.third = self.slot(i).id;
         }
@@ -561,6 +591,10 @@ impl Lot {
     /// What an exit makes of the own stops: for the level those the exchange has taken are waited for, every other one and every
     /// one for any other exit is dropped.
     fn leave_stops(&mut self, why: Exit, at: Ns, sig_ms: i64, out: &mut Out) {
+        // stood out, they stay until the lot's own sales have sold it (`drive`'s last cancel)
+        if self.beside() {
+            return;
+        }
         for i in TAKE + 1..SLOTS {
             let s = *self.slot(i);
             if s.kind != Kind::OwnStop || !s.live() || s.stale {
@@ -578,7 +612,8 @@ impl Lot {
 
     /// Own stop `i` has been touched, by the exchange's stamp `stamp_ms`.
     fn fired(&mut self, i: usize, stamp_ms: i64, at: Ns) {
-        let limit = self.own == Some(OwnStop::Limit);
+        // stood out, the lot's own sale does not wait for the limit at the further level
+        let limit = self.own == Some(OwnStop::Limit) && self.out_bps == 0;
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
@@ -1482,7 +1517,16 @@ impl Lot {
         if s.guess {
             return;
         }
-        self.close_fails = self.close_fails.saturating_add(1);
+        // the exchange's stop and the lot's own sale have both gone for the same coins
+        let twice = code == OVER_POSITION
+            && self.out_bps > 0
+            && self
+                .slots
+                .iter()
+                .any(|o| o.kind == Kind::OwnStop && o.id != EMPTY.id && (o.live() || o.done > 0));
+        if !twice {
+            self.close_fails = self.close_fails.saturating_add(1);
+        }
         let wait = if code == BELOW_LEAST {
             ns(LEAST_AGAIN_MS)
         } else if code == OVERLOADED {
@@ -1493,7 +1537,7 @@ impl Lot {
         self.retry = Some(at + wait);
         self.limit_spent |= s.kind == Kind::StopLimit;
         let due = self.refused_told.is_none_or(|t| at - t >= ns(NAG_MS));
-        if self.close_fails >= ALARM_AT && due {
+        if !twice && self.close_fails >= ALARM_AT && due {
             self.refused_told = Some(at);
             self.alarm(Alarm::Refused { id: s.id, code }, out);
         }
@@ -1853,11 +1897,12 @@ impl Lot {
 
     /// The coins that nothing reserves go out.
     fn close(&mut self, why: Exit, at: Ns, sig_ms: i64, ids: &mut Ids, out: &mut Out) {
+        let beside = self.beside();
         let reserved: Qty = self
             .slots
             .iter()
             .skip(TAKE)
-            .filter(|s| !s.stale)
+            .filter(|s| !(s.stale || beside && s.kind == Kind::OwnStop))
             .map(Slot::reserved)
             .sum();
         let entry = self.slot(ENTRY);

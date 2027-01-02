@@ -226,3 +226,24 @@ fn the_hands_word_that_a_stop_never_left_ends_it_and_nothing_more_is_sent() {
     }
     assert!(b.lot.done());
 }
+
+/// `own_stop_out`: a short's stops stand above its level, on a whole tick outward, and at a print of the level the lot sells all
+/// of it itself with no cancel.
+#[test]
+fn stood_out_a_shorts_stops_stand_above_and_the_level_is_the_lots_own() {
+    let (_, level) = armed();
+    let mut b = Bench::new(magma());
+    b.out.clear();
+    b.lot.stand_out(50);
+    b.lot.arm(OwnStop::Market, ns(T0), &mut b.ids, &mut b.out);
+    let sent = sends(&b.keep());
+    // 0.5 % above, up to the tick
+    let out = (level * 1_005 + 999 * TICK) / (1_000 * TICK) * TICK;
+    assert_eq!(
+        sent,
+        vec![
+            (Kind::OwnStop, out, coins(121.5)),
+            (Kind::OwnStop, out, coins(243.0)),
+        ]
+    );
+}

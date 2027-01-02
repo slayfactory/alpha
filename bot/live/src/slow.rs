@@ -78,6 +78,25 @@ fn filter(symbol: &serde_json::Value, kind: &str, field: &str) -> i64 {
         .unwrap_or(0)
 }
 
+/// The narrower side of each symbol's price band (`PERCENT_PRICE`), bps of the mark price; a symbol with none is not listed.
+pub fn price_bands(body: &[u8]) -> io::Result<Vec<(String, u32)>> {
+    const ONE: i64 = 100_000_000;
+    let v: serde_json::Value = serde_json::from_slice(body)?;
+    let list = v["symbols"]
+        .as_array()
+        .ok_or_else(|| io::Error::other("exchangeInfo without symbols"))?;
+    Ok(list
+        .iter()
+        .filter_map(|s| {
+            let up = filter(s, "PERCENT_PRICE", "multiplierUp");
+            let down = filter(s, "PERCENT_PRICE", "multiplierDown");
+            let room = (up.saturating_sub(ONE)).min(ONE.saturating_sub(down));
+            let bps = u32::try_from(room / 10_000).ok()?;
+            (up > 0 && down > 0).then_some((s["symbol"].as_str()?.to_string(), bps))
+        })
+        .collect())
+}
+
 /// The contracts of `exchangeInfo` that are `TRADING` with no settlement date.
 pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
     let v: serde_json::Value = serde_json::from_slice(body)?;
@@ -115,6 +134,28 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
 
 pub fn list(address: &Address) -> io::Result<Vec<Contract>> {
     trading(&address.rest()?.ok("/fapi/v1/exchangeInfo")?)
+}
+
+/// `own_stop_out` against the price bands of the contracts that are traded: `Err` names one whose band is narrower. The stop is
+/// never moved to fit.
+pub fn fits_the_bands(
+    out_bps: u32,
+    contracts: &[Contract],
+    bands: &[(String, u32)],
+) -> Result<(), String> {
+    let traded = |n: &str| contracts.iter().any(|c| c.crypto && c.name == n);
+    let narrow = bands.iter().find(|b| b.1 < out_bps && traded(&b.0));
+    match narrow {
+        Some((name, bps)) => Err(format!(
+            "own_stop_out {out_bps}: the price band of {name} is {bps} bps; the stop is not moved to fit"
+        )),
+        None => Ok(()),
+    }
+}
+
+/// [`price_bands`] of the exchange now.
+pub fn bands(address: &Address) -> io::Result<Vec<(String, u32)>> {
+    price_bands(&address.rest()?.ok("/fapi/v1/exchangeInfo")?)
 }
 
 /// Contracts whose largest market order is under `usd` at the last price: (name, the dollars it can carry).

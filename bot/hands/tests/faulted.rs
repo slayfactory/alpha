@@ -8,6 +8,16 @@ use super::*;
 fn full() -> bool {
     std::env::var_os("V_FULL").is_some()
 }
+/// `V_OWN`: every world arms the lots' own stops; `V_OUT=<bps>`: they stand that far beyond the level.
+fn own_everywhere() -> bool {
+    std::env::var_os("V_OWN").is_some()
+}
+fn stood_bps() -> u32 {
+    std::env::var("V_OUT")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0)
+}
 
 struct VRng(u64);
 impl VRng {
@@ -52,6 +62,8 @@ struct VF {
     /// One connection answers -1008 to everything, the other is well.
     sick: bool,
     dummies: bool,
+    /// `own_stop_out`, bps.
+    stood: u32,
 }
 #[derive(Clone, Debug)]
 struct VO {
@@ -65,6 +77,8 @@ struct VO {
     lot: usize,
     born: i64,
     ended: Option<i64>,
+    /// A stop's trigger, in hundredths.
+    trig: i64,
 }
 struct VX {
     f: VF,
@@ -195,6 +209,7 @@ impl VX {
             lot,
             born: self.now,
             ended: None,
+            trig: 0,
         });
         let i = self.orders.len() - 1;
         let o = self.orders[i].clone();
@@ -374,6 +389,7 @@ impl VX {
                     lot,
                     born: self.now,
                     ended: None,
+                    trig: vm(&p("triggerPrice")) / 10,
                 });
                 let t = T0 + self.now;
                 self.stream.push((self.now + 4, format!(r#"{{"e":"ALGO_UPDATE","E":{t},"T":{t},"o":{{"s":"{}","caid":"{id}","X":"NEW","ai":"7","rm":""}}}}"#, vsym(coin))));
@@ -451,9 +467,11 @@ struct Fleet {
     wire: Vec<(i64, usize, String)>,
     back: Vec<(i64, usize, String)>,
     answers: u32,
+    stood: u32,
 }
 impl Fleet {
-    fn new(n: usize, seed: u64, f: VF) -> Fleet {
+    fn new(n: usize, seed: u64, mut f: VF) -> Fleet {
+        f.own |= own_everywhere();
         let mut h = H::of(80, None, false);
         h.step(200);
         h.w.borrow_mut().exchange = true;
@@ -500,6 +518,7 @@ impl Fleet {
             wire: Vec::new(),
             back: Vec::new(),
             answers: 0,
+            stood: f.stood.max(stood_bps()),
         };
         for i in 0..n {
             fleet.enter(i, f.own);
@@ -524,6 +543,7 @@ impl Fleet {
             &mut self.out,
         );
         if own {
+            lot.stand_out(self.stood);
             lot.arm(OwnStop::Market, self.h.at(), &mut self.ids, &mut self.out);
         }
         self.lots.push((lot, coin, None));
@@ -555,7 +575,7 @@ impl Fleet {
                     let o = x.orders[i].clone();
                     x.event(&o, "TRADE", "FILLED", qty);
                 }
-                if o.kind == 'o' && px <= 9_500 {
+                if o.kind == 'o' && px <= o.trig {
                     let t = T0 + x.now;
                     let q = o.qty.min(x.pos[coin]);
                     let word = if q > 0 { "TRIGGERED" } else { "REJECTED" };
@@ -1762,4 +1782,23 @@ fn h4_calm_digests() {
         }
     }
     println!("H4 all {all:016x}");
+}
+
+/// The worlds with own stops, the stops at the level and stood 0.5 % beyond it: every lot ends, nothing is left and nothing is
+/// sold twice.
+#[test]
+fn stood_out_the_worlds_with_own_stops_end_flat() {
+    for f in vworlds().into_iter().filter(|f| f.own) {
+        for (stood, seed) in [0, 50]
+            .into_iter()
+            .flat_map(|o| (1..=4).map(move |s| (o, s)))
+        {
+            let r = vrun(2, seed, VF { stood, ..f }, 40_000, false);
+            assert!(
+                r.done && r.zero && r.books == 0,
+                "{} {stood} {seed}",
+                f.name
+            );
+        }
+    }
 }
