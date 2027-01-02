@@ -1,0 +1,313 @@
+# ==== anc.py
+# critic's check over stored lot tables (no tape): rebuild the anchor, then other ways to join the same rows
+import glob,os,subprocess,sys,collections,csv
+M='/root/tk1129-xq2/money/4,11,294'; G='/root/tk1129-mk/gap'; O='/root/tk1129-sf-critic'
+P='02 03 04 05 06 07 08 09 10 11 12a 12b'.split()
+MAKER=0.00014; TAKER=0.00035
+def zr(f): return subprocess.run(['zstd','-dcq',f],stdout=subprocess.PIPE,check=True).stdout.decode().split('\n')
+def load(arm,dir=M):
+    out=[]
+    for p in P:
+        for f in sorted(glob.glob('%s/p%s/%s/lots-*.zst'%(dir,p,arm))):
+            L=zr(f); h=L[2].split('\t')
+            for l in L[3:]:
+                if l: out.append((p,f,l.split('\t')))
+    return out
+def key(r):  # stream grid coin sd signal
+    f=r; send=int(f[4]); arr=int(f[5]); sig=send-3 if arr-send==8 else send
+    return (f[0],f[1],f[2],f[3],sig)
+def tw(f): return (f[0],f[1],f[2],f[3],f[5])
+NET=13; NETM=15
+# stops' share
+S={}
+with open('/dev/shm/tk1125-day31/site-new/4/root/lots.tsv',encoding='utf8') as fh:
+    rd=csv.DictReader(fh,delimiter='\t')
+    for r in rd:
+        if r['stop_px'] and r['t_arrive_ms']:
+            S[(r['coin'],str(int(float(r['sd']))),r['t_arrive_ms'])]=abs(1-float(r['stop_px'])/float(r['p_in']))
+def netL(s,sd): # limit at the level, maker both legs
+    return -s-MAKER-MAKER*(1-sd*s)
+# ==== chk2.py
+from anc import *
+SS={(c,sd,int(a)-4):s for (c,sd,a),s in S.items()}
+def share(f):
+    k=key(f); s=SS.get((f[2],f[3],k[4]))
+    if s is not None: return s,'site'
+    size=float(f[8])
+    if size<499.99: return 5/size-MAKER-TAKER,'size'
+    return None,'none'
+if __name__=='__main__':
+    st={key(f):float(f[NET]) for _,_,f in load('ctl-stored-c')}
+    wk={key(f):float(f[NET]) for _,_,f in load('ctl-walk-c')}
+    own={tw(f):f for _,_,f in load('door-own-c')}
+    agg=collections.defaultdict(lambda:[0,0,0,0,0,0]); ex=[]
+    for p,fn,f in load('door-lim-c'):
+        n=float(f[NET]); of=own.get(tw(f)); o=float(of[NET]) if of else n
+        if abs(n-o)<=1e-9: continue
+        s,src=share(f); v4=f[0]=='v4'
+        sz=min(float(f[8]),500 if v4 else 300)*(1-float(f[11]))
+        if s is None: agg[(v4,src,'?')][0]+=1; continue
+        nl=netL(s,int(f[3])); kind='at level' if abs(n-nl)<2e-5 else ('above' if n>nl else 'below')
+        a=agg[(v4,src,kind)]; a[0]+=1; a[1]+=sz; a[2]+=(n-nl)*sz; a[3]+=(n-o)*sz; a[4]+=(nl-o)*sz
+        d=st.get(key(f),0)-wk.get(key(f),0); a[5]+=d*sz
+        if kind=='above' and v4 and src=='site': ex.append(((n-nl)*sz,f[2],f[3],f[4],f[6],int(f[12])-int(f[6]),round((n-nl)*1e4),round((o-nl)*1e4)))
+    print('v4? src kind lots order$ lim-level$ lim-own$ level-own$ eng-own$')
+    for k in sorted(agg,key=str): print(k,[round(x/4,1) for x in agg[k]])
+    ex.sort(reverse=True)
+    for e in ex[:24:2]: print(e)
+    ms=sorted(e[5] for e in ex); print('exit ms after the fill, above: p25 p50 p75',ms[len(ms)//4],ms[len(ms)//2],ms[3*len(ms)//4])
+    b=sorted(e[6] for e in ex); print('bps above the level p25 p50 p75 p90',b[len(b)//4],b[len(b)//2],b[3*len(b)//4],b[9*len(b)//10])
+# ==== build.py
+from anc import *
+from chk2 import share
+def lvl(f):
+    s,src=share(f)
+    if f[0]!='v4' and src!='site':
+        size=float(f[8])
+        if size>=499.99: s=0.0085
+        elif s is None or not 0.0075<=s<=0.0125: s=0.0100
+    return None if s is None else netL(s,int(f[3]))
+st={};wk={}
+for _,_,f in load('ctl-stored-c'): st[key(f)]=(float(f[NET]),min(float(f[8]),500 if f[0]=='v4' else 300))
+for _,_,f in load('ctl-walk-c'): wk[key(f)]=float(f[NET])
+# lim at a flat 4 ms from the gap rows: own + (lim-own), keyed by fill
+g={}
+for p in P:
+    for fn in glob.glob(G+'/p%s/gap-*.tsv'%p):
+        for l in open(fn,encoding='utf8'):
+            x=l.rstrip('\n').split('\t'); r=float(x[8]); g[(x[0]=='v4',x[1],x[2],x[3],x[4])]=float(x[11])/r if r>0 else 0.0
+lk={}
+miss=0
+for _,_,f in load('ctl-walk-c'):
+    d=g.get((f[0]=='v4',f[1],f[2],f[3],f[6]))
+    if d is None: miss+=1; d=0.0
+    lk[key(f)]=wk[key(f)]+d
+print('gap rows not joined',miss)
+def means(ref):
+    a=collections.defaultdict(lambda:[0,0])
+    for k,(n,z) in st.items():
+        if k in ref: a[k[0]][0]+=(n-ref[k])*z; a[k[0]][1]+=z
+    return {k:v[0]/v[1] for k,v in a.items()}
+mO=means(wk); mL=means(lk); print('means bps own',{k:round(v*1e4,1) for k,v in mO.items()},'lim',{k:round(v*1e4,1) for k,v in mL.items()})
+def diff(k,ref,m): return st[k][0]-ref[k] if k in st and k in ref else m[k[0]]
+def build(arm,ownarm):
+    base=load(arm); own={tw(f):f for _,_,f in load(ownarm)}
+    files=collections.defaultdict(lambda:collections.defaultdict(list)); tally=collections.Counter()
+    for p,fn,f in base:
+        k=key(f); n=float(f[NET]); of=own.get(tw(f)); o=float(of[NET]) if of else n
+        closed=abs(n-o)>1e-9; dO=diff(k,wk,mO); dL=diff(k,lk,mL); v={}
+        v['old']=n if closed and dO<-0.01 else n+dO
+        v['new']=n if closed and dL<-0.01 else n+dL
+        v['every']=n+dL
+        v['did']=n+dO
+        v['own']=o+dO
+        if not closed: v['lev']=n+dO; v['lev0']=n
+        else:
+            nl=lvl(f)
+            if nl is None: v['lev']=n+dO; v['lev0']=n; tally['no level']+=1
+            elif n>=nl-2e-5: v['lev']=nl; v['lev0']=nl; tally['level']+=1
+            else: v['lev']=n+min(0,dO); v['lev0']=n; tally['below']+=1
+        for name,x in v.items():
+            h=list(f); h[NET]=repr(x)
+            if name=='own' and of: h=list(of); h[NET]=repr(x)
+            files[name][(p,fn)].append('\t'.join(h))
+    print(arm,dict(tally))
+    for name,ps in files.items():
+        for (p,fn),ls in ps.items():
+            head=zr(fn)[:3]; d='%s/t/%s/%s/p%s'%(O,name,arm,p); os.makedirs(d,exist_ok=True)
+            out=os.path.join(d,os.path.basename(fn))
+            subprocess.run(['zstd','-q','-f','-o',out],input=('\n'.join(head+ls)+'\n').encode(),check=True)
+if __name__=='__main__':
+    for a in ('door-lim-v4','door-lim-c','half-lim-c'): build(a,a.replace('-lim-','-own-'))
+# ==== base3.py
+# the executor's rule on my stored tables: touched = the engine's `how` stop or the two sales apart; early = by the touch's own bound
+import sys
+MO=sys.argv[2] if len(sys.argv)>2 else None
+import anc
+if MO: anc.M=MO
+from anc import *
+from build import *
+arm=sys.argv[1]; tag=sys.argv[3] if len(sys.argv)>3 else ''
+ownarm=arm.replace('-lim-','-own-')
+gp={}
+for p in P:
+    for fn in glob.glob(G+'/p%s/gap-*.tsv'%p):
+        for l in open(fn,encoding='utf8'):
+            x=l.rstrip('\n').split('\t'); gp[(x[0]=='v4',x[1],x[2],x[3],x[4])]=(x[5],int(x[12]),int(x[13]))
+how={key(f):gp.get((f[0]=='v4',f[1],f[2],f[3],f[6])) for _,_,f in load('ctl-walk-c',anc.M)}
+base=load(arm,anc.M); own={tw(f):f for _,_,f in load(ownarm,anc.M)}
+files=collections.defaultdict(lambda:collections.defaultdict(list)); t=collections.Counter(); u=collections.Counter()
+for p,fn,f in base:
+    k=key(f); n=float(f[NET]); of=own.get(tw(f)) or f; o=float(of[NET]); dO=diff(k,wk,mO)
+    h=how.get(k); nl=lvl(f); apart=abs(n-o)>1e-9
+    touched=apart or (h is not None and h[0].startswith('stop') and nl is not None)
+    sz=min(float(f[8]),500 if f[0]=='v4' else 300)*(1-float(f[11])); ow=o+dO; v={}
+    v['own']=(of,ow)
+    if not touched or nl is None: lev=ow; w='colour' if not touched else 'no level'; fx=of
+    else:
+        lev=nl if n>=nl-2e-5 else n+min(0,dO); fx=f; w='same print' if not apart else ('level' if n>=nl-2e-5 else 'below')
+    e=int(f[12])-k[4]
+    for S in (5,9,16):
+        early=touched and e<=S+1
+        v['st%d'%S]=(of,ow) if early else (fx,lev)
+    if touched: t[w]+=1; u[w]+=(lev-ow)*sz; t[w+' early9']+= e<=10
+    v['best']=(fx,lev) if lev>ow else (of,ow)
+    for name,(g0,x) in v.items():
+        q=list(g0); q[NET]=repr(x); files[name+tag][(p,fn)].append('\t'.join(q))
+print(arm,{a:b/4 for a,b in t.items()},'level less own, raw $',{a:round(b/4) for a,b in u.items()})
+for name,ps in files.items():
+    for (p,fn),ls in ps.items():
+        d='%s/t/%s/%s/p%s'%(O,name,arm,p); os.makedirs(d,exist_ok=True)
+        subprocess.run(['zstd','-q','-f','-o',os.path.join(d,os.path.basename(fn))],input=('\n'.join(zr(fn)[:3]+ls)+'\n').encode(),check=True)
+# ==== mixw.py
+# the year (stop at its level, standing from +S ms) by crowd wait 4 / 7 / 11 / 22 and by the live dummies' waits; stored tables only
+import sys,random
+from anc import *
+from chk2 import share
+M22='/root/tk1129-xq2/money/22,22,294'
+E=[2,2,2,3,3,3,4,4,4,4,4,5,5,6,7,7,8,8,24,32,5,7,4,9,8,8,4,5,10,9,3,3,5,6,6,7,7]   # 37 live dummies over 294 prints, 2.01
+STICK=[5,7,4,9,8,8,4,5,10,9]
+st=sys.argv[1]; full='door-lim-'+st
+def lvl(f):
+    s,src=share(f)
+    if f[0]!='v4' and src!='site':
+        z=float(f[8])
+        if z>=499.99: s=0.0085
+        elif s is None or not 0.0075<=s<=0.0125: s=0.0100
+    return None if s is None else netL(s,int(f[3]))
+sto={key(f):float(f[NET]) for _,_,f in load('ctl-stored-c')}; wk={key(f):(float(f[NET]),min(float(f[8]),500 if f[0]=='v4' else 300),f[6]) for _,_,f in load('ctl-walk-c')}
+a=collections.defaultdict(lambda:[0,0])
+for k,n in sto.items():
+    if k in wk: a[k[0]][0]+=(n-wk[k][0])*wk[k][1]; a[k[0]][1]+=wk[k][1]
+mean={k:v[0]/v[1] for k,v in a.items()}
+gp={}
+for p in P:
+    for fn in glob.glob(G+'/p%s/gap-*.tsv'%p):
+        for l in open(fn,encoding='utf8'):
+            x=l.split('\t'); gp[(x[0]=='v4',x[1],x[2],x[3],x[4])]=(x[5].startswith('stop'),int(x[11]))
+how={k:gp.get((k[0]=='v4',k[1],k[2],k[3],wk[k][2])) for k in wk}
+def conv(f,own=None,S=9):
+    k=key(f); n=float(f[NET]); d=sto[k]-wk[k][0] if k in sto and k in wk else mean[k[0]]
+    nl=lvl(f); h=how.get(k); q=list(f); e=int(f[12])-k[4]
+    touched=(own is not None and abs(n-own)>1e-9) or (nl is not None and (abs(n-nl)<2e-5 or (h and h[0] and h[1]-4>=int(f[6]))))
+    if not touched or nl is None or e<=S+1: x=(own if own is not None and touched else n)+d
+    elif n>=nl-2e-5: x=nl
+    else: x=n+min(0,d)
+    q[NET]=repr(x); return q
+def tab(arm,dir=M,ow=None):
+    own={tw(f):float(f[NET]) for _,_,f in load(ow,dir)} if ow else {}
+    out={}
+    for p,fn,f in load(arm,dir): out[key(f)]=(p,fn,conv(f,own.get(tw(f))))
+    return out
+T={4:tab('q0-lim-'+st),7:tab('halfwait-lim-'+st),11:tab(full,M,'door-own-'+st),22:tab(full,M22,'door-own-'+st)}
+calm={key(f) for _,_,f in load('skip-lim-'+st)}
+snd=lambda k:(k[0],k[2],k[3],k[4])
+crowd={snd(k) for w in (4,7,11) for k in T[w]}-{snd(k) for k in calm}
+T[22]={k:v for k,v in T[22].items() if snd(k) in crowd}
+def near(e): return 4 if e<=5 else 7 if e<=8 else 11 if e<=16 else 22
+def write(name,pick):
+    files=collections.defaultdict(list)
+    for w in T:
+        for k,(p,fn,q) in T[w].items():
+            s=snd(k)
+            if (pick[s] if s in crowd else 4)==w:
+                files[(p,os.path.basename(fn))].append((int(q[4]),'\t'.join(q)))
+    src={(p,os.path.basename(fn)):fn for p,fn,_ in T[4].values()}
+    for (p,b),ls in files.items():
+        d='%s/t/%s/%s/p%s'%(O,name,full,p); os.makedirs(d,exist_ok=True)
+        fn=src.get((p,b)) or '%s/p%s/%s/%s'%(M,p,full,b)
+        subprocess.run(['zstd','-q','-f','-o',os.path.join(d,b)],input=('\n'.join(zr(fn)[:3]+[l for _,l in sorted(ls)])+'\n').encode(),check=True)
+MODE=sys.argv[2]
+if MODE=='live':
+    C=sorted(crowd)
+    for i in range(6):
+        r=random.Random(i); boot=[r.choice(E) for _ in E]; write('live%d'%i,{s:near(r.choice(boot)) for s in C})
+    for i in range(3):
+        r=random.Random(50+i); boot=[r.choice(STICK) for _ in STICK]; write('stick%d'%i,{s:near(r.choice(boot)) for s in C})
+    def raw(w): 
+        z=500 if st=='v4' else 300
+        return sum(float(q[NET])*min(float(q[8]),500 if k[0]=='v4' else 300)*(1-float(q[11])) for k,(p,fn,q) in T[w].items() if snd(k) in crowd)/4, sum(snd(k) in crowd for k in T[w])/4
+    print(st,'crowded sends',len(crowd),'raw $ | lots of crowded by wait',{w:(round(raw(w)[0]),round(raw(w)[1])) for w in T})
+
+
+    write('w22',{s:22 for s in C})
+
+if MODE=='rest':
+    import datetime
+    own={key(f):(p,fn,f) for p,fn,f in load('door-own-'+st)}; lim={key(f):(p,fn,f) for p,fn,f in load(full)}
+    V=collections.defaultdict(lambda:collections.defaultdict(list)); day=collections.defaultdict(lambda:[0,0,0]); won=collections.Counter()
+    for k,(p,fn,f) in lim.items():
+        o=own.get(k,(p,fn,f))[2]; on=float(o[NET]); d=sto[k]-wk[k][0] if k in sto and k in wk else mean[k[0]]
+        ow=list(o); ow[NET]=repr(on+d); b=(p,fn)
+        lv={S:conv(f,on,S) for S in (5,9,16)}
+        V['s5'][b].append(lv[5]); V['s16'][b].append(lv[16])
+        V['best'][b].append(ow if float(ow[NET])>=float(lv[9][NET]) else lv[9])
+        if snd(k) not in crowd: V['calmown'][b].append(ow); V['calmlev'][b].append(lv[9])
+        z=min(float(f[8]),500 if k[0]=='v4' else 300)*(1-float(f[11]))/4; g=(int(f[6])+4*3600000)//86400000
+        day[g][0]+=float(ow[NET])*z; day[g][1]+=float(lv[9][NET])*z
+    for n,fs in V.items():
+        for (p,fn),ls in fs.items():
+            dd='%s/t/%s/%s/p%s'%(O,n,full,p); os.makedirs(dd,exist_ok=True)
+            subprocess.run(['zstd','-q','-f','-o',os.path.join(dd,os.path.basename(fn))],input=('\n'.join(zr(fn)[:3]+['\t'.join(q) for q in ls])+'\n').encode(),check=True)
+    import math
+    for nm,lo,hi in (('year',20485,20818),('feb-jul',20485,20665),('oct-18dec',20727,20805)):
+        x=[day[g] if g in day else [0,0,0] for g in range(lo,hi+1)]; n=len(x)
+        def se(v): m=sum(v)/n; return sum(v),math.sqrt(sum((q-m)**2 for q in v)*n/(n-1))
+        print(st,nm,'raw $ own %.0f +- %.0f | level %.0f +- %.0f | own-level %.0f +- %.0f'%(se([q[0] for q in x])+se([q[1] for q in x])+se([q[0]-q[1] for q in x])))
+# ==== deal3.sh
+#!/bin/bash
+# year only, one processor a unit
+set -euo pipefail
+cd /root/tk1129-sf-critic; export LC_ALL=C.UTF-8; a=$1; shift
+for n in "$@"; do d=r/$n/$a; mkdir -p $d; row='v4 road=4'; case $a in *-c) row='d4 life=40 caps=300 room=500 road=4';; esac
+ printf 'V %s: %s\n' $a "$row" > $d/year.rows
+ /dev/shm/tk1125-dec31/bin/alpha-rows --threads 1 --extra --one-deposit --rows $d/year.rows t/$n/$a/p*/*.zst > $d/year.tsv 2> $d/year.err
+ awk -F'\t' -v n=$n -v a=$a 'BEGIN{OFS="\t"} $1=="row" && $4=="all"{print n,a,"year",$7,$9,$10,$12,$13}' $d/year.tsv >> yr-$a.tsv; done; echo DONE-$a
+# ==== live.py
+import glob,statistics as S,random
+R=[]
+for f in sorted(glob.glob('/root/bot-page/run/live/dummies-*.tsv')):
+    h=None
+    for l in open(f):
+        x=l.rstrip('\n').split('\t')
+        if x[0]=='coin': continue
+        if x[3]!='-' : continue
+        sig=int(x[4]); st=max(int(x[7]),int(x[8])); 
+        if st==0: continue
+        sent=(int(x[5])+int(x[6]))/1e6
+        a=int(x[13]) if len(x)>13 and x[13] else None
+        R.append((x[2],x[0],sig,sent-sig,st-sent,st-sig,a,x[11]))
+def show(n,v):
+    if not v: print(n,'none'); return
+    E=sorted(r[5] for r in v); q=sorted(r[4] for r in v); nw=sorted(r[3] for r in v)
+    p=lambda a,z:a[min(len(a)-1,int(len(a)*z))]
+    print('%-28s n %3d coins %2d | E p10 %d p50 %d p75 %d p90 %d max %d mean(<=60) %.1f | send->stamp p50 %.1f p75 %.1f p90 %.1f max %.0f | heard late p50 %.1f p90 %.1f | E<=6: %d, 7-10: %d, >=11: %d'%(n,len(v),len({r[1] for r in v}),p(E,.1),p(E,.5),p(E,.75),p(E,.9),E[-1],S.mean([min(e,60) for e in E]),p(q,.5),p(q,.75),p(q,.9),q[-1],p(nw,.5),p(nw,.9),sum(e<=6 for e in E),sum(7<=e<=10 for e in E),sum(e>=11 for e in E)))
+    return E
+show('all',R)
+W=[r for r in R if r[6] is not None]
+show('with aggs, <=294',[r for r in W if r[6]<=294])
+c=[r for r in W if r[6]>294]
+show('over 294',c); show('295-660',[r for r in W if 294<r[6]<=660]); show('661+',[r for r in W if r[6]>660])
+show('over 294, crowd kind',[r for r in c if r[0]=='crowd']); show('over 294, stick/bounce',[r for r in c if r[0]!='crowd'])
+print(sorted((r[6],r[5],round(r[4],1),round(r[3],1),r[0][0],r[1]) for r in c))
+E=[min(r[5],60) for r in c]; n=len(E)
+if n:
+    sd=S.pstdev(E); sq=S.pstdev([r[4] for r in c]); print('n',n,'sd of E',round(sd,1),'of send->stamp',round(sq,1))
+# ==== need.py
+# item 4: $ by crowd wait, its slope, and the dummies needed
+import statistics as S,math
+E=[2,2,2,3,3,3,4,4,4,4,4,5,5,6,7,7,8,8,24,32,5,7,4,9,8,8,4,5,10,9,3,3,5,6,6,7,7]
+ST=[5,7,4,9,8,8,4,5,10,9]
+Y={'v4':{4:5525,7:4268,11:3059,22:2675},'c':{4:9970,7:8241,11:5907,22:None}}
+def f(s,e):
+    y=Y[s]; p=[(w,v) for w,v in y.items() if v]
+    if e<=4: return p[0][1]
+    for (a,A),(b,B) in zip(p,p[1:]):
+        if e<=b: return A+(B-A)*(e-a)/(b-a)
+    return p[-1][1]
+for nm,X in (('all 37',E),('stick/bounce 10',ST)):
+    for s in ('v4','c'):
+        v=[f(s,e) for e in X]; m=S.mean(v); sd=S.stdev(v)
+        print(nm,s,'year %.0f, sd of one dummy %.0f, error %.0f (%.1f %%), dummies for 15 %% at two errors %.0f'%(m,sd,sd/math.sqrt(len(v)),sd/math.sqrt(len(v))/m*100,(2*sd/(0.15*m))**2))
+for d in (0,2,4):
+    print('real entry waits',d,'ms more than a dummy:',{s:round(S.mean([f(s,e+d) for e in E])) for s in ('v4','c')})
