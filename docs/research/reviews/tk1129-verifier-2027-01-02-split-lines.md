@@ -1,4 +1,89 @@
-# TK-1129 verifier: `lines split`, and the bot's CI in legs, 2 January 2027
+# TK-1129 verifier: `lines split`, second reading, 2 January 2027
+
+**RETURN `t3/tk1129-split-lines` @ `be55b018cab2d30c0219bd993fe36c9d1da0449b`, for one paragraph of its page.** The new reading rule calls it a gain with no split at all: in 11 of 11 storms. The code, the alarm and the switch need nothing more; the text to put in is below.
+
+- Scope vs owner words: «над посмотреть сколько реально очередь задержки и все прочее и вытащить попробовать максимальный профил» - the queue is measured right only if the yardstick is. This one measures the road from Japan to Germany.
+- Speed first: base 8 min of CI, read and not rerun. Only the diff from `ba6ce1b19` was read; the rule was tried on files that exist already (under a minute). Two reads of Tokyo's processor counters, 20 and 60 s, and Amazon's credit figures; nothing changed there.
+
+## 2. The rule, tried where there is nothing to find
+
+The same program stood in Tokyo and on srv in the same hour (1 January, 14:04 - 15:02 UTC, 3 463 common seconds), with the same unsplit lines of our 482 coins (`kb/task/TK-1129/split-control.py.txt`). The page's rule, word for word, needs «Tokyo's excess the smaller in 8 of 10, the middle difference 10 ms»:
+
+| storms by prints a second | Tokyo's excess the smaller | middle difference | excess, Tokyo / srv |
+|---|---|---|---|
+| 3 000 and more | **11 of 11** | **56 ms** | 0.3 / 56 ms |
+| 5 000 and more | **8 of 8** | **147 ms** | 8 / 187 ms |
+
+- **Why:** the excess is not the same quantity there. A burst has to cross a road of 270 ms and back, and srv's lines break on it. In the evening's seven storm minutes srv lost ids in every one, 8 - 385 000 each; the dry bot wrote 199 connection events that day.
+- The evening says the same by minutes (late at 90 of 100): Tokyo the smaller in 10 of 11 storms, no split anywhere.
+- «8 of 10 and 10 ms» itself is a fair bar: a coin passes 8 of 10 in 5.5 % of cases. Only the control is wrong.
+
+**The better control, in one line: an `ours` line beside the split in the same process, compared in the same second.** It is 5 connections and no more bytes than now: in storms `ours` is 0.48 of `full`, so 3 x 0.48 = 1.44 against today's 1.48. It needs a little code, so it may come after the switch.
+
+**What is known without it.** Tonight's `full` and `ours` are such a pair already:
+
+| storms | `ours`, with half the bytes, the quicker | middle difference |
+|---|---|---|
+| `full` over 15 000 a second | 11 of 14 | 18 ms |
+| `first` over 15 000 a second | 5 of 5 | 38 ms |
+
+A coin gives 11 of 14 in 3 % of cases. The two lines stood on different addresses, which this does not part. That is the ground for trying the split; the split's own storms cannot be read for a gain yet.
+
+**Text for § 5, in place of the bullet «So a control in the same seconds» and its rule:**
+
+> - **No word on the gain from split storms alone.** srv is no control: with no split on either side Tokyo's excess was the smaller in 11 of 11 storms, by 56 ms in the middle (the verifier's count). The ground for the split is the pair of one machine and one second, tonight's `full` and `ours`: half the bytes were quicker in 11 of 14 storms, 18 ms in the middle.
+> - **The control to build:** an `ours` line beside the split in the same process. Each storm gives one pair: the late middle of that line against the groups' lines, each less its own usual, **one line against one line, not the quicker of two**. The split pays if it is the quicker in at least 8 of the first 10 storms and the middle difference is 10 ms or more.
+
+**One wrong number beside it:** «How long a group is shut: … up to 14.8 s when two lines stand and say nothing». The 14.8 s pass **before** it is shut: nothing tells of it, its coins are open and hear no print. The longest time shut, by reading the code, is some 40 s a round, when two addresses do not answer.
+
+The rest of repair 3 stands as measured: the sale by empty bars, a split only with `own_stop limit | market`, 65 blind coins.
+
+## 1. The alarm
+
+- **The page takes it.** The line is `{ns} alarm group 0: both lines gone: …` with tabs between the three; `run.rs` passes the kind `alarm` to `words`, and the new phrase is found inside the text. Read, not run: no test holds the page's side.
+- **The return reads right:** kind `group 0`, «a line stands again: its coins are open, each after its own gap». The page does not show it, so «входы по ней закрыты» stays there alone after a shut of one second. Better, whenever the file is next touched: «входы по ней закрыты, пока линия не вернётся».
+- **No false alarm at a start:** a group counts only once a line of it has stood (`born`).
+- The list of coins in trouble (the live-day branch) skips it, as it names no coin. An entry refused meanwhile carries the word `Gap`; the live-day comparison calls that unexplained and stops, so look for this alarm first.
+
+## 3. The switch in Tokyo
+
+GC 53234918762 and Quality 53234918603: success on the head, all legs. Merging with master `3be454636` and with the live-day branch gives no conflict. **The switch itself is ready**, in a quiet hour, no lot held, `own_stop` `limit` or `market`, `lines split 2`.
+
+**The first 10 minutes** (this replaces the list of the first reading; the changed words are in 2 and 3):
+
+1. At the start, on stdout: `group 0: N coins, M trades in the last 24 h` and the same for group 1; the two M near each other, none `0 trades`. `DIR/groups.tsv` is new.
+2. Minute 1, in `events-DATE.log`: four times `connection … Up`. **No line `alarm` + `group 0|1: both lines gone`**, no `ALARM: group` on stderr, nothing about «обе линии одной группы» on the owner's page.
+3. If one came: the line `group 0` + `a line stands again` must follow within some 2 s. No return in 60 s = go back.
+4. `lines-DATE.tsv`: `g0` and `g1`, each on two different addresses, each with prints; `first_share` of a pair adds up to 1. Write down `bytes` of `g0` against `g1`.
+5. `minutes-DATE.tsv`, each minute: `inside_p50_us` 51 - 58 now, back if over 100 three minutes running; `inside_p99_us` 169 - 330 now, back if over 700 three minutes running; `missing`, `ring_lost`, `bad` 0.
+6. Memory of the bot 156 MB, back if over 250 MB or swap grows.
+7. The processor, below, at minute 1 and minute 11.
+8. Minute 18 and later: the warm-up is over and entries come again.
+
+**The one processor number: the share of a core the first thread takes.** One thread reads every line, so this decides whether it keeps up in a storm.
+
+```
+P=$(pgrep -x alpha-bot-live); T=$(dirname $(grep -lx bot-engine /proc/$P/task/*/comm)); date -u +%T; cut -d' ' -f14,15 $T/stat
+```
+
+Twice, 600 s apart (tried tonight, it works). The growth of the two numbers together, over 600, is the share in per cent.
+
+| | share of a core | growth in 600 s |
+|---|---|---|
+| tonight, two lines, 2.5 h | 8.5 % | 5 100 |
+| tonight, one calm minute (02:37 UTC, 1 900 prints a second over both lines) | 6.9 % | 4 150 |
+| expected with `split 2`: at most srv's ratio of split to unsplit, 1.44 | 7 - 12 % | 4 200 - 7 300 |
+| **go back** | **over 15 %** | **over 9 000** |
+
+The limit is mine, about twice a calm minute of tonight, and holds for an ordinary flow (1 500 - 3 000 prints a second over all lines). It replaces «its share of a core over 25 %» of the first reading, which was too loose. Time for one print would be a worse yardstick: 27 µs over the night, 36 in the calm minute. In a storm the split should help the thread: 0.96 of `full`'s bytes to read instead of 1.48.
+
+**Not a reason to go back, but to know:** the machine's processor credits have been at **0 since 14:00 UTC on 1 January**. It earns for 10 % of both cores and uses 13 - 14 % by Amazon's count, so it lives on borrowed credits: 58 so far, about 4 more an hour. Its mode is `unlimited`, so nothing slows down. By my memory of the price list they are paid for beyond 288, in some 2 days, at under 0.1 $ a day. **Never set that mode to `standard`:** the cores would be cut to 10 % at once.
+
+**The way back:** `lines full+ours` in the settings and one restart, no lot held; 17 minutes without entries.
+
+---
+
+# First reading, of `ba6ce1b19`, and the bot's CI in legs (2 January 2027)
 
 **RETURN `t3/tk1129-split-lines` @ `ba6ce1b19c85b1bcd11c2cecd0639e651ee0ad1a`, for its page, not for its code.** The rule that is to judge the first storms would pass tonight's lines as they are, with no split at all: it holds the **middle** second against numbers that are **means**. The code stood every attack; the repair is § 5 of `lines.md` and one word in `disk.rs`.
 
@@ -85,7 +170,7 @@ A made exchange whose stops fire; a short from 103.479, own stop 104.799, far st
 
 The attacks: `kb/task/TK-1129/split-attack.rs.txt`.
 
-## Switching it on in Tokyo: the first 10 minutes
+## Switching it on in Tokyo: the first 10 minutes (replaced by the list above)
 
 Before: a quiet hour, no lot held, `own_stop` is `limit` or `market`, the new build is in. The older build refuses the line `lines split`, so the way back to an older binary begins with the settings. Tonight without a split (01:58 - 02:00 UTC), to compare with:
 

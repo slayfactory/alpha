@@ -1,0 +1,39 @@
+# the page's rule on two machines with no split, second by second: lines-probe in Tokyo and on srv, 1 January 14:0x - 15:0x UTC
+import collections, statistics as st
+def read(p):
+    d=collections.defaultdict(dict)
+    for l in open(p):
+        if l[0]=='#': continue
+        f=l.rstrip('\n').split(',')
+        try: d[int(f[0])][f[1]]=(int(f[2]),float(f[4]),float(f[5]),float(f[6]))
+        except (ValueError,IndexError): pass
+    return d
+T=read('/data/tk1129-lines/tokyo/lines.csv'); S=read('/data/tk1129-lines/20270101-1403.csv')
+both=sorted(t for t in set(T)&set(S) if all(k in T[t] and k in S[t] for k in ('W1','W2')))
+print('seconds on both',len(both),'sets',sorted({k for t in both[:50] for k in T[t]}))
+def val(D,t,i,names): return min(D[t][n][i] for n in names)
+def storms(ts,gap=60):
+    g=[]
+    for t in ts:
+        if g and t-g[-1][-1]<gap: g[-1].append(t)
+        else: g.append([t])
+    return g
+n=lambda t:max(T[t]['W1'][0],T[t]['W2'][0])
+for lo in (3000,5000,7000):
+    ts=[t for t in both if n(t)>=lo]; g=storms(ts)
+    for i,nm in ((1,'p50'),(2,'p90')):
+        calm=[t for t in both if n(t)<1500]
+        W=('W1','W2')
+        ut,us=st.median(val(T,t,i,W) for t in calm),st.median(val(S,t,i,W) for t in calm)
+        d=[st.median(val(S,t,i,W)-us for t in s)-st.median(val(T,t,i,W)-ut for t in s) for s in g]
+        if d: print(f'>= {lo}: {len(ts)} s, {len(g)} storms, {nm}: usual T {ut:.1f} S {us:.1f}; Tokyo excess smaller in {sum(x>0 for x in d)} of {len(d)}, middle difference {st.median(d):.1f} ms, mean {st.mean(d):.1f}', [round(x,1) for x in sorted(d)][:40])
+        # srv beside itself as a second check: the excess of srv and of Tokyo alone
+        if d: print('     excess Tokyo middle %.1f, srv middle %.1f'%(st.median(st.median(val(T,t,i,W)-ut for t in s) for s in g),st.median(st.median(val(S,t,i,W)-us for t in s) for s in g)))
+# the pair inside one machine and the same seconds: split against unsplit
+for D,nm in ((T,'Tokyo'),(S,'srv')):
+    for pair in (('S4','W1'),('S8','W2'),('S4+S8','W1+W2')):
+        ts=[t for t in both if n(t)>=5000 and all(p in D[t] for p in pair)]
+        if ts:
+            d=[D[t][pair[1]][2]-D[t][pair[0]][2] for t in ts]
+            g=storms(ts); dd=[st.median(D[t][pair[1]][2]-D[t][pair[0]][2] for t in s) for s in g]
+            print(nm,pair,'p90: seconds',len(ts),'split quicker',sum(x>0 for x in d),'| storms',len(g),'split quicker in',sum(x>0 for x in dd),'middle diff %.1f'%st.median(dd))
