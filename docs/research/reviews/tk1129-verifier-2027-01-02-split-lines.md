@@ -1,0 +1,126 @@
+# TK-1129 verifier: `lines split`, and the bot's CI in legs, 2 January 2027
+
+**RETURN `t3/tk1129-split-lines` @ `ba6ce1b19c85b1bcd11c2cecd0639e651ee0ad1a`, for its page, not for its code.** The rule that is to judge the first storms would pass tonight's lines as they are, with no split at all: it holds the **middle** second against numbers that are **means**. The code stood every attack; the repair is § 5 of `lines.md` and one word in `disk.rs`.
+
+**LAND `t3/tk1057-bot-ci-split` @ `a6dfe7f2fe5afb1a9552674cfdb5212951e5ecb2`** (last section). Landing it first makes the repair's CI 8 minutes instead of 27 - 31.
+
+- Scope vs owner words: «Ну то есть дохуя лишнего слушае и из за этого в тч бекпреша был» · «Надо просчитать риски роста бекпрешура и других метрик расширяющих ртт и как их либо избежать либо частично нивелировать хотяб»: a setting, off when absent, that parts our coins over more connections; no extra rule or service, so «ничего дополнительного без согласования не берем» is kept. Switching it on in Tokyo is not part of the branch. CI legs: «Все равно долго ускорь».
+- Speed first: n/a - reading, the CI results, and my own runs on srv (one test 15 - 60 s, six at once at most); one read of Tokyo's line log (235 rows) and one of its settings, memory and last minutes; nothing changed there.
+
+## Repairs
+
+| # | what is wrong | measured |
+|---|---|---|
+| **1** | **The reading rule passes without a split.** 117 and 132 ms are means over seconds; the rule compares the middle second. | The page's table comes out to the digit as means (38 and 15 seconds, 216 / 117 and 185 / 132). The middles of the same seconds on `ours` are **46 and 109**. The rule word for word on tonight's unsplit lines: 19 seconds, **104 ms, «pays»**. |
+| **1a** | «`first` is some 0.8 - 0.9 of what `full` counted» is wrong. | **0.46** in the middle, 0.36 - 0.60 for eight seconds of ten (68 seconds with 15 000 or more on `full`). So «`first` over 15 000» means some 33 000 on `full`, and the bucket «over 30 thousand» was empty all night. |
+| **1b** | The seconds are not separate trials. | 10 storms, and the middle of a storm runs from 2 to 102 ms. 95 % range of that 104: 42 - 152 ms (bootstrap over seconds, too narrow because seconds of one storm go together). |
+| **2** | **The owner's page is silent when a group is shut.** | The line's kind is `group 0`; the page (`looks/botpage/src/run.rs:242`) takes `alarm`. The safety program does not see it either: the pulse goes on, it fired in none of my runs. |
+| **3** | «Its open lots are not sold» is true only sometimes. | See below: the lot's colour exit runs on empty bars and often sells it. |
+
+**1, a rule that compares like with like.** Same formula on both sides (per group the smaller `late_p50_ms`, weighed by `first`), same statistic, buckets by `first`. Tonight without a split:
+
+| `first` a second | seconds | middle, ms | mean, ms |
+|---|---|---|---|
+| 7 000 - 15 000 | 52 | 27 | 74 |
+| over 15 000 | 19 | 104 | 137 |
+
+The unit is a storm, not a second. With 10 storms spread over 2 - 102 ms the first few cannot decide alone: a control in the same seconds is needed. The cheapest: srv's dry bot on this build with `lines ours`, whose line log is then read second by second beside Tokyo's. It is an older build tonight and writes no line log, so this pairing is not tested.
+
+Dealing by 24 h trades is fair in itself. Whether the groups are even **inside a storm** is not counted; the log shows it (`bytes` of `g0` against `g1`), and the reading should name the heavier group.
+
+**2.** In `disk.rs`, `Rec::Group`: the kind `alarm` for «both lines gone» (`{at_ns}\talarm\tgroup {group}: both lines gone …`), and `ALARM:` to stderr as for `Deaf`. The return may stay as it is.
+
+## Without the line `lines split` it is the build of Tokyo
+
+Head `ba6ce1b19` against `0ce6b0f88`; `core`, `hands`, `wire` and `guard` are the same files by git, so only `live` and `net` were to be compared.
+
+| | result |
+|---|---|
+| seven joined tapes of the old test file (trade, own stops, feed cut, order lines cut, kill and restart, new tick, held entry), every request told, twice each | the same requests with the same numbers, times and signatures apart, but for the one run below; two tapes the same to the byte |
+| the built program, `lines ours` and `lines full+ours`, first line cut half way | the same requests and the same `SUBSCRIBE` texts |
+| the only difference found | a renewed line passes over the last 12 addresses of the name instead of 4 (`addr.rs`, `APART`) |
+
+**One failure I cannot explain.** `a_kill_and_a_restart_with_a_lot_open_end_flat` (old test file) failed once on the head: the trade's entry was never sent. In all: head 1 of 63 runs, Tokyo's build 0 of 63, which shows no difference between them. It fell in the busiest minute of srv (28 s instead of 9). Two guesses, a stalled process and threads sharing one core, were tried on both builds and did not bring it back. With no `lines split` the changed code returns at once, so I do not hold it against the branch. Cheap help for the next time: let that assert print `w.told.rows`, which names the reason.
+
+## Both lines of a group dead, a lot held
+
+A made exchange whose stops fire; a short from 103.479, own stop 104.799, far stop 113.826; the other group goes on printing.
+
+| at the cut | own stop | what happened |
+|---|---|---|
+| price jumps past the stop to 108 | `limit` | closed 104 ms after the jump, **the same as with the lines alive** |
+| the same | `market` | closed at once |
+| the same | off | closed after 17.8 s (with the lines alive: 104 ms) |
+| price climbs 0.4 % a second | `market` | out at 104.800 |
+| the same | off | out after 17.9 s at 107.100, 2.2 % worse: 0.4 $ on 20 $, 5.6 $ on 250 $ |
+| entry rests, is filled unheard | `market` | both stops stand 9 ms after the fill |
+| price stays | any | sold by our own colour exit after 1.6 - 17.9 s (six moments of one trade) |
+
+- **The smaller evil: yes, with `own_stop` on, at 20 $ and at 250 $.** The stops live on the account's stream, not on the feed. What a dead group costs is the profit side: no take led, no colour read on real prints; at worst the way to the stop, 1.3 % here (0.26 $ or 3.2 $ a lot).
+- **With `own_stop off` it is worse than today:** now two dead lines sell all after 1 s. The page should say: a split only with `own_stop market` or `limit`. Tokyo stands on `limit` now.
+- **The empty bars.** With no prints the bars of 0.25 s repeat the last close, the histogram turns by itself and may sell. In a model (random walks, 5 770 lots held at the cut) 42 % are sold so, half of them within 11 s and all within 88 s; 58 % are held until a line stands. The test of the branch looks at 3 s only.
+
+**How long.** Measured on the public feed from srv, both sockets killed by the kernel, four times: the group was shut **0.95 - 1.03 s**, its second line came 1.0 - 1.3 s later. Two lines that stand but say nothing: shut after 14.8 s (rule: 15), until then nothing tells it. By reading, the worst: two addresses that do not answer, 10 s to connect, up to 10 s for the handshake, 1 s of pause, one line after the other: some 40 s a round.
+
+**After it.** Each coin that lost a print is blind for 1 040 s: 65 coins after one cut of a half, 51 holes after three cuts of a quarter, in a quiet hour. In a storm it would be most of the group. Without a split the same two cuts blind every coin.
+
+## The start
+
+| answer of `/fapi/v1/ticker/24hr` | what the program does |
+|---|---|
+| 500, 418, not JSON | ends in 0.3 s with the reason; nothing was sent |
+| `[]`, or rows without `count` | starts, coins dealt by number, told only as «0 trades in the last 24 h» |
+
+**A storm cannot leave a lot this way by itself:** `bot-live` has no automatic restart, and a bot that dies silences its pulse: the safety program sells within about a second. A lot is left only if a man clears the safety program's mark and starts with the lot held; then a refused start leaves it on its stops, as with any other request of the start. To switch in a storm is therefore the one thing not to do.
+
+## The rest
+
+- **Random cuts** (12 runs with 2 and 4 groups, 132 cuts in bursts, 32 shuts and returns): no print twice, none lost that a line had said, every mark of a missing id taken back.
+- A new listing put into a shut group is shut too. A coin left out and taken back while its group is shut keeps the mark, and after the return starts afresh, blind for a warm-up.
+- Coins never move between groups while it runs; a woken coin or a listing renews the two lines of its group only, one after the other. Listings go to the lightest group until the next start.
+- No allocation on the first thread: the branch's test covers a shut group; the mark is a pass over one array.
+- CI of the head: GC 53230233132 and Quality 53230233134, success. Merge with master `ea30fe72e` is clean.
+
+**The largest hole left:** the cost inside on Tokyo's two cores is not measured, and nobody knows whether the exchange's lateness follows a connection's bytes at all. Tonight `ours`, with 0.46 of the prints, was the quicker in 48 of 57 late seconds; runs 1 - 3 of the same page found no gain from fewer coins.
+
+The attacks: `kb/task/TK-1129/split-attack.rs.txt`.
+
+## Switching it on in Tokyo: the first 10 minutes
+
+Before: a quiet hour, no lot held, `own_stop` is `limit` or `market`, the new build is in. The older build refuses the line `lines split`, so the way back to an older binary begins with the settings. Tonight without a split (01:58 - 02:00 UTC), to compare with:
+
+| | now | stop and go back if |
+|---|---|---|
+| `inside_p50_us` / `inside_p99_us` | 51 - 58 / 169 - 330 | p50 over 100 or p99 over 700 in three minutes running |
+| `inside_p999_us` | 820 - 1 916 | over 5 000 in three minutes running |
+| `delay_p50_ms` / `delay_p99_ms` | 1.8 - 2.1 / 4.6 - 12.1 | p50 over 3 in a calm minute |
+| `missing`, `ring_lost`, `bad` | 0 | anything but 0 that does not end |
+| memory of the bot / free | 156 MB / 519 MB | the bot over 250 MB, or swap grows |
+| its share of a core | 10.5 % | over 25 % |
+
+The limits are mine, about twice tonight's numbers; the page has none.
+
+1. At the start: «group 0: n coins, m trades», the same for each group, the sums near each other, **not «0 trades»**; `DIR/groups.tsv` is written.
+2. Minute 1: 2 N times `connection … Up` in the events, no `group … both lines gone`.
+3. `lines-DATE.tsv`: `g0` and `g1` each on two different addresses, each with prints; `first_share` of a pair adds up to 1.
+4. Minutes 2 - 10: the table above, each minute.
+5. Minute 18 and later: the blindness of the warm-up is over and entries come again.
+6. Start with `split 2`: 4 connections. `split 4` only after a day of `split 2`.
+
+**The way back:** `lines full+ours` in the settings and one restart, no lot held. It costs one warm-up, 17 minutes without entries.
+
+## `t3/tk1057-bot-ci-split` @ `a6dfe7f2f`
+
+**LAND.** One file, `.github/workflows/gc.yml`. The first head, `419e4e60c`, was red: it asked for a test program of `bot/wire`; the new one lists the four packages only.
+
+| | passed |
+|---|---|
+| before, run 53226169290 | 273 |
+| now, run 53231285102 | 246 + 12 + 1 + 6 + 8 = **273** |
+
+The names were compared one by one: the same. GC took 8 minutes (the longest leg 7.9) against 27 for the old job, inside the landing's wait of 20.
+
+- **The landing asks for all legs:** `tools/land.sh` takes the workflow's own result (`GC` and `Quality`, whole runs), and a red or missing leg makes it red.
+- **A new test program** in `bot/{live,net,hands,guard}/tests/*.rs` is taken by itself. If the list were empty, cargo would run everything: slower, nothing lost.
+- **What would fall out unnoticed:** a program as a folder (`tests/x/main.rs`), one named in `Cargo.toml` with a path of its own, or a fifth package. There is none today. A new test named like the brake one, or the brake one renamed, still runs in one of the two legs.
+- Quality 53231285052 is green.

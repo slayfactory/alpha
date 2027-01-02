@@ -1,0 +1,419 @@
+// TK-1129 verifier, 2 January 2027: the attacks on `lines split` (docs/research/reviews/tk1129-verifier-2027-01-02-split-lines.md).
+// Part 1 is appended to bot/live/tests/join.rs, part 2 to bot/live/tests/split.rs of ba6ce1b19; run with --nocapture --test-threads=1.
+
+// ==== part 1: join.rs
+
+// ---- the verifier's attacks on `lines split`, 2 January 2027
+
+/// Runs `n` ms; the price the exchange trades at from `px`, told each 250 ms, unheard while the lines are cut. Says what changed.
+fn watch(w: &mut World<Program>, n: i64, from: i64, mut px: impl FnMut(i64) -> Option<i64>, tag: &str) {
+    let mut sent = w.orders().len();
+    let mut owns = lock(&w.x).owns.len();
+    let mut held = w.held();
+    let mut alarms = w.told.alarms.len();
+    for i in 0..n {
+        match px(i).filter(|_| i % 250 == 0) {
+            Some(px) => w.ms(&[(p(px), i % 500 == 0)]),
+            None => w.ms(&[]),
+        }
+        let t = w.now - from;
+        let o = w.orders();
+        for o in &o[sent..] {
+            println!("{tag} {t} ms ORDER market {} buy {} px {} qty {}", o.0, o.1, o.2, o.3);
+        }
+        sent = o.len();
+        let k = lock(&w.x).owns.len();
+        if k != owns {
+            println!("{tag} {t} ms stops on the exchange {owns} -> {k}");
+            owns = k;
+        }
+        let h = w.held();
+        if h != held {
+            let last = lock(&w.x).last[0] / TICK;
+            println!("{tag} {t} ms held {held} -> {h}, the exchange trades at {last}");
+            held = h;
+        }
+        for a in &w.told.alarms[alarms..] {
+            println!("{tag} {t} ms ALARM {a:?}");
+        }
+        alarms = w.told.alarms.len();
+    }
+    println!(
+        "{tag} end {} ms held {held} stops {owns} orders {sent} guard fired {} groups {:?} own ends {:?} positions {:?}",
+        w.now - from,
+        w.fired,
+        w.told.groups,
+        w.told.own_ends,
+        lock(&w.x).positions.iter().map(|p| (p[0].qty, p[1].qty)).collect::<Vec<_>>()
+    );
+}
+
+fn split_world(own: Option<OwnStop>) -> World<Program> {
+    let (x, wire, saved) = (exchange_of(&[NAME, OTHER]), Arc::default(), Saved::default());
+    let core = program_of(&x, &wire, 7, &saved, own, &[NAME, OTHER]);
+    World::on_lines(x, wire, core, START_MS, 0, true, true)
+}
+
+fn back(w: &mut World<Program>, lost: u64) {
+    w.id += lost;
+    w.connect();
+    w.twin = Some(w.line(1));
+    w.run_ms(1);
+}
+
+/// A lot held, both lines dead for `secs` of the made time; the price as told.
+fn dead_with_a_lot(own: Option<OwnStop>, secs: i64, px: fn(i64) -> Option<i64>, tag: &str) {
+    let mut w = split_world(own);
+    w.open_the_lot();
+    w.run_ms(100);
+    let held = w.held();
+    let owns: Vec<_> = lock(&w.x).owns.iter().map(|o| (o.long, o.trigger)).collect();
+    let algos: Vec<_> = lock(&w.x).algos.iter().map(|o| (o.long, o.trigger)).collect();
+    let orders = w.orders();
+    println!("{tag} before: held {held} own stops {owns:?} far stops {algos:?} orders {orders:?}");
+    (w.feed, w.twin) = (None, None);
+    let from = w.now;
+    watch(&mut w, secs * 1_000, from, px, tag);
+    back(&mut w, 40);
+    watch(&mut w, 5_000, from, |_| Some(100_000), tag);
+}
+
+#[test]
+fn zz_long_own() {
+    let _l = limit(900);
+    made_key::in_use(|| dead_with_a_lot(Some(OwnStop::Market), 360, |_| None, "LONG-OWN"));
+}
+#[test]
+fn zz_long_none() {
+    let _l = limit(900);
+    made_key::in_use(|| dead_with_a_lot(None, 360, |_| None, "LONG-NONE"));
+}
+/// 0.4 % down a second from the second 1 on.
+fn fall(i: i64) -> Option<i64> {
+    Some((104_000 - (i - 1_000).max(0) * 400 / 1_000).max(70_000))
+}
+#[test]
+fn zz_fall_own() {
+    let _l = limit(900);
+    made_key::in_use(|| dead_with_a_lot(Some(OwnStop::Market), 60, fall, "FALL-OWN"));
+}
+#[test]
+fn zz_fall_none() {
+    let _l = limit(900);
+    made_key::in_use(|| dead_with_a_lot(None, 60, fall, "FALL-NONE"));
+}
+
+/// The entry rests, both lines die, and it is filled unheard.
+fn filled_unheard(own: Option<OwnStop>, tag: &str, falls: bool) {
+    let mut w = split_world(own);
+    let h = START_MS + 1_200_000 - 52_196;
+    lock(&w.x).road = 0;
+    let mut t = w.now + 250;
+    while t < h + 52_196 {
+        w.at(t, p(98_501));
+        t += 250;
+    }
+    ASKED.set(0);
+    for (ms, px) in [(52_196, 98_501), (53_182, 99_000), (53_195, 102_350), (53_196, 103_510)] {
+        w.at(h + ms, p(px));
+    }
+    w.ms(&[(p(103_530), true)]);
+    println!("{tag} at the cut: orders {:?} held {}", w.orders(), w.held());
+    (w.feed, w.twin) = (None, None);
+    let from = w.now;
+    w.ms(&[(p(96_600), false)]);
+    println!("{tag} 1 ms after: held {} orders {:?}", w.held(), w.orders());
+    let px: fn(i64) -> Option<i64> = if falls { |i| Some((96_600 - i * 400 / 1_000).max(70_000)) } else { |_| None };
+    watch(&mut w, 60_000, from, px, tag);
+    back(&mut w, 40);
+    watch(&mut w, 5_000, from, |_| Some(100_000), tag);
+}
+#[test]
+fn zz_unheard_own() {
+    let _l = limit(900);
+    made_key::in_use(|| filled_unheard(Some(OwnStop::Market), "UNHEARD-OWN", false));
+}
+#[test]
+fn zz_unheard_none() {
+    let _l = limit(900);
+    made_key::in_use(|| filled_unheard(None, "UNHEARD-NONE", false));
+}
+#[test]
+fn zz_unheard_fall_own() {
+    let _l = limit(900);
+    made_key::in_use(|| filled_unheard(Some(OwnStop::Market), "UNHEARD-FALL-OWN", true));
+}
+#[test]
+fn zz_unheard_fall_none() {
+    let _l = limit(900);
+    made_key::in_use(|| filled_unheard(None, "UNHEARD-FALL-NONE", true));
+}
+
+/// The told trade, led by heard prints to `h + until` ms, then both lines die and the exchange trades on as told.
+fn dead_from(own: Option<OwnStop>, until: i64, px: fn(i64) -> Option<i64>, tag: &str) {
+    let mut w = split_world(own);
+    let h = w.open_the_lot();
+    let mut px0 = 104_338;
+    for (ms, px, buy) in [(53_206, 104_487, true), (53_212, 100_187, false), (53_216, 100_100, false), (53_230, 100_100, false)] {
+        if ms <= until {
+            w.print_at(h + ms, p(px), buy);
+            px0 = px;
+        }
+    }
+    let mut next = 100_000;
+    let mut t = 53_250;
+    while t <= until {
+        w.print_at(h + t, p(next), t % 500 == 0);
+        px0 = next;
+        next = if t < 56_600 { next - 380 } else { (next + 150).min(96_600) };
+        t += 250;
+    }
+    let held = w.held();
+    let n = w.orders().len();
+    println!("{tag} cut at h+{until}, the last price heard {px0}, held {held}, orders {n}");
+    (w.feed, w.twin) = (None, None);
+    let from = w.now;
+    watch(&mut w, 240_000, from, px, tag);
+    let last = lock(&w.x).last[0] / TICK;
+    println!("{tag} last price {last}");
+    back(&mut w, 40);
+    watch(&mut w, 3_000, from, |_| Some(100_000), tag);
+}
+macro_rules! dead {
+    ($($name:ident $own:expr, $until:expr, $px:expr;)*) => {$(
+        #[test]
+        fn $name() {
+            let _l = limit(900);
+            made_key::in_use(|| dead_from($own, $until, $px, stringify!($name)));
+        }
+    )*};
+}
+/// 0.4 % up a second from the cut, to 130.
+fn up(i: i64) -> Option<i64> {
+    Some((100_000 + i * 400 / 1_000).min(130_000))
+}
+dead! {
+    zx_flat_53300_own Some(OwnStop::Market), 53_300, |_| None;
+    zx_flat_55000_own Some(OwnStop::Market), 55_000, |_| None;
+    zx_flat_56600_own Some(OwnStop::Market), 56_600, |_| None;
+    zx_flat_62000_own Some(OwnStop::Market), 62_000, |_| None;
+    zx_up_55000_own Some(OwnStop::Market), 55_000, up;
+    zx_up_55000_none None, 55_000, up;
+    zx_up_53205_own Some(OwnStop::Market), 53_205, up;
+    zx_up_53205_none None, 53_205, up;
+}
+
+/// The entry rests, both lines die, and the exchange trades through it unheard, to the stop and beyond or not.
+fn entry_unheard(own: Option<OwnStop>, tag: &str, px: fn(i64) -> Option<i64>) {
+    let mut w = split_world(own);
+    let h = START_MS + 1_200_000 - 52_196;
+    lock(&w.x).road = 0;
+    let mut t = w.now + 250;
+    while t < h + 52_196 {
+        w.at(t, p(98_501));
+        t += 250;
+    }
+    ASKED.set(0);
+    for (ms, px) in [(52_196, 98_501), (53_182, 99_000), (53_195, 102_350), (53_196, 103_510)] {
+        w.at(h + ms, p(px));
+    }
+    w.ms(&[(p(103_530), true), (p(96_600), false)]);
+    w.run_ms(2);
+    let orders: Vec<_> = lock(&w.x).orders.iter().map(|o| (o.buy, o.px, o.qty, o.status, o.gtx)).collect();
+    println!("{tag} at the cut: orders {orders:?} held {}", w.held());
+    (w.feed, w.twin) = (None, None);
+    let from = w.now;
+    w.ms(&[(p(104_000), true)]);
+    w.ms(&[(p(104_060), true)]);
+    println!("{tag} 2 ms after: held {} orders {:?}", w.held(), w.orders());
+    watch(&mut w, 90_000, from, px, tag);
+    back(&mut w, 40);
+    watch(&mut w, 3_000, from, |_| Some(100_000), tag);
+}
+/// From 104 by 0.4 % a second up, to 130.
+fn on(i: i64) -> Option<i64> {
+    Some((104_060 + i * 400 / 1_000).min(130_000))
+}
+#[test]
+fn zx_entry_own() {
+    let _l = limit(900);
+    made_key::in_use(|| entry_unheard(Some(OwnStop::Market), "zx_entry_own", |_| None));
+}
+#[test]
+fn zx_entry_up_own() {
+    let _l = limit(900);
+    made_key::in_use(|| entry_unheard(Some(OwnStop::Market), "zx_entry_up_own", on));
+}
+#[test]
+fn zx_entry_up_none() {
+    let _l = limit(900);
+    made_key::in_use(|| entry_unheard(None, "zx_entry_up_none", on));
+}
+
+/// A jump past the stop's level a second after the cut, and the price stays there; `dead` = unheard.
+fn jump(own: Option<OwnStop>, dead: bool, tag: &str) {
+    let mut w = split_world(own);
+    let h = w.open_the_lot();
+    w.print_at(h + 53_206, p(104_487), true);
+    w.run_ms(60);
+    let owns: Vec<_> = lock(&w.x).owns.iter().map(|o| (o.trigger, o.limit)).collect();
+    println!("{tag} own stops (trigger, limit) {owns:?} held {}", w.held());
+    if dead {
+        (w.feed, w.twin) = (None, None);
+    }
+    let from = w.now;
+    watch(&mut w, 120_000, from, |i| Some(if i < 1_000 { 104_487 } else { 108_000 }), tag);
+    if dead {
+        back(&mut w, 40);
+    }
+    watch(&mut w, 3_000, from, |_| Some(108_000), tag);
+}
+macro_rules! jumps {
+    ($($name:ident $own:expr, $dead:expr;)*) => {$(
+        #[test]
+        fn $name() {
+            let _l = limit(900);
+            made_key::in_use(|| jump($own, $dead, stringify!($name)));
+        }
+    )*};
+}
+jumps! {
+    zw_limit_dead Some(OwnStop::Limit), true;
+    zw_limit_heard Some(OwnStop::Limit), false;
+    zw_market_dead Some(OwnStop::Market), true;
+    zw_none_dead None, true;
+    zw_none_heard None, false;
+}
+
+// ==== part 2: split.rs
+
+// ---- the verifier's
+
+/// Both lines of a group stand and say nothing: after how long is the group shut, in real time.
+#[test]
+fn zz_half_open() {
+    let mut w = World::new(2);
+    w.say(&ALL, 10);
+    w.settle();
+    let from = Instant::now();
+    let (mut shut, mut n) = (None, 0);
+    while from.elapsed() < Duration::from_secs(18) {
+        if from.elapsed() > Duration::from_millis(n * 200) {
+            n += 1;
+            w.say(&[1, 3, 5, 7], 1);
+        }
+        w.engine.step();
+        if shut.is_none() && w.shared.want.load(Relaxed) != 0 {
+            shut = Some(from.elapsed());
+            println!("HALF-OPEN shut after {shut:?} want {:b} gaps {:?}", w.shared.want.load(Relaxed), w.engine.core().gaps);
+        }
+    }
+    println!("HALF-OPEN groups {:?}", w.groups_said());
+}
+
+/// A burst while one line lags the other by the whole burst, lines cut and given back at random: no print twice, none lost that
+/// some line said, and every gap mark taken back in the end.
+#[test]
+fn zz_random_cuts() {
+    let (mut seed, mut cuts, mut shuts) = (77u64, 0, 0);
+    let mut dice = |n: u64| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed % n
+    };
+    for world in 0..12 {
+        let groups = if world % 2 == 0 { 2 } else { 4 };
+        let mut w = World::new(groups);
+        let mut lost: Vec<(u16, u64)> = Vec::new();
+        for _ in 0..25 {
+            let coins: Vec<usize> = ALL.into_iter().filter(|_| dice(3) > 0).collect();
+            let n = 1 + dice(60);
+            for &c in &coins {
+                let g = c % groups;
+                if w.says[2 * g].is_none() && w.says[2 * g + 1].is_none() {
+                    lost.extend((1..=n).map(|k| (c as u16, w.ids[c] + k)));
+                }
+            }
+            w.say(&coins, n);
+            if dice(2) == 0 {
+                let s = dice(2 * groups as u64) as usize;
+                cuts += usize::from(w.says[s].is_some());
+                w.says[s] = None;
+            }
+            let until = Instant::now();
+            while until.elapsed() < Duration::from_millis(5 + dice(40)) {
+                w.engine.step();
+            }
+            // what is wanted is given back, as the slow thread does
+            if dice(3) == 0 {
+                w.settle();
+                let want = w.shared.want.swap(0, Relaxed);
+                for s in 0..2 * groups {
+                    if want & (1 << s) != 0 || w.says[s].is_none() {
+                        w.link(s);
+                    }
+                }
+                w.settle();
+            }
+        }
+        w.settle();
+        for s in 0..2 * groups {
+            if w.says[s].is_none() {
+                w.link(s);
+            }
+        }
+        w.settle();
+        w.say(&ALL, 1);
+        let until = Instant::now();
+        while until.elapsed() < Duration::from_millis(2_600) {
+            w.engine.step();
+        }
+        let mut got = w.engine.core().prints.clone();
+        got.sort_unstable();
+        lost.sort_unstable();
+        let mut want: Vec<(u16, u64)> = (0..COINS).flat_map(|c| (1..=w.ids[c]).map(move |id| (c as u16, id))).collect();
+        want.retain(|x| lost.binary_search(x).is_err());
+        let twice = got.windows(2).filter(|p| p[0] == p[1]).count();
+        let missing = want.iter().filter(|x| got.binary_search(x).is_err()).count();
+        let over = got.iter().filter(|x| want.binary_search(x).is_err()).count();
+        let mut on = [false; COINS];
+        for &(c, g) in &w.engine.core().gaps {
+            on[usize::from(c)] = g;
+        }
+        shuts += w.groups_said().len();
+        println!("RANDOM world {world} groups {groups} prints {} lost unsaid {} twice {twice} missing {missing} over {over} marks left {on:?}", got.len(), lost.len());
+        assert!(twice == 0 && missing == 0 && over == 0 && !on.contains(&true));
+    }
+    println!("RANDOM cuts {cuts} shut and open lines {shuts}");
+}
+
+/// A new listing given to a shut group; a coin left out and back while its group is shut; then the lines return.
+#[test]
+fn zz_list_changes_while_shut() {
+    let mut w = World::new(2);
+    w.say(&ALL, 10);
+    w.settle();
+    (w.says[0], w.says[1]) = (None, None);
+    w.settle();
+    w.engine.core_gaps("shut");
+    assert!(w.cmds.send(Cmd::Coin(b"NEWUSDT".to_vec().into())).is_ok());
+    assert!(w.cmds.send(Cmd::Group { coin: Coin(COINS as u16), group: 0 }).is_ok());
+    w.settle();
+    w.engine.core_gaps("new coin");
+    assert!(w.cmds.send(Cmd::Out { coin: Coin(0), out: true }).is_ok());
+    w.settle();
+    assert!(w.cmds.send(Cmd::Out { coin: Coin(0), out: false }).is_ok());
+    w.settle();
+    w.engine.core_gaps("coin 0 out and back");
+    w.link(0);
+    w.settle();
+    w.ids[0] += 7;
+    w.say(&[0, 2], 1);
+    w.settle();
+    w.engine.core_gaps("line back, coin 0 jumped");
+}
+trait Gaps { fn core_gaps(&self, what: &str); }
+impl Gaps for Engine<Ear> {
+    fn core_gaps(&self, what: &str) { println!("CHANGES {what}: {:?}", self.core().gaps); }
+}
