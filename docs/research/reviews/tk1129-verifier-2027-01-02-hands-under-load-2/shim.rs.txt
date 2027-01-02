@@ -1,0 +1,25 @@
+fn written(h: &H, from: usize) -> Vec<(i64, usize, String, String)> {
+    let w = h.w.borrow();
+    w.sent
+        .iter()
+        .skip(from)
+        .map(|(at, c, t)| {
+            let id = t.split('"').nth(3).unwrap_or("").to_string();
+            (at / NS_IN_MS - T0, w.conns[*c].seat, id, t.clone())
+        })
+        .collect()
+}
+
+fn held_ride() -> Ride {
+    let mut r = Ride::new(H::start(None, false));
+    let id = r.lot.entry_id().0;
+    r.step(4);
+    r.h.api(
+        0,
+        ok(&format!("n{id}"), result(&text(RUN, id), "NEW", 3, 0, 204)),
+    );
+    r.h.stream(event(&text(RUN, id), "NEW", "NEW", [3, 0, 0], 0, 204));
+    r.h.stream(event(&text(RUN, id), "TRADE", "FILLED", [3, 3, 3], 1, 210));
+    r.step(6);
+    r
+}
