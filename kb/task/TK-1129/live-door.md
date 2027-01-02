@@ -73,3 +73,10 @@ MONEY
 - No entry or exit order of the bot has a stamp in its files: the door is the dummies' (an ordinary order by WebSocket, 3 % off).
 - 29 dummies in two days, one of them the first; the groups' bounds for the market (10k, 30k) were set after seeing them.
 - The year's money takes no market storm: `xdoor money` knows a door by the coin's crowd only.
+
+## State and Next (2.01, executor; removed when done)
+
+- Done: items 1 - 3 (`2c5dc761e`, CI Quality green).
+- Running on srv: `tk1129-door-money2` (doors 22,22,294 and 58,58,294, log `/root/tk1129-door/money.log`), `tk1129-door-cut` (4a,
+  `live-door-year.sh`, out `/root/tk1129-door/cut-rows.tsv`, `cut-360.tsv`, `anchor.log`, log `cut.log`).
+- Next: fill item 4 (`MONEY`) and 4a / 4b here from `money/<door>/rows.tsv` and `cut-rows.tsv`; commit; CI on the head.

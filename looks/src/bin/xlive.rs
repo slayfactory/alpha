@@ -10,6 +10,9 @@
 //! coins' prints in the signal's second, by the tick store (`OUT/moments.tsv`).
 //! `xlive shares MOMENTS K` - how often the year stands in each group; K = the store's prints per raw print of the full line.
 //!
+//! `xlive cut MOMENTS K IN OUT ARM...` - the lot tables `IN/p*/ARM` without the signals of one market group
+//! (`OUT/<group>/p*/ARM`; `none` = all lots), for `alpha-rows` to deal.
+//!
 //! E = the exchange's stamp of our order - the stamp of the print that made us send: news, our inside, the road and the queue,
 //! the same span as the engine's entry delay. Both stamps are whole ms.
 
@@ -21,7 +24,7 @@ use std::sync::Mutex;
 
 use alpha::breakout::xgrid::xcols::{date_of_day, read_day_file};
 use alpha::wickwalk::num::f64_from_i64;
-use alpha_rows::table::{Sends, Stream};
+use alpha_rows::table::{Lot, Sends, Stream, Table};
 use anyhow::{bail, ensure, Context, Result};
 
 #[cfg(test)]
@@ -732,6 +735,14 @@ fn year(a: &[String]) -> Result<()> {
     };
     let mut set = BTreeSet::new();
     for path in files {
+        let name = Path::new(path).file_name().and_then(|n| n.to_str());
+        if name.unwrap_or_default().starts_with("lots-") {
+            for l in Table::read(Path::new(path))?.lots {
+                let t = signal_of(&l);
+                set.insert((l.coin, t));
+            }
+            continue;
+        }
         for o in Sends::read(Path::new(path))?.orders {
             if o.stream == Stream::V4 {
                 set.insert((o.coin, o.send));
@@ -830,6 +841,83 @@ fn scaled(k: u64) -> Vec<(u64, &'static str)> {
         .collect()
 }
 
+/// A lot's signal: the exact 11 ms pass stamps its send 3 ms after it (its table's flight is 8).
+fn signal_of(l: &Lot) -> i64 {
+    if l.arrive - l.send == 8 {
+        l.send - 3
+    } else {
+        l.send
+    }
+}
+
+/// The market's group of every signal of the moments file.
+fn markets(text: &str, k: u64) -> BTreeMap<(String, i64), &'static str> {
+    let f = Tsv::of(text);
+    let market = scaled(k);
+    f.rows
+        .iter()
+        .filter(|r| f.number(r, "read") != 0)
+        .map(|r| {
+            let n = u64::try_from(f.number(r, "market_s")).ok();
+            let key = (f.word(r, "coin").to_owned(), f.number(r, "t"));
+            (key, group_of(&market, n))
+        })
+        .collect()
+}
+
+/// `none` and one set without each market group.
+const CUTS: [(&str, &str); 4] = [
+    ("none", ""),
+    ("no-usual", "<10k"),
+    ("no-busy", "10k-30k"),
+    ("no-storm", ">=30k"),
+];
+
+fn cut(moments: &str, k: u64, src: &Path, out: &Path, arms: &[String]) -> Result<()> {
+    let of = markets(&std::fs::read_to_string(moments)?, k);
+    let mut pieces: Vec<PathBuf> = std::fs::read_dir(src)?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.is_dir())
+        .collect();
+    pieces.sort();
+    println!("arm\tgroup\tlots\tunmatched");
+    for arm in arms {
+        let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+        let mut unmatched = 0_u64;
+        for p in &pieces {
+            let Ok(files) = std::fs::read_dir(p.join(arm)) else {
+                continue;
+            };
+            let piece = p.file_name().context("a piece's name")?;
+            for f in files {
+                let mut table = Table::read(&f?.path())?;
+                let all = std::mem::take(&mut table.lots);
+                for l in &all {
+                    match of.get(&(l.coin.clone(), signal_of(l))) {
+                        Some(group) => *counts.entry(group).or_default() += 1,
+                        None => unmatched += 1,
+                    }
+                }
+                for (name, without) in CUTS {
+                    table.lots = all
+                        .iter()
+                        .filter(|l| of.get(&(l.coin.clone(), signal_of(l))) != Some(&without))
+                        .cloned()
+                        .collect();
+                    let dir = out.join(name).join(piece).join(arm);
+                    std::fs::create_dir_all(&dir)?;
+                    let bytes = zstd::encode_all(table.text().as_bytes(), 3)?;
+                    std::fs::write(dir.join(table.file_name()), bytes)?;
+                }
+            }
+        }
+        for (group, n) in counts {
+            println!("{arm}\t{group}\t{n}\t{unmatched}");
+        }
+    }
+    Ok(())
+}
+
 /// `coin_group market_group count share` of the year's signals, and the count of those no day file held.
 fn shares(text: &str, k: u64) -> String {
     let f = Tsv::of(text);
@@ -861,7 +949,7 @@ fn shares(text: &str, k: u64) -> String {
 fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let Some((what, rest)) = a.split_first() else {
-        bail!("usage: xlive need|read|year|shares");
+        bail!("usage: xlive need|read|year|shares|cut");
     };
     match (what.as_str(), rest) {
         ("need", [run]) => need(Path::new(run)),
@@ -873,6 +961,11 @@ fn main() -> Result<()> {
             print!("{}", shares(&std::fs::read_to_string(moments)?, k));
             Ok(())
         }
-        _ => bail!("usage: xlive need RUN | read RUN OUT | year OUT THREADS SYMBOLS ROOTS SENDS... | shares MOMENTS K"),
+        ("cut", [moments, k, src, out, arms @ ..]) => {
+            let k: u64 = k.parse().context("K in thousandths")?;
+            ensure!(k > 0, "K is nothing");
+            cut(moments, k, Path::new(src), Path::new(out), arms)
+        }
+        _ => bail!("usage: xlive need RUN | read RUN OUT | year OUT THREADS SYMBOLS ROOTS SENDS... | shares MOMENTS K | cut MOMENTS K IN OUT ARM..."),
     }
 }
