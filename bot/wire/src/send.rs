@@ -174,6 +174,10 @@ impl Writer {
         now_ms: u64,
         out: &mut Vec<u8>,
     ) -> Result<(), Unsendable> {
+        // an own stop is no order of this road: it goes by REST ([`crate::recover::own_stop`])
+        if o.kind == Kind::OwnStop {
+            return Err(Unsendable::Price);
+        }
         let market = o.kind == Kind::Market;
         if !market && !whole(o.px, c.tick) {
             return Err(Unsendable::Price);
@@ -214,7 +218,7 @@ impl Writer {
         match o.kind {
             Kind::Entry => p.word("timeInForce", b"GTX"),
             Kind::Take | Kind::StopLimit => p.word("timeInForce", b"GTC"),
-            Kind::Market => {}
+            Kind::Market | Kind::OwnStop => {}
         }
         p.add("timestamp", false, |t| num::put_int(t, now_ms));
         p.word("type", if market { b"MARKET" } else { b"LIMIT" });
@@ -480,7 +484,8 @@ pub fn urgent(act: &Act) -> bool {
     !matches!(
         act,
         Act::Send(Order {
-            kind: Kind::Entry,
+            // an own stop goes behind the entry it covers
+            kind: Kind::Entry | Kind::OwnStop,
             ..
         })
     )

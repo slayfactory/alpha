@@ -3,6 +3,7 @@
 //! closed. Orders go by the hands (`bot/hands`) as the bot sends them: there is no second road to the exchange. What the drill asks
 //! beside them are lists and settings, all `GET`s. Every message of the exchange and every request (keys left out) goes to a file.
 
+mod own;
 pub mod probe;
 
 use crate::address::Address;
@@ -10,9 +11,11 @@ use crate::http::Client;
 use crate::parse::fixed;
 use crate::preflight;
 use alpha_bot::types::{
-    usd_of, Act, Answer, Coin, Kind, Ns, Order, OrderId, Px, Qty, Said, Side, Usd, E8, NS_IN_MS,
+    usd_of, Act, Answer, Coin, Kind, Ns, Order, OrderId, OwnStop, Px, Qty, Said, Side, Usd, E8,
+    NS_IN_MS,
 };
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
+use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::state::State;
 use alpha_bot_hands::{Hands, Tick, Told, Trouble};
@@ -323,6 +326,9 @@ pub struct Drill<M: Maker, P: Pulse, A: Around> {
     started: bool,
     /// The account was flat at the start: what is on the coin now is the drill's to close.
     mine: bool,
+    /// `--own-stop`: the drill is the own stop's step (`drill/own.rs`), and the lines of the stops that have ended.
+    own: Option<OwnStop>,
+    owns: Vec<OwnShot>,
 }
 
 fn side_name(side: Side) -> &'static str {
@@ -375,6 +381,8 @@ where
             next_id: first,
             started: false,
             mine: false,
+            own: None,
+            owns: Vec::new(),
         }
     }
 
@@ -424,6 +432,10 @@ where
     fn steps(&mut self) -> Result<(), Found> {
         self.account().map_err(|e| ("(i)", e))?;
         self.links()?;
+        if let Some(kind) = self.own {
+            self.own_road(kind).map_err(|e| ("(own)", e))?;
+            return self.check();
+        }
         if self.plan.leave {
             self.open(&[Side::Long]).map_err(|e| ("(leave)", e))?;
             self.check()?;
@@ -506,6 +518,7 @@ where
                 }
                 Told::Position { .. } => {}
                 // the drill reads the positions itself
+                Told::Own(s) => self.owns.push(s),
                 Told::Sold(_) | Told::Dummy(_) | Told::Trigger(_) => {}
             }
         }

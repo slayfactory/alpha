@@ -54,6 +54,9 @@ the same on srv.
   events log at each change. Exits go on. Half of the offset's round trip goes to the hands (`Hands::clock_error`): over 2 ms,
   or after 2 min without a word, they send no entry; a close goes.
 
+- **`own_stop off|market|limit`** (absent = off): each lot's stop lies on the exchange from its entry on (В-410); turned on only after
+  its money count, the critic and a verifier ([mechanics.md](mechanics.md), «Built»).
+
 ## The past (spec 16A.3)
 
 | what | from where |

@@ -36,6 +36,7 @@ pub mod keys;
 pub mod lane;
 pub mod ledger;
 pub mod link;
+pub mod own;
 pub mod pulse;
 pub mod real;
 pub mod rig;
@@ -188,6 +189,8 @@ pub enum Told {
     Dummy(dummy::Shot),
     /// A line of the record of trigger dummies ([`trigger`]).
     Trigger(trigger::TrigShot),
+    /// A lot's own stop has ended: its line of the record ([`own`]).
+    Own(own::OwnShot),
     /// How old the exchange's list of stops was: it was asked `ms` after a stop was taken and names it (`on`) or does not.
     /// For the log, which another thread writes; `ms` under 0 = the list was on its way as the stop was taken.
     Listed {
@@ -445,6 +448,7 @@ struct Desk<M: Maker, P: Pulse> {
     /// `None` = no `dummies` setting.
     dummy: Option<Box<dummy::Dummies>>,
     trigger: Option<Box<trigger::Triggers>>,
+    own: own::Owns,
     /// Something to write to disk has changed.
     dirty: bool,
     told: Box<[Told; TOLD]>,
@@ -568,6 +572,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 mode_listed: false,
                 dummy: None,
                 trigger: None,
+                own: own::Owns::default(),
                 mode_next: NEVER,
                 check_since: (since > 0).then_some(since),
                 refused: false,
@@ -879,6 +884,17 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             self.ask_positions(now);
             return;
         }
+        match *act {
+            Act::Send(
+                o @ Order {
+                    kind: Kind::OwnStop,
+                    ..
+                },
+            ) => return self.own_send(&o, now),
+            Act::Cancel { id, .. } if self.own_cancel(act, id, now) => return,
+            Act::Ask { id, .. } if self.own_ask(id, now) => return,
+            _ => {}
+        }
         let shut = match *act {
             Act::Send(Order {
                 coin,
@@ -1083,6 +1099,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         }
         self.dummy_turn(now);
         self.trigger_turn(now);
+        self.desk.own_turn(now);
         if !self.desk.stream_up && self.stream.is_some() {
             // the key died, or was renewed as another one
             self.drop_stream();
@@ -1275,7 +1292,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 self.put(&act, now);
             } else {
                 self.desk.ledger.forget(OrderId(r.id));
-                if first {
+                // an own stop is no open order: the list of conditional orders tells of one left
+                if first && r.kind != Kind::OwnStop {
                     let gone = Difference::OrderGone(OrderId(r.id));
                     self.desk.tell(Told::Alarm(Trouble::Differs(gone)));
                 }
@@ -1404,6 +1422,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         let sig_ms = now.at.div_euclid(NS_IN_MS);
         for kinds in [
             [Kind::Market, Kind::StopLimit],
+            [Kind::OwnStop, Kind::OwnStop],
             [Kind::Take, Kind::Take],
             [Kind::Entry, Kind::Entry],
         ] {
@@ -1967,6 +1986,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         let entry = self.ledger.row(a.id).filter(|r| r.kind == Kind::Entry);
         let entry = entry.map(|r| (r.coin, r.side));
         let before = entry.map_or(0, |(c, s)| self.ledger.coins(c, s));
+        self.own_answer(&a);
         let usd = self.ledger.heard(a.id, a.said);
         if entry.is_none() && usd != 0 {
             if let Some(to) = self.realized.get_mut(a.id.0 as usize % WORDS) {
@@ -2041,6 +2061,13 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             }
             Heard::Dummy(word) => self.dummy_heard(word),
             Heard::Trigger(word) => self.trigger_heard(word),
+            Heard::OwnStop {
+                id,
+                state,
+                stamp_ms,
+            } => self.own_heard(id, state, stamp_ms),
+            // a list's row: taken where the lists are read
+            Heard::OwnListed(client) => self.own_listed(client, now.mono),
             Heard::Stop(code) => {
                 self.stopped = true;
                 self.tell(Told::Alarm(Trouble::Stop(code)));

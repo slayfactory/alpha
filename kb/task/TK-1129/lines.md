@@ -181,6 +181,13 @@ of § 3 (bursts up to 19 thousand) did not meet such seconds.
   silence of every coin, so one dead group does not set it off: **its open lots are not sold**, they keep their stops at the
   exchange, and our own exits hear nothing until a line stands.
 
+- **With `own_stop`:** a dead group's lots keep their stops resting on the exchange, which needs no line of ours; nothing is
+  sold by the silence rule; after a line returns the lot is led on and its stops come off with the trade
+  (`a_dead_group_keeps_its_stops_on_the_exchange_and_its_lot_is_led_on_after`, `tests/join.rs`).
+- **A group opens when a line is handed over, before its first print.** A coin that lost prints is not yet marked then, and
+  nothing can be sent on it in between: an entry comes from a print of the coin, and what was judged by the clock before the cut
+  is over 16 ms old (refused `late`). Its first print shows the jump of ids and shuts it before that print is judged.
+
 **What the `full` line gave beside its log rows.** Its prints outside our coins were dropped on the first thread before anything
 else, so nothing but `lines-DATE.tsv` ever saw them:
 

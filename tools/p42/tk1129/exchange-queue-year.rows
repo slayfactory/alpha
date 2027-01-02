@@ -1,0 +1,7 @@
+V 4,4: v4 road=4
+V 4,4 send: v4 road=4 judge=send
+V 4,4 resting: v4 road=4 resting=on
+V 4,4 rest send: v4 road=4 resting=on judge=send
+C 4,4: d4 life=40 caps=300 room=500 road=4
+C 4,4 resting: d4 life=40 caps=300 room=500 road=4 resting=on
+C 4,4 rest send: d4 life=40 caps=300 room=500 road=4 resting=on judge=send

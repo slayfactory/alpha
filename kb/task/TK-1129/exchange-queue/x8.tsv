@@ -1,0 +1,169 @@
+kind	range	row	side	month	fall_usd	fall_pct	bad_pct	risk_reward	usd	usd_pct	lots	won_pct
+row	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	-	38.0	7.59	8.62	1.89	6758.5	1351.7	2599.8	60.3
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202602	26.4	5.28	-	1.70	262.2	52.4	95.8	61.4
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202603	27.0	5.40	-	1.98	467.5	93.5	157.0	61.1
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202604	32.4	6.49	-	1.73	1124.8	225.0	450.2	61.0
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202605	23.7	4.74	-	1.72	826.9	165.4	187.2	74.1
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202606	25.6	5.13	-	1.96	1024.5	204.9	365.5	62.3
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202607	37.7	7.55	-	2.09	513.2	102.6	225.8	56.3
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202608	26.2	5.25	-	1.87	703.2	140.6	319.0	60.3
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202609	37.6	7.52	-	1.71	457.3	91.5	269.2	55.6
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202610	31.0	6.20	-	2.07	689.8	138.0	244.0	56.6
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202611	17.8	3.57	-	2.37	390.6	78.1	99.8	63.7
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	all	202612	35.4	7.08	-	1.68	298.6	59.7	186.2	54.1
+row	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	-	36.9	7.38	9.84	1.93	4516.4	903.3	1548.5	61.5
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202602	16.0	3.21	-	1.60	171.4	34.3	50.0	68.0
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202603	18.3	3.65	-	2.07	316.2	63.2	88.0	64.8
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202604	30.0	5.99	-	1.73	680.4	136.1	279.2	59.9
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202605	19.8	3.95	-	1.69	635.3	127.1	124.5	77.1
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202606	31.0	6.21	-	1.97	674.8	135.0	211.8	63.4
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202607	36.9	7.38	-	1.99	348.9	69.8	145.8	56.3
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202608	23.7	4.75	-	2.02	550.2	110.0	210.0	60.6
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202609	23.1	4.61	-	1.75	298.5	59.7	174.2	55.7
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202610	31.4	6.28	-	2.33	446.0	89.2	124.0	59.7
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202611	17.4	3.47	-	2.15	195.1	39.0	49.8	67.3
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	long	202612	26.9	5.37	-	1.81	199.6	39.9	91.2	55.6
+row	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	-	41.9	8.38	12.24	1.80	2242.1	448.4	1051.2	58.4
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202602	25.5	5.11	-	1.79	90.8	18.2	45.8	54.1
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202603	26.7	5.34	-	1.84	151.3	30.3	69.0	56.5
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202604	23.1	4.63	-	1.75	444.4	88.9	171.0	62.7
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202605	15.8	3.16	-	1.64	191.6	38.3	62.8	68.1
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202606	23.6	4.72	-	1.92	349.8	70.0	153.8	60.8
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202607	28.8	5.77	-	2.36	164.2	32.8	80.0	56.2
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202608	17.1	3.42	-	1.53	152.9	30.6	109.0	59.6
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202609	36.2	7.25	-	1.64	158.8	31.8	95.0	55.5
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202610	41.9	8.38	-	1.82	243.8	48.8	120.0	53.3
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202611	13.8	2.76	-	2.61	195.5	39.1	50.0	60.0
+month	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	short	202612	17.8	3.56	-	1.50	99.0	19.8	95.0	52.6
+worst	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	1	IRYSUSDT	-1	2026-10-23 23:37:10	order 354 $	-23.1 $
+worst	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	2	ALCHUSDT	1	2026-07-03 21:23:55	order 259 $	-17.2 $
+worst	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	3	HUSDT	1	2026-06-09 01:08:16	order 364 $	-16.9 $
+worst	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	4	LSKUSDT	-1	2026-09-13 07:53:17	order 174 $	-16.3 $
+worst	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	5	BULLAUSDT	1	2026-02-26 17:49:30	order 360 $	-16.0 $
+extra	2026-02-01_2026-12-29 one deposit	V 4,8 [send]	10	6489.8	6509.4	500	7.5910
+row	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	-	42.3	8.47	9.07	1.75	11045.0	2209.0	5345.5	61.8
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202602	24.7	4.95	-	1.55	315.1	63.0	189.8	57.8
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202603	28.7	5.74	-	1.76	627.4	125.5	321.0	60.0
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202604	38.3	7.67	-	1.64	1856.5	371.3	918.5	63.3
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202605	21.9	4.38	-	1.80	1616.8	323.4	477.2	75.9
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202606	24.1	4.82	-	2.00	2261.0	452.2	818.5	67.4
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202607	32.8	6.55	-	1.92	1174.6	234.9	539.8	61.3
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202608	26.4	5.28	-	1.59	1192.1	238.4	642.0	62.6
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202609	41.7	8.33	-	1.56	441.2	88.2	475.8	51.8
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202610	35.6	7.12	-	2.00	795.9	159.2	425.5	54.1
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202611	29.6	5.92	-	1.87	340.4	68.1	212.0	53.7
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	all	202612	37.6	7.53	-	1.51	423.9	84.8	325.5	55.7
+row	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	-	32.7	6.54	8.34	1.75	7808.9	1561.8	3410.0	63.4
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202602	20.3	4.06	-	1.63	228.3	45.7	114.0	60.5
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202603	27.9	5.58	-	1.69	387.0	77.4	195.0	60.9
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202604	30.6	6.13	-	1.61	1308.4	261.7	615.2	64.4
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202605	27.0	5.40	-	1.83	1270.2	254.0	352.5	76.2
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202606	18.7	3.73	-	2.08	1561.6	312.3	512.8	68.2
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202607	32.1	6.42	-	1.81	910.7	182.1	374.8	63.8
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202608	22.9	4.59	-	1.54	875.6	175.1	436.5	63.6
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202609	26.2	5.23	-	1.54	263.5	52.7	304.2	51.4
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202610	23.0	4.59	-	2.29	587.8	117.6	237.5	56.8
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202611	19.7	3.95	-	1.74	159.5	31.9	102.0	54.7
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	long	202612	32.7	6.54	-	1.46	256.2	51.2	165.5	57.1
+row	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	-	51.1	10.22	12.84	1.72	3236.2	647.2	1935.5	59.0
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202602	37.8	7.56	-	1.45	86.8	17.4	75.8	53.8
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202603	27.3	5.45	-	1.87	240.4	48.1	126.0	58.7
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202604	43.9	8.77	-	1.69	548.1	109.6	303.2	61.2
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202605	14.8	2.96	-	1.69	346.6	69.3	124.8	75.2
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202606	15.5	3.11	-	1.85	699.4	139.9	305.8	66.1
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202607	17.4	3.49	-	2.10	263.9	52.8	165.0	55.5
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202608	19.4	3.89	-	1.68	316.5	63.3	205.5	60.5
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202609	47.8	9.56	-	1.61	177.7	35.5	171.5	52.5
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202610	45.6	9.13	-	1.67	208.2	41.6	188.0	50.5
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202611	25.4	5.09	-	2.01	181.0	36.2	110.0	52.7
+month	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	short	202612	21.1	4.22	-	1.56	167.7	33.5	160.0	54.2
+worst	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-28.6 $
+worst	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	2	ROBOUSDT	1	2026-03-16 03:23:19	order 300 $	-26.9 $
+worst	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	3	TACUSDT	1	2026-07-11 02:26:09	order 300 $	-25.1 $
+worst	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	4	POWERUSDT	1	2026-12-10 21:37:32	order 296 $	-23.3 $
+worst	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	5	IRYSUSDT	-1	2026-10-23 23:37:10	order 354 $	-23.1 $
+extra	2026-02-01_2026-12-29 one deposit	C 4,8 [send]	11	10798.0	10634.0	500	8.4687
+row	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	-	45.2	9.03	10.78	1.67	1566.6	313.3	874.5	56.4
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202602	22.9	4.59	-	1.86	123.3	24.7	48.8	54.9
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202603	28.9	5.77	-	1.48	0.8	0.2	43.0	40.7
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202604	45.2	9.03	-	1.20	158.7	31.7	120.2	63.8
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202605	19.4	3.87	-	1.79	125.7	25.1	43.2	60.7
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202606	27.0	5.41	-	1.74	257.2	51.4	120.0	58.3
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202607	31.6	6.32	-	2.05	103.6	20.7	80.8	47.4
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202608	17.8	3.55	-	1.49	267.8	53.6	122.0	66.4
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202609	25.3	5.07	-	1.68	174.7	34.9	119.0	52.9
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202610	28.9	5.79	-	1.98	189.1	37.8	88.0	50.0
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202611	6.7	1.35	-	1.79	68.6	13.7	25.0	64.0
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	all	202612	28.6	5.72	-	1.70	97.2	19.4	64.5	52.7
+row	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	-	32.9	6.59	8.82	1.73	1154.0	230.8	539.0	57.8
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202602	18.2	3.63	-	1.57	98.8	19.8	30.0	63.3
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202603	9.7	1.93	-	1.23	9.1	1.8	20.0	52.5
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202604	32.9	6.59	-	0.90	65.4	13.1	68.2	65.2
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202605	19.4	3.87	-	2.22	108.6	21.7	27.5	61.8
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202606	19.8	3.97	-	1.63	141.8	28.4	66.0	58.0
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202607	19.2	3.85	-	2.30	76.3	15.3	51.8	44.9
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202608	21.8	4.36	-	1.58	186.3	37.3	84.0	62.8
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202609	30.3	6.06	-	1.58	113.6	22.7	82.0	54.0
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202610	19.2	3.84	-	2.63	188.2	37.6	53.0	52.8
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202611	4.9	0.99	-	2.31	67.4	13.5	17.0	70.6
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	long	202612	25.1	5.01	-	2.03	98.6	19.7	39.5	55.7
+row	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	-	45.7	9.15	12.22	1.54	412.5	82.5	335.5	54.2
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202602	16.2	3.25	-	2.30	24.5	4.9	18.8	41.3
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202603	23.1	4.61	-	1.75	-8.3	-1.7	23.0	30.4
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202604	20.2	4.04	-	1.84	93.2	18.6	52.0	62.0
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202605	13.8	2.76	-	1.11	17.1	3.4	15.8	58.7
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202606	18.2	3.63	-	1.94	115.4	23.1	54.0	58.8
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202607	14.3	2.85	-	1.65	27.3	5.5	29.0	51.7
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202608	9.1	1.83	-	1.42	81.4	16.3	38.0	74.3
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202609	18.0	3.61	-	1.91	61.1	12.2	37.0	50.7
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202610	43.7	8.74	-	1.20	0.9	0.2	35.0	45.7
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202611	6.7	1.35	-	1.07	1.2	0.2	8.0	50.0
+month	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	short	202612	15.1	3.03	-	1.05	-1.4	-0.3	25.0	48.0
+worst	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-28.6 $
+worst	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	2	IRYSUSDT	-1	2026-10-23 23:37:10	order 354 $	-23.1 $
+worst	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	3	BULLAUSDT	1	2026-02-26 17:49:30	order 360 $	-16.0 $
+worst	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	4	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-13.6 $
+worst	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	5	PIPPINUSDT	1	2026-04-06 08:57:58	order 368 $	-13.5 $
+extra	2026-02-01_2026-12-29 one deposit	V 11,8 exit only [send]	7	1338.5	1475.8	498	9.0317
+row	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	-	44.5	8.91	10.51	1.68	2215.8	443.2	1167.8	58.9
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202602	22.9	4.59	-	1.74	144.6	28.9	67.8	55.7
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202603	21.8	4.36	-	1.34	-2.8	-0.6	61.0	41.8
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202604	44.5	8.91	-	1.27	218.8	43.8	149.5	64.5
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202605	13.7	2.73	-	1.56	200.3	40.1	67.8	68.3
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202606	26.4	5.28	-	1.72	450.3	90.1	172.0	65.6
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202607	31.6	6.32	-	1.84	153.4	30.7	110.8	52.6
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202608	17.5	3.49	-	1.38	349.4	69.9	166.0	67.8
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202609	25.2	5.03	-	1.68	162.1	32.4	141.0	50.7
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202610	28.9	5.79	-	2.18	256.0	51.2	110.8	50.6
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202611	10.7	2.14	-	1.78	114.2	22.8	39.0	66.7
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	all	202612	25.4	5.08	-	1.94	169.5	33.9	82.2	54.1
+row	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	-	30.3	6.06	8.12	1.76	1692.3	338.5	734.2	60.5
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202602	20.6	4.12	-	1.78	112.7	22.5	43.0	58.1
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202603	12.4	2.48	-	1.13	2.5	0.5	32.0	48.4
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202604	29.5	5.90	-	1.03	111.2	22.2	83.2	66.7
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202605	14.2	2.84	-	1.77	180.3	36.1	49.0	71.4
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202606	15.5	3.10	-	1.64	269.6	53.9	97.0	65.2
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202607	18.5	3.69	-	1.92	137.5	27.5	72.8	55.3
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202608	22.5	4.49	-	1.53	256.8	51.4	114.0	65.4
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202609	30.3	6.06	-	1.61	102.2	20.4	93.2	51.5
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202610	15.6	3.12	-	2.81	254.3	50.9	68.8	55.3
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202611	5.8	1.15	-	2.20	96.0	19.2	27.0	66.7
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	long	202612	17.0	3.40	-	2.25	169.1	33.8	54.2	58.1
+row	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	-	49.9	9.99	14.24	1.48	523.4	104.7	433.5	56.1
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202602	14.8	2.96	-	1.62	31.9	6.4	24.8	51.5
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202603	16.7	3.34	-	1.60	-5.3	-1.1	29.0	34.5
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202604	17.0	3.39	-	1.70	107.6	21.5	66.2	61.9
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202605	25.4	5.08	-	1.08	19.9	4.0	18.8	60.0
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202606	18.2	3.63	-	1.88	180.7	36.1	75.0	66.0
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202607	16.5	3.29	-	1.49	15.9	3.2	38.0	47.4
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202608	18.3	3.66	-	1.09	92.5	18.5	52.0	73.1
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202609	22.0	4.41	-	1.81	59.9	12.0	47.8	49.2
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202610	48.1	9.62	-	1.36	1.7	0.3	42.0	42.9
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202611	6.7	1.35	-	1.05	18.2	3.6	12.0	66.7
+month	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	short	202612	15.1	3.01	-	1.16	0.4	0.1	28.0	46.4
+worst	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-28.6 $
+worst	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	2	IRYSUSDT	-1	2026-10-23 23:37:10	order 354 $	-23.1 $
+worst	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	3	BULLAUSDT	1	2026-02-26 17:49:30	order 360 $	-16.0 $
+worst	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	4	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-13.6 $
+worst	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	5	PIPPINUSDT	1	2026-04-06 08:57:58	order 368 $	-13.5 $
+extra	2026-02-01_2026-12-29 one deposit	C 11,8 exit only [send]	11	1967.6	2088.0	500	8.9050

@@ -116,6 +116,14 @@ pub enum Heard<'a> {
     Answer(Answer),
     Dummy(DummyWord),
     Trigger(TrigWord),
+    /// `ALGO_UPDATE` of an own stop of a lot.
+    OwnStop {
+        id: OrderId,
+        state: AlgoState,
+        stamp_ms: i64,
+    },
+    /// An own stop that stands, by the list of conditional orders.
+    OwnListed(ClientId),
     Position(Position),
     /// A trade of a stop that rests on the exchange: coins closed by no order of the core's.
     StopFill {
@@ -267,6 +275,14 @@ impl<'a> Top<'a> {
         }
         top
     }
+}
+
+/// The order's number a conditional order became, a string or a number; blank until it triggers.
+fn became_of(o: Val<'_>) -> Option<u64> {
+    let v = o.get(b"ai")?;
+    let text = v.text();
+    let n = text.map_or_else(|| v.uint(), crate::num::parse_uint);
+    n.filter(|&n| n > 0)
 }
 
 /// A status after which the order trades no more.
@@ -471,16 +487,48 @@ impl Hearer {
         Some(t.stamp.map(|stamp_ms| DummyWord::Sale { n, stamp_ms }))
     }
 
-    /// `ALGO_UPDATE`: told only of our own trigger dummies; every other conditional order is as before (unread).
+    /// `ALGO_UPDATE` of a lot's own stop: its state, and the number of the order it became, under which its trades are found
+    /// should the exchange give that order another id.
+    fn own_stop_event<'a>(
+        &mut self,
+        id: OrderId,
+        top: &Top<'a>,
+        o: Val<'a>,
+        sink: &mut impl FnMut(Heard<'a>),
+    ) -> Option<()> {
+        let state = AlgoState::read(o.get(b"X")?.text()?);
+        let became = became_of(o);
+        if let Some(s) = self.slot(id.0) {
+            if let Some(became) = became {
+                s.exchange = became;
+            }
+            s.accepted |= state == Some(AlgoState::New);
+        }
+        if let Some(state) = state {
+            let stamp_ms = top.time?.int()?;
+            sink(Heard::OwnStop {
+                id,
+                state,
+                stamp_ms,
+            });
+        }
+        Some(())
+    }
+
+    /// `ALGO_UPDATE`: told of the lots' own stops and our own trigger dummies; every other conditional order is as before
+    /// (unread).
     fn algo_event<'a>(
         &mut self,
         top: &Top<'a>,
         o: Val<'a>,
         sink: &mut impl FnMut(Heard<'a>),
     ) -> Option<()> {
-        let n = o
-            .get(b"caid")
-            .and_then(Val::text)
+        let caid = o.get(b"caid").and_then(Val::text);
+        let own = caid.and_then(ClientId::read).and_then(|c| self.order_of(c));
+        if let Some(id) = own {
+            return self.own_stop_event(id, top, o, sink);
+        }
+        let n = caid
             .and_then(ClientId::read_trigger)
             .filter(|c| c.start == self.start)
             .map(|c| c.n);
@@ -488,12 +536,7 @@ impl Hearer {
             return Some(());
         };
         let state = AlgoState::read(o.get(b"X")?.text()?);
-        // the order's number, a string or a number; blank until it triggers
-        let became = o.get(b"ai").and_then(|v| {
-            let text = v.text();
-            text.map_or_else(|| v.uint(), crate::num::parse_uint)
-        });
-        if let Some(became) = became.filter(|&b| b > 0) {
+        if let Some(became) = became_of(o) {
             let at = self.became.iter().position(|b| b.1 == n);
             let at = at.unwrap_or_else(|| {
                 self.became_at = (self.became_at + 1) % BECAME;
@@ -577,7 +620,10 @@ impl Hearer {
             return self.stop_trade(coin, &t, sink);
         }
         let client = ClientId::read(t.client?);
-        let ours = client.and_then(|c| self.order_of(c));
+        // an own stop's order under another id is known by its number
+        let ours = client
+            .and_then(|c| self.order_of(c))
+            .or_else(|| self.by_exchange(t.exchange?));
         let (Some(id), Some(coin)) = (ours, coin) else {
             // the safety program names its orders `g<start>-<n>`
             if let (Some(coin), true) = (coin, t.client.is_some_and(|c| c.starts_with(b"g"))) {
@@ -676,7 +722,12 @@ impl Hearer {
 
     /// One row of the list of conditional orders: told if it is a stop of the bot's.
     pub(crate) fn resting<'a>(&self, row: Val<'_>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
-        let Some(id) = ClientId::read_stop(row.get(b"clientAlgoId")?.text()?) else {
+        let text = row.get(b"clientAlgoId")?.text()?;
+        if let Some(client) = ClientId::read(text) {
+            sink(Heard::OwnListed(client));
+            return Some(());
+        }
+        let Some(id) = ClientId::read_stop(text) else {
             return Some(());
         };
         let side = match row.get(b"positionSide")?.text()? {

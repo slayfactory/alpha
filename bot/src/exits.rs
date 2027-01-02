@@ -27,6 +27,13 @@
 //! differ it is asked again, a stop sells the larger number of a word that counts, and past a second a man is told. The exchange's stamp of
 //! a position is the row's last change, not the time of asking. Coins told before the coin's first print take their price from that print.
 //!
+//! **The own stop** (`own_stop`, В-410; [`Lot::arm`]): with the entry leave two conditional orders at the level, a third and two thirds of
+//! the coins, closing orders like any other: they reserve their coins. Until the exchange has said it took one, the lot's own sale at the
+//! level stays as it was and the stop is cancelled when it goes. One that stands is waited for [`OWN_STOP_WAIT_MS`] after the print through
+//! the level, then cancelled and what it frees goes by market. The third goes once the take is full; every other exit cancels both and
+//! sells at once: the lot is its side's only one (16A.6), so a double sale is refused by the exchange. One the exchange drops with
+//! nothing sold goes out again once, at the first news of a fill.
+//!
 //! **The stop** (9.3, 16A.11) is armed by prints after the entry's arrival: the stamp of «accepted», else of a fill. A print through the level
 //! heard before that news is kept (its ms) and judged by it.
 
@@ -34,14 +41,17 @@ use crate::bars::Colour;
 use crate::coin::{lots, take_px, tick_down, tick_up, Rules};
 use crate::size::StopShare;
 use crate::types::{
-    usd_of, Act, Alarm, Answer, BarEnd, Coin, Kind, Note, Ns, Order, OrderId, Out, Print, Px, Qty,
-    Said, Side, Usd, NS_IN_MS,
+    usd_of, Act, Alarm, Answer, BarEnd, Coin, Kind, Note, Ns, Order, OrderId, Out, OwnStop, Print,
+    Px, Qty, Said, Side, Usd, NS_IN_MS,
 };
 
 /// The entry's life from the exchange's stamp of its answer (16A.9).
 const ENTRY_LIFE_MS: i64 = 1_000;
 /// The limit at the stop waits this long from its arrival (16A.12).
 const STOP_WAIT_MS: i64 = 100;
+/// An own stop that stands is waited for this long after the print through its level, before it is cancelled and its coins are sold; its
+/// cancel is waited for as long again. In a calm market the word of an order came 3 - 10 ms after its stamp; a rush is not measured.
+pub const OWN_STOP_WAIT_MS: i64 = 60;
 /// An order, a cancel or a fill announced that nothing has answered is asked about; a question unanswered is asked again.
 const ASK_MS: i64 = 1_000;
 /// The questions about an order given up for another; the newest of those is still asked every [`ASK_MS`], so that the exchange's return is
@@ -166,6 +176,8 @@ struct Slot {
     unknown: Option<(Ns, i64)>,
     /// A close given up for another: its coins go out again.
     stale: bool,
+    /// An own stop that has been touched.
+    fired: bool,
     /// Dead by our own reading, not by the exchange's figures: a fill heard brings it back.
     inferred: bool,
     /// The last good word about it (the send before any).
@@ -203,6 +215,7 @@ const EMPTY: Slot = Slot {
     doubted: 0,
     unknown: None,
     stale: false,
+    fired: false,
     inferred: false,
     word_at: 0,
     sent_at: 0,
@@ -240,6 +253,16 @@ impl Slot {
 
     fn closes(&self) -> bool {
         matches!(self.kind, Kind::Market | Kind::StopLimit)
+    }
+
+    /// An own stop that rests on the exchange, untouched: nothing of it is on the way.
+    fn standing(&self) -> bool {
+        self.kind == Kind::OwnStop
+            && self.live()
+            && self.accepted
+            && !self.cancelled
+            && !self.fired
+            && self.done == 0
     }
 
     /// The exchange has spoken of it: accepted, filled or stated. `Unknown` no longer kills it.
@@ -356,6 +379,12 @@ pub struct Lot {
     colour_fired: bool,
     seen: [(OrderId, i64, Px, Qty); SEEN],
     n_seen: usize,
+    /// The lot's own stops, if it has them ([`Lot::arm`]); the id of the third's; the coins of those the exchange dropped with
+    /// nothing sold, and whether that one has gone out again.
+    own: Option<OwnStop>,
+    third: OrderId,
+    lost: [Qty; 2],
+    restopped: [bool; 2],
 }
 
 impl Lot {
@@ -422,7 +451,132 @@ impl Lot {
             colour_fired: false,
             seen: [(OrderId(0), 0, 0, 0); SEEN],
             n_seen: 0,
+            own: None,
+            third: OrderId(0),
+            lost: [0; 2],
+            restopped: [false; 2],
         }
+    }
+
+    /// The lot's own stops, sent behind its entry: at the level our price gives, a third and two thirds of the coins; one of all
+    /// of them where a third is under the exchange's least order.
+    pub fn arm(&mut self, kind: OwnStop, at: Ns, ids: &mut Ids, out: &mut Out) {
+        self.own = Some(kind);
+        let (qty, rules) = (self.plan.qty, self.plan.rules);
+        let third = lots(qty / 3, rules.lot);
+        let parts = if third > 0 && usd_of(self.level(), third) >= rules.min_usd {
+            [third, qty - third]
+        } else {
+            [0, qty]
+        };
+        for (k, part) in parts.into_iter().enumerate() {
+            self.put_stop(k, part, at, ids, out);
+        }
+    }
+
+    /// The price of an own stop: the level our own price gives, known at the send.
+    fn level(&self) -> Px {
+        let (side, tick) = (self.plan.side, self.plan.rules.tick);
+        stop_order_px(side, self.plan.px, self.plan.stop, tick)
+    }
+
+    /// Part `k` (0 = the third) of the own stop.
+    fn put_stop(&mut self, k: usize, qty: Qty, at: Ns, ids: &mut Ids, out: &mut Out) {
+        if qty <= 0 {
+            return;
+        }
+        let Some(i) = self.free_slot() else {
+            return;
+        };
+        let sig_ms = at.div_euclid(NS_IN_MS);
+        self.put(i, Kind::OwnStop, self.level(), qty, at, sig_ms, ids, out);
+        if k == 0 {
+            self.third = self.slot(i).id;
+        }
+    }
+
+    /// The exchange has dropped an own stop that had sold nothing and that we had not cancelled.
+    fn lose_stop(&mut self, i: usize) {
+        let s = *self.slot(i);
+        if s.kind != Kind::OwnStop || s.cancelled || s.done > 0 || (s.fired && self.filled > 0) {
+            return;
+        }
+        let k = usize::from(s.id != self.third);
+        if let Some(lost) = self.lost.get_mut(k) {
+            *lost = s.qty;
+        }
+    }
+
+    /// The lost stops go out again, once each, with a fill heard and no exit on.
+    fn restop(&mut self, at: Ns, ids: &mut Ids, out: &mut Out) {
+        if self.filled == 0 || self.exit.is_some() {
+            return;
+        }
+        for k in 0..2 {
+            let qty = self.lost.get(k).copied().unwrap_or(0);
+            if qty == 0 || self.restopped.get(k) != Some(&false) {
+                continue;
+            }
+            if let Some(done) = self.restopped.get_mut(k) {
+                *done = true;
+            }
+            self.put_stop(k, qty, at, ids, out);
+        }
+    }
+
+    /// Own stop `i` is cancelled and its coins are free to go at once.
+    fn drop_stop(&mut self, i: usize, at: Ns, sig_ms: i64, out: &mut Out) {
+        if let Some(s) = self.slots.get_mut(i) {
+            s.stale = true;
+        }
+        self.cancel(i, at, sig_ms, out);
+    }
+
+    /// What an exit makes of the own stops: for the level those the exchange has taken are waited for, every other one and every
+    /// one for any other exit is dropped.
+    fn leave_stops(&mut self, why: Exit, at: Ns, sig_ms: i64, out: &mut Out) {
+        for i in TAKE + 1..SLOTS {
+            let s = *self.slot(i);
+            if s.kind != Kind::OwnStop || !s.live() || s.stale {
+                continue;
+            }
+            if why != Exit::Stop || !(s.accepted || s.fired) {
+                self.drop_stop(i, at, sig_ms, out);
+            } else if !s.fired && !s.cancelled && s.life.is_none() {
+                if let Some(s) = self.slots.get_mut(i) {
+                    (s.life, s.due) = (Some(at + ns(OWN_STOP_WAIT_MS)), None);
+                }
+            }
+        }
+    }
+
+    /// Own stop `i` has been touched, by the exchange's stamp `stamp_ms`.
+    fn fired(&mut self, i: usize, stamp_ms: i64, at: Ns) {
+        let limit = self.own == Some(OwnStop::Limit);
+        let Some(s) = self.slots.get_mut(i) else {
+            return;
+        };
+        if s.kind != Kind::OwnStop || s.fired || !s.live() {
+            return;
+        }
+        (s.fired, s.accepted, s.word_at) = (true, true, at);
+        if !s.cancelled {
+            // the limit at the level waits from the trigger (9A); a market order is asked about if nothing comes
+            (s.life, s.due) = if limit {
+                (Some(ns(stamp_ms + STOP_WAIT_MS)), None)
+            } else {
+                (None, Some(at + ns(ASK_MS)))
+            };
+        }
+        if self.filled > 0 {
+            self.stopped_out();
+        }
+    }
+
+    /// Coins are held and the exchange has acted at the level: the lot is leaving, and what is left goes by market.
+    fn stopped_out(&mut self) {
+        self.limit_spent = true;
+        self.exit.get_or_insert(Exit::Stop);
     }
 
     /// A lot of no send: coins of a coin and side that only the account knows of. [`Lot::on_position`] gives it its coins.
@@ -491,7 +645,8 @@ impl Lot {
             });
             // whatever is in doubt may explain it
             for i in 0..SLOTS {
-                if self.slot(i).live() && !self.slot(i).asking {
+                let s = self.slot(i);
+                if s.live() && !s.asking && !s.standing() {
                     self.ask(i, at, out);
                 }
             }
@@ -504,7 +659,9 @@ impl Lot {
 
     /// No order of the lot is alive or in doubt: nothing on its way can change what the account holds.
     fn quiet(&self) -> bool {
-        self.slots.iter().all(|s| !s.live() && !s.in_doubt())
+        self.slots
+            .iter()
+            .all(|s| s.standing() || !s.live() && !s.in_doubt())
     }
 
     /// Two words say it: the books are wrong.
@@ -678,6 +835,7 @@ impl Lot {
             Said::Refused => self.dead_unsent(i, 0, at, out),
             Said::Rejected { code } => self.rejected(i, code, at, out),
             Said::Unknown => self.unknown(i, a.stamp_ms, at, out),
+            Said::Triggered => self.fired(i, a.stamp_ms, at),
         }
         self.word_agrees();
         self.drive(at, at.div_euclid(NS_IN_MS), ids, out);
@@ -818,10 +976,23 @@ impl Lot {
         for i in 0..SLOTS {
             let sig_ms = at.div_euclid(NS_IN_MS);
             if self.slot(i).life.is_some_and(|t| t <= at) {
+                let mut stop = None;
                 if let Some(s) = self.slots.get_mut(i) {
                     s.life = None;
+                    stop = (s.kind == Kind::OwnStop).then_some(s.cancelled);
                 }
-                self.cancel(i, at, sig_ms, out);
+                match stop {
+                    // the wait for its cancel is over too: the coins go out beside it, and the exchange refuses what is over
+                    Some(true) => self.drop_stop(i, at, sig_ms, out),
+                    Some(false) => {
+                        self.limit_spent = true;
+                        self.cancel(i, at, sig_ms, out);
+                        if let Some(s) = self.slots.get_mut(i) {
+                            s.life = s.cancel_out.then_some(at + ns(OWN_STOP_WAIT_MS));
+                        }
+                    }
+                    None => self.cancel(i, at, sig_ms, out),
+                }
             }
             let Some(s) = self.slots.get_mut(i) else {
                 continue;
@@ -834,7 +1005,13 @@ impl Lot {
             if !s.in_doubt() {
                 continue;
             }
-            if s.asking {
+            if s.kind == Kind::OwnStop && s.cancelled && !s.fired && s.live() {
+                // cancelled again until the exchange confirms
+                if let Some(s) = self.slots.get_mut(i) {
+                    s.asking = false;
+                }
+                self.send_cancel(i, at, sig_ms, out);
+            } else if s.asking {
                 self.unanswered(i, at, out);
                 self.ask(i, at, out);
             } else if s.recancel && s.live() {
@@ -1032,13 +1209,15 @@ impl Lot {
         let kind = s.kind;
         if s.live() {
             s.accepted = true;
-            (s.stale, s.word_at) = (false, at);
+            // an own stop dropped stays dropped
+            (s.stale, s.word_at) = (s.stale && kind == Kind::OwnStop, at);
             if !s.cancelled {
                 match kind {
                     Kind::Entry => s.life = Some(ns(stamp_ms + ENTRY_LIFE_MS)),
                     Kind::StopLimit => s.life = Some(ns(stamp_ms + STOP_WAIT_MS)),
                     Kind::Take => (s.asking, s.due) = (false, None),
-                    Kind::Market => s.due = Some(at + ns(ASK_MS)),
+                    Kind::OwnStop if !s.fired => (s.asking, s.due) = (false, None),
+                    Kind::Market | Kind::OwnStop => s.due = Some(at + ns(ASK_MS)),
                 }
             }
         }
@@ -1080,13 +1259,20 @@ impl Lot {
         }
         s.heard = s.heard.saturating_add(qty);
         s.heard_cost += i128::from(px) * i128::from(qty);
-        (s.accepted, s.stale, s.word_at) = (true, false, at);
         let kind = s.kind;
+        (s.accepted, s.word_at) = (true, at);
+        s.stale &= kind == Kind::OwnStop;
         if back && kind == Kind::Entry {
             self.alarm(Alarm::Mismatch { id }, out);
         }
         self.limit_spent |= kind == Kind::StopLimit;
+        if kind == Kind::OwnStop {
+            self.fired(i, stamp_ms, at);
+        }
         self.count(i, stamp_ms, maker, out);
+        if kind == Kind::OwnStop {
+            self.stopped_out();
+        }
         if kind == Kind::Entry {
             self.fill_at(stamp_ms, true);
             // the print that filled us is after the arrival
@@ -1104,6 +1290,9 @@ impl Lot {
 
     fn cancelled(&mut self, i: usize, stamp_ms: i64, left: Qty, at: Ns, out: &mut Out) {
         let px = self.plan.px;
+        if self.slot(i).end.is_none() && left >= self.slot(i).qty {
+            self.lose_stop(i);
+        }
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
@@ -1166,7 +1355,9 @@ impl Lot {
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
-        let (id, kind, maker) = (s.id, s.kind, s.kind != Kind::Market);
+        let taken =
+            s.kind == Kind::Market || s.kind == Kind::OwnStop && self.own == Some(OwnStop::Market);
+        let (id, kind, maker) = (s.id, s.kind, !taken);
         // called dead by our own reading, and the exchange now states coins of it, or that it stands
         let returned = s.inferred && (open || filled > 0);
         let back = s.inferred && open;
@@ -1196,7 +1387,8 @@ impl Lot {
                     Kind::Entry => s.life = s.life.or(Some(entry_life.max(at))),
                     Kind::StopLimit => s.life = s.life.or(Some(at + ns(STOP_WAIT_MS))),
                     Kind::Take => s.due = None,
-                    Kind::Market => s.due = Some(at + ns(ASK_MS)),
+                    Kind::OwnStop if !s.fired => s.due = None,
+                    Kind::Market | Kind::OwnStop => s.due = Some(at + ns(ASK_MS)),
                 }
             }
         }
@@ -1217,6 +1409,9 @@ impl Lot {
 
     /// The order was never there, or is refused for good: nothing of it will fill.
     fn dead_unsent(&mut self, i: usize, code: i32, at: Ns, out: &mut Out) {
+        if self.slot(i).end.is_none() {
+            self.lose_stop(i);
+        }
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
@@ -1278,12 +1473,20 @@ impl Lot {
         if !s.in_doubt() {
             return;
         }
+        // the hands' word that the stop never left: it may come after the cancel that the refused entry made
+        if s.kind == Kind::OwnStop && !s.accepted && matches!(code, 0 | -1015) {
+            return self.dead_unsent(i, code, at, out);
+        }
         let id = s.id;
         if s.cancel_out && s.end.is_none() {
             s.cancel_out = false;
             s.refusals = s.refusals.saturating_add(1);
             let third = s.refusals == ALARM_AT;
             if code == UNKNOWN_ORDER {
+                // an own stop that is not there has fired, or is gone: the exchange's word of it is waited for
+                if s.kind == Kind::OwnStop {
+                    s.life = None;
+                }
                 if !s.asking {
                     self.ask(i, at, out);
                 }
@@ -1439,7 +1642,7 @@ impl Lot {
             (None, Some(at + ns(ASK_MS)))
         };
         let old = *self.slot(i);
-        if old.id != EMPTY.id && old.closes() {
+        if old.id != EMPTY.id && (old.closes() || old.kind == Kind::OwnStop) {
             if let Some(g) = self.gone.get_mut(self.n_gone % GONE) {
                 *g = Gone {
                     id: old.id,
@@ -1486,10 +1689,23 @@ impl Lot {
         }
         let entry = *self.slot(ENTRY);
         let entry_over = entry.reserved() == 0;
+        if self.own.is_some() {
+            // the third is sold: its stop goes, the two thirds' stands
+            let take = self.slot(TAKE);
+            if take.kind == Kind::Take && take.qty > 0 && take.done >= take.qty {
+                let third = self.third;
+                let live = |s: &Slot| s.id == third && s.live() && !s.stale;
+                if let Some(i) = self.slots.iter().position(live) {
+                    self.drop_stop(i, at, sig_ms, out);
+                }
+            }
+            self.restop(at, ids, out);
+        }
         if let Some(why) = self.exit {
             // every exit first cancels the entry's rest and the take
             self.cancel(ENTRY, at, sig_ms, out);
             self.cancel(TAKE, at, sig_ms, out);
+            self.leave_stops(why, at, sig_ms, out);
             if self.retry.is_none_or(|r| r <= at) {
                 self.close(why, at, sig_ms, ids, out);
             }
@@ -1518,7 +1734,8 @@ impl Lot {
             let Some(s) = self.slots.get_mut(i) else {
                 continue;
             };
-            let resting = s.kind == Kind::Take && s.accepted && !s.cancelled && s.live();
+            let resting =
+                s.kind == Kind::Take && s.accepted && !s.cancelled && s.live() || s.standing();
             if !s.in_doubt() {
                 (s.life, s.due, s.asking) = (None, None, false);
             } else if s.due.is_none() && s.life.is_none() && !resting {
@@ -1581,7 +1798,7 @@ impl Lot {
         // the stop crossed before the news of the fill: the close goes for the whole order
         let guess = why == Exit::Stop && self.filled == 0 && !self.guessed && entry.reserved() > 0;
         let qty = if guess {
-            entry.qty
+            entry.qty - reserved
         } else {
             self.guarded() - reserved
         };
@@ -1595,7 +1812,10 @@ impl Lot {
         // refused as over the position: an order in doubt has likely sold these coins, and its fate or the account's word comes first.
         // A word that differs is waited for: closes sent on would keep it from ever being believed (coins closed by no order of
         // ours, as by the stop that rests on the exchange). The wait ends by itself: the lists may answer nothing for minutes
-        let doubt = || self.slots.iter().any(|s| s.closes() && s.reserved() > 0);
+        let doubt = || {
+            let sells = |s: &Slot| s.closes() || s.kind == Kind::OwnStop;
+            self.slots.iter().any(|s| sells(s) && s.reserved() > 0)
+        };
         let waits = self.over_until.is_some_and(|t| at < t);
         if self.over && waits && (self.word.is_some() || doubt()) {
             return;
