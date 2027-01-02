@@ -455,6 +455,10 @@ struct Desk<M: Maker, P: Pulse> {
     trigger: Option<Box<trigger::Triggers>>,
     own: own::Owns,
     shots: shots::Shots,
+    /// A connection has just logged on.
+    logged: bool,
+    /// REST is given no close before this.
+    road_down: Ns,
     /// Something to write to disk has changed.
     dirty: bool,
     told: Box<[Told; TOLD]>,
@@ -580,6 +584,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 trigger: None,
                 own: own::Owns::default(),
                 shots: shots::Shots::default(),
+                logged: false,
+                road_down: NEVER,
                 mode_next: NEVER,
                 check_since: (since > 0).then_some(since),
                 refused: false,
@@ -933,6 +939,15 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         };
         let now_ms = now.at.div_euclid(NS_IN_MS);
         let ms = u64::try_from(self.desk.exchange_ms(now)).unwrap_or(0);
+        // cancels and questions have their own part of the budget: a held cancel is refused and paced, a held question the
+        // core asks again by its clock
+        if !matches!(act, Act::Send(_)) && !self.desk.limits.spare(self.desk.exchange_ms(now)) {
+            if matches!(act, Act::Cancel { .. }) {
+                self.desk.held_back_why(act, "our order limit");
+                self.desk.refuse(act, now_ms, -1015);
+            }
+            return;
+        }
         if self
             .desk
             .writer
@@ -1109,6 +1124,18 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 Err(_) => self.drop_stream(),
             }
         }
+        // a close that left by REST and has had no word is asked about the moment a connection is back
+        if std::mem::take(&mut self.desk.logged) {
+            let mut ask = [None; 16];
+            for (to, of) in ask.iter_mut().zip(self.desk.by_rest_unknown()) {
+                *to = Some(of);
+            }
+            let sig_ms = now.at.div_euclid(NS_IN_MS);
+            for (id, coin) in ask.into_iter().flatten() {
+                let (id, coin) = (OrderId(id), Coin(coin));
+                self.put(&Act::Ask { id, coin, sig_ms }, now);
+            }
+        }
         self.dummy_turn(now);
         self.trigger_turn(now);
         self.desk.own_turn(now);
@@ -1176,7 +1203,6 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 let away = real::away_ms(status);
                 self.desk.pause(away, now.mono);
                 if road::is_key(key) {
-                    let code = i32::try_from(code).unwrap_or(0);
                     self.desk.road_answered(key, status, code, now);
                 } else {
                     self.desk.rest_answered(key, post, status, code, now.mono);
@@ -1204,7 +1230,10 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                         self.desk.rest_answered(key, post, 0, 0, now.mono);
                     }
                     // no word: the core asks by its own clock
-                    Want::Rest { .. } => self.desk.pause(retry_after_ms, now.mono),
+                    Want::Rest { .. } => {
+                        self.desk.pause(retry_after_ms, now.mono);
+                        self.desk.road_lost(now);
+                    }
                     Want::Get(_, _, round) => {
                         self.desk.pause(retry_after_ms, now.mono);
                         if self.desk.resting.listing.map(stops::round_of) == Some(round) {
@@ -2066,6 +2095,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 self.answer(a);
             }
             Heard::LoggedOn => {
+                self.logged = true;
                 if let Some(s) = self.seats.get_mut(seat) {
                     s.ready = true;
                 }

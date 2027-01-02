@@ -218,6 +218,15 @@ fn rest_call(
             let (host, port) = &hosts.rest;
             *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();
         }
+        // a close with no connection, or held too long before it: surely not sent, and said so
+        if crate::road::is_key(key) && (rest.is_none() || queued.elapsed() > crate::road::AGE) {
+            return Ok(Got::Rest {
+                key,
+                post,
+                status: 0,
+                code: crate::link::NOT_SENT,
+            });
+        }
         // stamped once the connection stands: its making is no part of the request's window
         let mut signed = path.as_bytes().to_vec();
         if !time {

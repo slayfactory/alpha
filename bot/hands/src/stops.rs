@@ -601,6 +601,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 else {
                     return;
                 };
+                self.limits.message(self.exchange_ms(now));
                 // the number it was may stand too: its answer is matched by no row
                 if let Some(old) = s.replaces {
                     self.on_lane(|w, out| recover::cancel_resting_stop(w, old, out));

@@ -285,7 +285,6 @@ fn ns(ms: i64) -> Ns {
     ms.saturating_mul(NS_IN_MS)
 }
 
-/// 50 ms doubled to 1 s.
 fn overload_pause(refused: u8) -> Ns {
     if refused <= OVERLOAD_AT_ONCE {
         0
@@ -294,6 +293,7 @@ fn overload_pause(refused: u8) -> Ns {
     }
 }
 
+/// 50 ms doubled to 1 s.
 fn pause(refused: u8) -> Ns {
     let doubled = AGAIN_MS << u32::from(refused.saturating_sub(1).min(5));
     ns(doubled.min(AGAIN_MAX_MS))
@@ -368,6 +368,9 @@ pub struct Lot {
     take_sent: bool,
     /// A print through the resting entry has had its question.
     swept_asked: bool,
+    /// The cancels refused in the minute from `cancel_from`.
+    cancel_from: Ns,
+    cancels_refused: u32,
     /// Nothing is sent again before this; closes refused in a row.
     retry: Option<Ns>,
     close_fails: u8,
@@ -449,6 +452,8 @@ impl Lot {
             limit_spent: false,
             take_sent: false,
             swept_asked: false,
+            cancel_from: Ns::MIN / 2,
+            cancels_refused: 0,
             retry: None,
             close_fails: 0,
             over: false,
@@ -1534,16 +1539,26 @@ impl Lot {
                 if !s.asking {
                     self.ask(i, at, out);
                 }
-            } else if code == OVERLOADED && s.refusals <= OVERLOAD_AT_ONCE {
-                self.send_cancel(i, at, at.div_euclid(NS_IN_MS), out);
             } else {
-                s.recancel = true;
-                let wait = if code == OVERLOADED {
-                    overload_pause(s.refusals)
+                // a lot's refused cancels are paced as its closes: 20 in a minute freely, then one a second
+                if at - self.cancel_from >= ns(MINUTE_MS) {
+                    (self.cancel_from, self.cancels_refused) = (at, 0);
+                }
+                self.cancels_refused = self.cancels_refused.saturating_add(1);
+                let spent = self.cancels_refused > FAST_CLOSES;
+                if code == OVERLOADED && s.refusals <= OVERLOAD_AT_ONCE && !spent {
+                    self.send_cancel(i, at, at.div_euclid(NS_IN_MS), out);
                 } else {
-                    pause(s.refusals)
-                };
-                s.due = Some(at + wait);
+                    s.recancel = true;
+                    let wait = if spent {
+                        ns(AGAIN_MAX_MS)
+                    } else if code == OVERLOADED {
+                        overload_pause(s.refusals)
+                    } else {
+                        pause(s.refusals)
+                    };
+                    s.due = Some(at + wait);
+                }
             }
             if third {
                 self.alarm(Alarm::Refused { id, code }, out);

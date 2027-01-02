@@ -91,6 +91,22 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         self.tell(Told::Order(shot));
     }
 
+    /// The closes sent by REST of which nothing is known: (id, coin), asked about as a connection is back.
+    pub(crate) fn by_rest_unknown(&self) -> impl Iterator<Item = (u32, u16)> + '_ {
+        let open = |r: &&OrderShot| {
+            r.conn == BY_REST
+                && matches!(r.kind, Kind::Market | Kind::StopLimit)
+                && r.code == 0
+                && r.fill_ns == 0
+        };
+        self.shots
+            .rows
+            .iter()
+            .flatten()
+            .filter(open)
+            .map(|r| (r.id, r.coin))
+    }
+
     /// News of an order; `reply` = by an order connection (or the REST reply), not by the account's stream.
     pub(crate) fn shot_heard(&mut self, a: &Answer, reply: bool) {
         let Some(row) = self

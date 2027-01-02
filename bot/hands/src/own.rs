@@ -373,8 +373,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         if r.triggered {
             return false;
         }
-        // 429 / 418: the core sends it again
-        if now.mono < d.rest_until {
+        // 429 / 418, or no room for a cancel: the core sends it again
+        let now_ms = d.exchange_ms(now);
+        if now.mono < d.rest_until || !d.limits.spare(now_ms) {
             return true;
         }
         let client = ClientId::of(d.writer.start(), id);

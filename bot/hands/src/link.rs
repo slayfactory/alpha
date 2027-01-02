@@ -98,6 +98,9 @@ impl std::fmt::Debug for Want {
     }
 }
 
+/// The code of a [`Got::Rest`] with status 0 for a close that surely did not go: no connection was made, or it waited too long.
+pub const NOT_SENT: i64 = i64::MIN;
+
 /// What comes back.
 #[allow(clippy::large_enum_variant)] // moved once a connection; boxing would allocate
 pub enum Got<L> {

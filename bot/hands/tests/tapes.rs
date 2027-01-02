@@ -1842,7 +1842,8 @@ fn limits() {
         ));
         closes += h.n_sent() - n;
     }
-    assert_eq!((entry, closes), (0, 300), "{:?}", h.answers().last());
+    // every order message stays under 300 in 10 s: with the entry sent above, 289 closes go and the rest are held
+    assert_eq!((entry, closes), (0, 289), "{:?}", h.answers().last());
 }
 
 /// 2m. As 2j, but each road keeps its own order, as sockets do; a gap of the stream is repaired by the trade list and a fresh question, with
@@ -4410,4 +4411,176 @@ fn an_orders_road_is_told() {
         line.reply_ns > 0 && line.fill_ns >= line.reply_ns,
         "{line:?}"
     );
+}
+
+/// The most messages in any window of `ms`.
+fn most(at: &[i64], ms: i64) -> usize {
+    let (mut from, mut most) = (0, 0);
+    for (to, &t) in at.iter().enumerate() {
+        while at[from] <= t - ms {
+            from += 1;
+        }
+        most = most.max(to + 1 - from);
+    }
+    most
+}
+
+/// Ten lots held, every message of theirs refused for overload for a minute and a half: the orders, cancels and questions of
+/// both roads stay inside the budget, and the closes have their part of it.
+#[test]
+fn ten_lots_and_every_answer_refused_stay_in_the_budget() {
+    let mut h = H::start(None, false);
+    h.calm();
+    let mut lots: Vec<(Lot, Ids)> = (0..10)
+        .map(|k| {
+            let (first, mut ids, mut out) = lot(h.hands.floor() + 100 * k);
+            let first_acts: Vec<Act> = out.acts().copied().collect();
+            out.clear();
+            for a in &first_acts {
+                h.act(a);
+            }
+            ids.0 = ids.0.max(first.entry_id().0);
+            (first, ids)
+        })
+        .collect();
+    h.step(4);
+    for (l, _) in &lots {
+        let id = l.entry_id().0;
+        h.api(
+            0,
+            ok(&format!("n{id}"), result(&text(RUN, id), "NEW", 3, 0, 204)),
+        );
+        h.stream(event(
+            &text(RUN, id),
+            "TRADE",
+            "FILLED",
+            [3, 3, 3],
+            u64::from(id),
+            210,
+        ));
+    }
+    let (mut told, mut seen) = (0, 0);
+    let mut out = Out::default();
+    let (mut all, mut closes) = (Vec::new(), 0);
+    let mut flat_at = None;
+    for ms in 0..90_000 {
+        h.step(1);
+        let at = h.at();
+        while let Some((_, t)) = h.told.get(told).copied() {
+            told += 1;
+            if let Told::Answer(a) = t {
+                for (l, ids) in &mut lots {
+                    if l.on_answer(&a, at, ids, &mut out) {
+                        break;
+                    }
+                }
+            }
+        }
+        for (l, ids) in &mut lots {
+            if ms == 20 {
+                l.flatten(at, ids, &mut out);
+            }
+            for _ in 0..4 {
+                if l.deadline().is_none_or(|d| d > at) {
+                    break;
+                }
+                l.on_clock(at, ids, &mut out);
+            }
+        }
+        let acts: Vec<Act> = out.acts().copied().collect();
+        out.clear();
+        for a in &acts {
+            h.act(a);
+        }
+        for (at, seat, word, t) in written(&h, seen) {
+            seen += 1;
+            if ms < 20 || !(word.starts_with('n') || word.starts_with('x') || word.starts_with('q'))
+            {
+                continue;
+            }
+            all.push(at);
+            closes += usize::from(market(&word, &t));
+            h.api(seat, overloaded(&word));
+        }
+        flat_at = flat_at.or((closes > 0 && lots.iter().all(|l| l.0.done())).then_some(ms));
+    }
+    let (ten, minute) = (most(&all, 10_000), most(&all, 60_000));
+    println!("MEASURE ten lots: messages most in 10 s {ten}, in 60 s {minute}, closes {closes}, all {} {flat_at:?}", all.len());
+    assert!(ten < 300 && minute < 1_200, "{ten} {minute}");
+    assert!(closes * 2 > all.len(), "closes {closes} of {}", all.len());
+}
+
+/// Both order connections gone for 3 s and REST says nothing: one sale by REST, and one by a connection as soon as it is back.
+/// REST that surely did not send is told to the core at once.
+#[test]
+fn a_cut_with_rest_down_closes_as_fast_as_without_it() {
+    for not_sent in [false, true] {
+        let mut r = held_ride();
+        {
+            let mut w = r.h.w.borrow_mut();
+            w.net = false;
+            w.rest_ok = false;
+            if not_sent {
+                (w.exchange, w.rest_ok) = (true, true);
+                w.script = Some(Box::new(|_, path| {
+                    path.starts_with("/fapi/v1/order?")
+                        .then_some((0, alpha_bot_hands::link::NOT_SENT))
+                }));
+            }
+            for c in &mut w.conns {
+                c.cut = true;
+            }
+        }
+        r.step(5);
+        let (from, sent) = (r.h.ms(), r.h.n_sent());
+        let at = r.h.at();
+        r.lot.flatten(at, &mut r.ids, &mut r.out);
+        r.acts();
+        r.step(30);
+        let told =
+            r.h.answers()
+                .into_iter()
+                .find(|a| a.0 >= from && a.2 == Said::Rejected { code: 0 });
+        r.step(2_970);
+        r.h.w.borrow_mut().net = true;
+        let up = r.h.ms();
+        let mut left = None;
+        let mut seen = sent;
+        let mut closes = 0;
+        for _ in 0..8_000 {
+            r.step(1);
+            for (ms, seat, word, t) in written(&r.h, seen) {
+                seen += 1;
+                // the exchange never had the sale by REST
+                if word.starts_with('q') {
+                    r.h.api(seat, error(&word, 400, -2013));
+                }
+                if market(&word, &t) {
+                    let qty = t
+                        .split(r#""quantity":""#)
+                        .nth(1)
+                        .and_then(|q| q.split('"').next());
+                    // the lot's own sale is of 2 coins; the take's third goes after its cancel
+                    closes += usize::from(qty == Some("2.000"));
+                    left = left.or(Some(ms - up));
+                    // it sells: the reply and the stream's trade
+                    let n = &word[1..];
+                    let id = format!("r{RUN}-{n}");
+                    r.h.api(seat, ok(&word, result(&id, "NEW", 2, 0, 3_300)));
+                    r.h.stream(event(&id, "TRADE", "FILLED", [2, 2, 2], 7, 3_300));
+                }
+            }
+        }
+        let posts =
+            r.h.w
+                .borrow()
+                .asked
+                .iter()
+                .filter(|a| a.1.starts_with("Rest(true, /fapi/v1/order?"))
+                .count();
+        println!("MEASURE cut 3 s, REST {}: told {told:?}, REST posts {posts}, sales by a connection {closes}, the first {left:?} ms after it is back", if not_sent { "not sent" } else { "silent" });
+        assert_eq!(closes, 1, "never sold twice: the 2 coins are sold once");
+        assert!(left.is_some_and(|ms| ms <= 1_100), "{left:?}");
+        assert_eq!(told.is_some(), not_sent, "{told:?}");
+    }
 }
