@@ -98,3 +98,60 @@ Same probe, the bot dead: `Fired(Silence)`, `Flat`, then the hand's coin sold by
 ## Not checked
 
 The year's passes of `xlive year` and `xlive cut`, `alpha-rows --runs` itself and § 3 of chat-checks were read, not run again; the order road's table was read only. The guard's sale on the real exchange is what the recipe is for. Probes: srv `/root/tk1129-v3p` (`ac.rs`, `ws/bot/guard/tests/v3p.rs`, `run.log`). Python was used only to re-add small tables.
+
+# The drill's two exit cases (`t3/tk1129-drill-exits`)
+
+**LAND `t3/tk1129-drill-exits` 9fcd6741b706e4055601b6c12fbb48d6830030f0.** GC 53249658469 and Quality 53249658488: success on this SHA; merges with master 968093fa2 cleanly.
+
+Scope vs owner words: «Ух ты какие дырки большие. Чини» · «Понял механику надо обкатать»: the two paths that never ran on the exchange get a run with 6 $; nothing of the live road is touched; nothing added beyond it.
+Speed first: no speed lever; the hot path is not in the diff.
+
+Probe: the branch's own test file with faults added, the bot's hands, the made exchange and the safety program in made time (srv `/root/tk1129-v3p/ws2/bot/live/tests/v3de.rs`, logs `de-*.log`).
+
+## 1. Can something be left standing?
+
+| what was done to it | runs | left at the drill's end | left 30 s after its death |
+|---|---|---|---|
+| lost requests and replies, refusals, cut connections and stream, entries filled in part, lost words of the stop (1.5 - 8 % each), stop late by up to 200 ms | 916 (458 a case) | 0 | 0 |
+| the pulse unheard for 1 s with the lot held, the level reached 700 - 1 300 ms in, or never | 64 | 0 | 0 |
+| the moved limit fills; the close-all flag missing; the exchange drops the stops | 5 | 0 | 0 |
+
+- **Killed:** the guard's silence rule sells and cancels (every end of the drill fires it). **A dead machine:** in `--stop-unfilled` the moved limit protects nothing, the 10 % stop does; up to 0.60 $ of a 6 $ lot.
+- `Unknown` does not interfere: the hands name the coin while its order is open or its coins are held, as in the live road.
+- `clean` looks at positions and plain orders, not at stops. Where a stop is left, the line says `NOT FLAT, close by hand: flat, and a stop … is left` and the last line may still say «all cancelled and closed»: trust the first. Not met in the 916.
+
+## 2. Whose code acts
+
+- Outside the drill's files the diff is the flag line, the doc line and one call in `drill()` of `main.rs`. `Tap` and `wrong_limit` are used by `drill()` only; `run --live` gives the hands the plain maker.
+- `Triggered` → `Lot::fired` → `on_clock` (cancel after 100 ms) → `cancelled` → `close` by market: `bot/src/exits.rs`, untouched. The drill replaces only the loop that carries news to the lot (`rig.rs`).
+- **Not covered:** the lot is never given a print (`on_print`), so the live road that starts from our own print is not in this drill.
+
+## 3. Does PASS mean it
+
+| what happened | the line |
+|---|---|
+| the limit filled | `FAIL the moved limit filled …: the market had nothing to do` |
+| the guard sold, before, in or after the 100 ms | FAIL in every stall run where it sold; never PASS |
+| the guard sold in place of the spare stop | `FAIL the lot is gone and no sale of the spare stop was heard` |
+| PASS in 443 of the 916 runs (both sides) | in none had the moved limit filled, in none was a spare stop's sale missing |
+
+Two readings to know, neither a reason to wait:
+
+- **A false FAIL is possible in `--spare-stop`.** PASS wants `"cp":true` in the exchange's `TRADE` word. The made exchange says it; of the real one we have never seen a fired close-all stop. Without the flag the same good run says «no sale of the spare stop was heard» (2 of 2). Then look in the log for the `TRADE` word: `"c":"s…"` = the spare stop sold; `"c":"g…"` = the guard.
+- **The clock offset is added twice** (`exits.rs:143` and `:508`: `now()` holds it already, `main.rs:283`; `own.rs:204` has the same on master). `known`, `position zero` and the wait are off by the offset that line (ii) prints. In Tokyo it was -0.04 to 1.04 ms on 1 - 2 January, so 0 or 1 ms. With 7 ms the page would say +108 where 101 passed. Repair at the next touch.
+
+## 4. Tokyo
+
+Before: the bot stopped, the account flat with no order and no stop (else the drill says so and sends nothing). **A new program file:** the old `alpha-bot-live-probe` does not know these flags, says nothing about it and runs the old whole drill with larger orders. From the folder of today's own-stop drill:
+
+```
+./alpha-bot-live-exits drill --coin XRPUSDT --settings settings-own-limit --key bot.key --dir exit-drill --stop-unfilled --send-orders-to-the-real-exchange
+./alpha-bot-live-exits drill --coin XRPUSDT --settings settings-own-limit --key bot.key --dir exit-drill --spare-stop --send-orders-to-the-real-exchange
+```
+
+- `alpha-bot-live-exits` = the build of this SHA under its own name, the same `sha256sum` on both machines. `settings-own-limit` serves: these cases do not read `own_stop`. One folder serves both, the log carries the start second.
+- **Before each command** the safety program anew with its mark cleared (`live.md`, «The restart with the list», steps 6 and 8, the guard only): each end fires it, and with the mark up nothing is sent. Once more before the bot, whose first start needs `--accept-trades-not-in-the-state-file`.
+- **To be seen:** `(i)`, `(ii)`, then `stop-unfilled long: PASS` and `short: PASS`, `market sent +100` to about `+115`; in the second `spare-stop long: PASS` and `short: PASS`, `the bot sent no sale`; exit code 0; on the exchange no position, order or stop. A line `(iii)` after `(ii)` = the old program.
+- **Run again, no fault:** «the level was not touched in 60 s», «no entry was bought in 60 s», «the spare stop did not sell the lot in 60 s», an alarm `Unguarded` (the price passed the level before the stop stood).
+
+Not checked: the exchange's own words for a fired close-all stop; both flags in one command (the code allows it, no test does it); which files lie in Tokyo.
