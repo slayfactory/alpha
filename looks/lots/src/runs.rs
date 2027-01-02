@@ -130,11 +130,10 @@ pub fn read(seqs: &[Vec<One>]) -> String {
             let m = l.at.rem_euclid(HOUR_MS) / 60_000;
             let bucket = usize::from(m >= 5) + usize::from(m >= 55);
             let of_day = usize::try_from(l.at.rem_euclid(DAY_MS) / HOUR_MS).unwrap_or(0);
-            for at in [minute.get_mut(bucket), day.get_mut(of_day)] {
-                if let Some((won, usd)) = at {
-                    won.add(l.at, f64::from(u8::from(l.usd > 0.0)));
-                    usd.add(l.at, l.usd);
-                }
+            let cells = [minute.get_mut(bucket), day.get_mut(of_day)];
+            for (won, usd) in cells.into_iter().flatten() {
+                won.add(l.at, f64::from(u8::from(l.usd > 0.0)));
+                usd.add(l.at, l.usd);
             }
         }
     }
