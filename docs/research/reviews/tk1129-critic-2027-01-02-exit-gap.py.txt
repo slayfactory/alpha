@@ -1,0 +1,269 @@
+# ==== anc.py
+# critic's check over stored lot tables (no tape): rebuild the anchor, then other ways to join the same rows
+import glob,os,subprocess,sys,collections,csv
+M='/root/tk1129-xq2/money/4,11,294'; G='/root/tk1129-mk/gap'; O='/root/tk1129-eg-critic'
+P='02 03 04 05 06 07 08 09 10 11 12a 12b'.split()
+MAKER=0.00014; TAKER=0.00035
+def zr(f): return subprocess.run(['zstd','-dcq',f],stdout=subprocess.PIPE,check=True).stdout.decode().split('\n')
+def load(arm,dir=M):
+    out=[]
+    for p in P:
+        for f in sorted(glob.glob('%s/p%s/%s/lots-*.zst'%(dir,p,arm))):
+            L=zr(f); h=L[2].split('\t')
+            for l in L[3:]:
+                if l: out.append((p,f,l.split('\t')))
+    return out
+def key(r):  # stream grid coin sd signal
+    f=r; send=int(f[4]); arr=int(f[5]); sig=send-3 if arr-send==8 else send
+    return (f[0],f[1],f[2],f[3],sig)
+def tw(f): return (f[0],f[1],f[2],f[3],f[5])
+NET=13; NETM=15
+# stops' share
+S={}
+with open('/dev/shm/tk1125-day31/site-new/4/root/lots.tsv',encoding='utf8') as fh:
+    rd=csv.DictReader(fh,delimiter='\t')
+    for r in rd:
+        if r['stop_px'] and r['t_arrive_ms']:
+            S[(r['coin'],str(int(float(r['sd']))),r['t_arrive_ms'])]=abs(1-float(r['stop_px'])/float(r['p_in']))
+def netL(s,sd): # limit at the level, maker both legs
+    return -s-MAKER-MAKER*(1-sd*s)
+# ==== chk2.py
+from anc import *
+SS={(c,sd,int(a)-4):s for (c,sd,a),s in S.items()}
+def share(f):
+    k=key(f); s=SS.get((f[2],f[3],k[4]))
+    if s is not None: return s,'site'
+    size=float(f[8])
+    if size<499.99: return 5/size-MAKER-TAKER,'size'
+    return None,'none'
+if __name__=='__main__':
+    st={key(f):float(f[NET]) for _,_,f in load('ctl-stored-c')}
+    wk={key(f):float(f[NET]) for _,_,f in load('ctl-walk-c')}
+    own={tw(f):f for _,_,f in load('door-own-c')}
+    agg=collections.defaultdict(lambda:[0,0,0,0,0,0]); ex=[]
+    for p,fn,f in load('door-lim-c'):
+        n=float(f[NET]); of=own.get(tw(f)); o=float(of[NET]) if of else n
+        if abs(n-o)<=1e-9: continue
+        s,src=share(f); v4=f[0]=='v4'
+        sz=min(float(f[8]),500 if v4 else 300)*(1-float(f[11]))
+        if s is None: agg[(v4,src,'?')][0]+=1; continue
+        nl=netL(s,int(f[3])); kind='at level' if abs(n-nl)<2e-5 else ('above' if n>nl else 'below')
+        a=agg[(v4,src,kind)]; a[0]+=1; a[1]+=sz; a[2]+=(n-nl)*sz; a[3]+=(n-o)*sz; a[4]+=(nl-o)*sz
+        d=st.get(key(f),0)-wk.get(key(f),0); a[5]+=d*sz
+        if kind=='above' and v4 and src=='site': ex.append(((n-nl)*sz,f[2],f[3],f[4],f[6],int(f[12])-int(f[6]),round((n-nl)*1e4),round((o-nl)*1e4)))
+    print('v4? src kind lots order$ lim-level$ lim-own$ level-own$ eng-own$')
+    for k in sorted(agg,key=str): print(k,[round(x/4,1) for x in agg[k]])
+    ex.sort(reverse=True)
+    for e in ex[:24:2]: print(e)
+    ms=sorted(e[5] for e in ex); print('exit ms after the fill, above: p25 p50 p75',ms[len(ms)//4],ms[len(ms)//2],ms[3*len(ms)//4])
+    b=sorted(e[6] for e in ex); print('bps above the level p25 p50 p75 p90',b[len(b)//4],b[len(b)//2],b[3*len(b)//4],b[9*len(b)//10])
+# ==== build.py
+from anc import *
+from chk2 import share
+def lvl(f):
+    s,src=share(f)
+    if f[0]!='v4' and src!='site':
+        size=float(f[8])
+        if size>=499.99: s=0.0085
+        elif s is None or not 0.0075<=s<=0.0125: s=0.0100
+    return None if s is None else netL(s,int(f[3]))
+st={};wk={}
+for _,_,f in load('ctl-stored-c'): st[key(f)]=(float(f[NET]),min(float(f[8]),500 if f[0]=='v4' else 300))
+for _,_,f in load('ctl-walk-c'): wk[key(f)]=float(f[NET])
+# lim at a flat 4 ms from the gap rows: own + (lim-own), keyed by fill
+g={}
+for p in P:
+    for fn in glob.glob(G+'/p%s/gap-*.tsv'%p):
+        for l in open(fn,encoding='utf8'):
+            x=l.rstrip('\n').split('\t'); r=float(x[8]); g[(x[0]=='v4',x[1],x[2],x[3],x[4])]=float(x[11])/r if r>0 else 0.0
+lk={}
+miss=0
+for _,_,f in load('ctl-walk-c'):
+    d=g.get((f[0]=='v4',f[1],f[2],f[3],f[6]))
+    if d is None: miss+=1; d=0.0
+    lk[key(f)]=wk[key(f)]+d
+print('gap rows not joined',miss)
+def means(ref):
+    a=collections.defaultdict(lambda:[0,0])
+    for k,(n,z) in st.items():
+        if k in ref: a[k[0]][0]+=(n-ref[k])*z; a[k[0]][1]+=z
+    return {k:v[0]/v[1] for k,v in a.items()}
+mO=means(wk); mL=means(lk); print('means bps own',{k:round(v*1e4,1) for k,v in mO.items()},'lim',{k:round(v*1e4,1) for k,v in mL.items()})
+def diff(k,ref,m): return st[k][0]-ref[k] if k in st and k in ref else m[k[0]]
+def build(arm,ownarm):
+    base=load(arm); own={tw(f):f for _,_,f in load(ownarm)}
+    files=collections.defaultdict(lambda:collections.defaultdict(list)); tally=collections.Counter()
+    for p,fn,f in base:
+        k=key(f); n=float(f[NET]); of=own.get(tw(f)); o=float(of[NET]) if of else n
+        closed=abs(n-o)>1e-9; dO=diff(k,wk,mO); dL=diff(k,lk,mL); v={}
+        v['old']=n if closed and dO<-0.01 else n+dO
+        v['new']=n if closed and dL<-0.01 else n+dL
+        v['every']=n+dL
+        v['did']=n+dO
+        v['own']=o+dO
+        if not closed: v['lev']=n+dO; v['lev0']=n
+        else:
+            nl=lvl(f)
+            if nl is None: v['lev']=n+dO; v['lev0']=n; tally['no level']+=1
+            elif n>=nl-2e-5: v['lev']=nl; v['lev0']=nl; tally['level']+=1
+            else: v['lev']=n+min(0,dO); v['lev0']=n; tally['below']+=1
+        for name,x in v.items():
+            h=list(f); h[NET]=repr(x)
+            if name=='own' and of: h=list(of); h[NET]=repr(x)
+            files[name][(p,fn)].append('\t'.join(h))
+    print(arm,dict(tally))
+    for name,ps in files.items():
+        for (p,fn),ls in ps.items():
+            head=zr(fn)[:3]; d='%s/t/%s/%s/p%s'%(O,name,arm,p); os.makedirs(d,exist_ok=True)
+            out=os.path.join(d,os.path.basename(fn))
+            subprocess.run(['zstd','-q','-f','-o',out],input=('\n'.join(head+ls)+'\n').encode(),check=True)
+if __name__=='__main__':
+    for a in ('door-lim-v4','door-lim-c','half-lim-c'): build(a,a.replace('-lim-','-own-'))
+# ==== build2.py
+# kinder and harder readings beside `lev` / `own`: one arm a process
+import sys
+from build import *
+arm=sys.argv[1]; ownarm=arm.replace('-lim-','-own-'); STAND=9
+pr={}
+for p in P:
+    for fn in glob.glob(G+'/p%s/gap-*.tsv'%p):
+        for l in open(fn,encoding='utf8'):
+            x=l.rstrip('\n').split('\t'); r=float(x[8])
+            if r>0 and x[5] in ('colour','stop: market at once'): pr[(x[0]=='v4',x[1],x[2],x[3],x[4])]=-float(x[19])/r/2
+ph={key(f):pr.get((f[0]=='v4',f[1],f[2],f[3],f[6]),0.0) for _,_,f in load('ctl-walk-c')}
+base=load(arm); own={tw(f):f for _,_,f in load(ownarm)}
+files=collections.defaultdict(lambda:collections.defaultdict(list)); t=collections.Counter()
+for p,fn,f in base:
+    k=key(f); n=float(f[NET]); of=own.get(tw(f)); o=float(of[NET]) if of else n
+    closed=abs(n-o)>1e-9; dO=diff(k,wk,mO); h=ph.get(k,0.0); v={}
+    v['ownh']=(of or f,o+dO+h)
+    if not closed: v['mix']=(f,n+dO); v['mixh']=(f,n+dO+h); v['mix0']=(f,n)
+    else:
+        nl=lvl(f); early=int(f[12])<=k[4]+STAND+1
+        if early and of: v['mix']=(of,o+dO); v['mixh']=(of,o+dO+h); v['mix0']=(of,o); t['bare: own sale']+=1
+        elif nl is None: v['mix']=v['mixh']=(f,n+dO); v['mix0']=(f,n); t['no level']+=1
+        elif n>=nl-2e-5: v['mix']=v['mixh']=v['mix0']=(f,nl); t['level']+=1
+        else: v['mix']=v['mixh']=(f,n+min(0,dO)); v['mix0']=(f,n); t['below']+=1
+    for name,(g0,x) in v.items():
+        q=list(g0); q[NET]=repr(x); files[name][(p,fn)].append('\t'.join(q))
+print(arm,{a:b/4 for a,b in t.items()})
+for name,ps in files.items():
+    for (p,fn),ls in ps.items():
+        d='%s/t/%s/%s/p%s'%(O,name,arm,p); os.makedirs(d,exist_ok=True)
+        subprocess.run(['zstd','-q','-f','-o',os.path.join(d,os.path.basename(fn))],input=('\n'.join(zr(fn)[:3]+ls)+'\n').encode(),check=True)
+# ==== chk3.py
+from anc import *
+from chk2 import share
+# the skipped lots of the page (flat 4 ms, gap rows): reader's limit-stop price against the level
+st={key(f):(f,float(f[NET])) for _,_,f in load('ctl-stored-v4')}
+wk={(f[1],f[2],f[3],f[6]):(f,float(f[NET])) for _,_,f in load('ctl-walk-v4')}
+tot=collections.defaultdict(lambda:[0]*6); ev=collections.defaultdict(lambda:[0]*5); info={}
+for p in P:
+    for fn in glob.glob(G+'/p%s/gap-*.tsv'%p):
+        for l in open(fn,encoding='utf8'):
+            x=l.rstrip('\n').split('\t')
+            if x[0]!='v4': continue
+            r=float(x[8])
+            if r<=0: continue
+            w=wk.get((x[1],x[2],x[3],x[4]))
+            if not w: continue
+            own=w[1]; lim=own+float(x[11])/r; e=st.get(key(w[0]))
+            if abs(lim-own)<=1e-9 or not e: continue
+            d=e[1]-lim; s,_=share(w[0])
+            if s is None: tot['no s'][0]+=1; continue
+            nl=netL(s,int(x[3])); kind='at level' if abs(lim-nl)<2e-5 else ('above' if lim>nl else 'below')
+            skip='skip' if d<-0.01 else 'rest'
+            a=tot[(skip,kind)]; a[0]+=1; a[1]+=(e[1]-lim)*r; a[2]+=(nl-lim)*r; a[3]+=(e[1]-nl)*r; a[4]+=(own-nl)*r
+            if skip=='skip':
+                k=(x[2],x[3],x[4]); z=ev[k]; z[0]+=1; z[1]+=(e[1]-lim)*r/4; z[2]+=(nl-lim)*r/4; info[k]=(kind,int(w[0][5])-int(w[0][4]),int(x[4])-int(w[0][5]),round((lim-nl)*1e4),round((e[1]-nl)*1e4),round((own-nl)*1e4),round(s*1e4),int(x[12])-int(x[4]),int(x[13])-int(x[4]))
+print('group lots eng-lim$ level-lim$ eng-level$ own-level$')
+for k in sorted(tot,key=str): print(k,[round(v/4,1) for v in tot[k][:5]])
+print('top20: coin sd fill | eng-lim$ level-lim$ | kind arrive-send fill-arrive lim,eng,own minus level bps, stop bps, engine ms, own ms after fill')
+T=sorted(ev.items(),key=lambda q:q[1][1])[:20]
+for k,z in T: print(k,round(z[1],1),round(z[2],1),info[k])
+print('top20 sums',round(sum(z[1] for _,z in T),1),round(sum(z[2] for _,z in T),1),collections.Counter(info[k][0] for k,_ in T))
+# ==== chk4.py
+# ten lots that decide item 1, and the two live lots' place; $ of the stop lots by what the exchange's stop does to them
+import sys,collections,datetime
+rows=[]
+for l in open(sys.argv[1],encoding='utf8'):
+    f=l.rstrip('\n').split('\t')
+    if f[0]!='v4': continue
+    r=float(f[8]); eng,lim,lo,take=float(f[9]),float(f[10]),float(f[11]),float(f[15])
+    if r<=0: continue
+    dl=(eng-lim-take)/r; do=dl+lo/r
+    closed=abs(lo/r)>1e-9
+    new=0 if closed and dl<-0.01 else dl
+    old=0 if closed and do<-0.01 else do
+    rows.append((f[2],f[3],int(f[4]),f[5],r,dl,do,lo/r,new,old))
+ev={}
+for x in rows:
+    e=ev.setdefault(x[:3],[0,x,0]); e[0]+=(x[8]-x[9])*x[4]/4; e[2]+=1
+print('new minus old $',sum(e[0] for e in ev.values()),'events',len(ev))
+T=sorted(ev.items(),key=lambda q:-abs(q[1][0]))[:10]
+for k,(d,x,n) in T: print(k[0],k[1],datetime.datetime.fromtimestamp(k[2]/1000,datetime.timezone.utc).strftime('%m-%d %H:%M:%S'),n,x[3],'$ %.1f | eng-lim %.0f eng-own %.0f lim-own %.0f bps | added old %.0f new %.0f'%(d,x[5]*1e4,x[6]*1e4,x[7]*1e4,x[9]*1e4,x[8]*1e4))
+print('sum ten',sum(v[0] for _,v in T))
+colour=[x for x in rows if x[3]=='colour']; print('colour: max |lim-own|',max(abs(x[7]) for x in colour))
+# ==== chk5.py
+import sys,math,collections
+rows=[l.rstrip('\n').split('\t') for l in open(sys.argv[1],encoding='utf8')]
+def stat(name,v,w):
+    n=len(v); m=sum(a*b for a,b in zip(v,w))/sum(w); sd=math.sqrt(sum((a-m)**2 for a in v)/n); u=sorted(v)
+    print('%-44s lots %6.0f mean %6.1f bps sd %5.0f p10 %5.0f p50 %5.1f p90 %5.0f | n for 2 errors %5.0f'%(name,n/4,m,sd,u[n//10],u[n//2],u[9*n//10],(2*sd/m)**2 if m else 0))
+for st in ('v4','stick'):
+    c=[r for r in rows if r[0]==st and r[5]=='colour' and float(r[8])>0]
+    R=[float(r[8]) for r in c]
+    p=lambda i:[float(r[i])/float(r[8])*1e4 for r in c]
+    stat(st+' colour: engine - reader',[(float(r[9])-float(r[10])-float(r[15]))/float(r[8])*1e4 for r in c],R)
+    stat(st+' colour: print last - first',p(19),R); stat(st+' colour: book below the print',p(20),R)
+    m=[r for r in rows if r[0]==st and r[5]=='stop: market at once' and float(r[8])>0]; R=[float(r[8]) for r in m]
+    stat(st+' market at once: engine - own',[(float(r[9])-float(r[10])-float(r[15])+float(r[11]))/float(r[8])*1e4 for r in m],R)
+    stat(st+' market at once: print last - first',[float(r[19])/float(r[8])*1e4 for r in m],R)
+    print(st,'colour lots with last=first print: %.0f %%'%(100*sum(abs(float(r[19]))<1e-9 for r in c)/len(c)), '| order $ colour %.0f'%(sum(float(r[6]) for r in c)/4))
+    # maker: what H-661 adds by lot
+    k=[float(r[27]) for r in c]; print(st,'maker kept walk $ %.0f, kept sale $ %.0f, a lot %.3f $'%(sum(k)/4,sum(float(r[28]) for r in c)/4,sum(float(r[28]) for r in c)/len(c)))
+# ==== chk6.py
+from build import *
+base=load('door-lim-c'); own={tw(f):float(f[NET]) for _,_,f in load('door-own-c')}
+c=collections.Counter(); days=collections.Counter()
+for p,fn,f in base:
+    n=float(f[NET]); o=own.get(tw(f),n)
+    if abs(n-o)<=1e-9: continue
+    nl=lvl(f); s,src=share(f); v=f[0]=='v4'; sz=float(f[8])
+    g='site' if src=='site' else ('size' if sz<499.99 and s is not None and 0.0075<=s<=0.0125 else 'guessed')
+    c[(v,'level '+g)]+=1
+    if n>nl+2e-5: c[(v,'above')]+=1; c[(v,'above by 20 bps+')]+= n>nl+2e-3
+    c[(v,'closed')]+=1
+print({k:round(x/4) for k,x in sorted(c.items(),key=str)})
+# ==== ax.py
+from anc import *
+import datetime
+def rd(n,a): 
+    out=[]
+    for p in P:
+        for fn in glob.glob('%s/t/%s/%s/p%s/*.zst'%(O,n,a,p)):
+            out+= [l.split('\t') for l in zr(fn)[3:] if l]
+    return out
+for n,a in (('own','door-lim-v4'),('mix','door-lim-v4')):
+    L=[l.split('\t') for l in open('%s/r/%s/%s/year.tsv'%(O,n,a),encoding='utf8')]
+    m=[(l[4] if l[4].isdigit() else l[3], float(l[9]), float(l[6])) for l in L if l[0]=='month' and 'all' in l[:5]]
+    tot=sum(x[1] for x in m); best=max(m,key=lambda x:x[1]); q4=sum(x[1] for x in m if x[0]>='202610')
+    ev=collections.Counter()
+    for f in rd(n,a): ev[(f[2],f[3],f[4])]+=float(f[NET])*min(float(f[8]),500)/4
+    s=sum(ev.values()); t=sum(v for _,v in ev.most_common(10))
+    print(n,a,'sum months %.0f best %s %.0f%% last quarter %.0f%% top-10 sends %.0f%% of raw %.0f'%(tot,best[0],best[1]/tot*100,q4/tot*100,t/s*100,s)); print('  ',[(x[0],round(x[1])) for x in m])
+# ==== deal2.sh
+#!/bin/bash
+# one arm a process: the deals not in out.tsv yet
+set -euo pipefail
+cd /root/tk1129-eg-critic; export LC_ALL=C.UTF-8; a=$1; shift
+deal(){ local n=$1 s=$2; shift 2; grep -qP "^$n\t$a\t$s\t" out*.tsv && return 0; local d=r/$n/$a; mkdir -p $d; local fs=""; for p in "$@"; do fs="$fs $(ls t/$n/$a/p$p/*.zst)"; done
+ local row='v4 road=4'; case $a in *-c) row='d4 life=40 caps=300 room=500 road=4';; esac
+ printf 'V %s: %s\n' $a "$row" > $d/$s.rows
+ /dev/shm/tk1125-dec31/bin/alpha-rows --threads 2 --extra --one-deposit --rows $d/$s.rows $fs > $d/$s.tsv 2> $d/$s.err
+ awk -F'\t' -v n=$n -v a=$a -v s=$s 'BEGIN{OFS="\t"} $1=="row" && $4=="all"{print n,a,s,$7,$9,$10,$12}' $d/$s.tsv >> out-$a.tsv; }
+for n in "$@"; do
+ deal $n year 02 03 04 05 06 07 08 09 10 11 12a 12b
+ deal $n feb-jul 02 03 04 05 06 07
+ deal $n oct-18dec 10 11 12a
+done; echo DONE-$a
