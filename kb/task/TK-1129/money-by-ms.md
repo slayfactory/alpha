@@ -2,6 +2,8 @@
 
 Owner: «над посмотреть сколько реально очередь задержки и все прочее и вытащить попробовать максимальный профил».
 
+**Replaced (2.01): the $ levels here (8334 | 4615 and the 660 rows) are too high - the reader sold the stop on the exchange at the bounce behind the touch; paid at its level the year is version 4 2 904 $, C 5 879, C half 5 610 ([stop-further.md](stop-further.md)).**
+
 **Best working variant: C with the limit stop on the exchange, every order waiting by the crowd - 8334 $ at a 9.69 % largest fall (R:R 1.68) by the engine's exits, against version 4's 4615 $ / 8.27 % / 1.80.**
 **The fall is deeper, not the same; C at half size in the crowd is the calmer choice. The order of the sets holds, the levels are a model.** If the queue starts at 660 prints, not 294 (an assumption about the exchange, not our choice), the same C is 10895 $ at 9.69 % (below).
 Backtest, 1.02 - 31.12.2026, one 500 $ deposit with its growth, mean of four grids, launch brake, door 4 / 11 ms at 294 prints.

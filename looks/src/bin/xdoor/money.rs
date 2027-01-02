@@ -7,7 +7,9 @@
 //! A send takes the stored lot of its wait where a table of it holds its stream (3, 4 ms; 11 ms version 4 only), else the prints'
 //! model sent that wait ahead. OUT/<scenario>-<own|lim>-<v4|c|sticks>/ = the lots; OUT/ctl-<stored|walk>-<v4|c|sticks>/ = the
 //! stored 4 ms lots as stored and re-sold by this reader's exits at a flat 4 ms. DOOR may end in `:name,name` to count those
-//! scenarios only. `near10` / `near20`: a crowded send placed 10 / 20 bps nearer the market (read against `hm`).
+//! scenarios only. `near10` / `near20`: a crowded send placed 10 / 20 bps nearer the market (read against `hm`). `maker`, counted
+//! only when named: `door`'s entries, the colour exit by a maker's price first (`xdoor/maker.rs`). `parts` /
+//! `partshalf`, the same entries (all; the crowded ones halved) with the colour sale in parts (`xdoor/parts.rs`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -16,10 +18,13 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha_rows::table::{Lot, Stream, Table};
 use anyhow::{bail, ensure, Context, Result};
 
-use super::late::{busy_minutes, Cure, Late, Plan};
+use super::gap::{self, Walks};
+use super::late::{busy_minutes, Cure, Far, Late, Plan};
+use super::maker::Maker;
+use super::parts::Parts;
 use super::{
     blows, bounce, class, each, stops, walk, Blow, Door, Entry, Out, Sale, Stick, Stops, BOUNCE_MS,
-    CROWD, DAY_MS, GRIDS,
+    CROWD, DAY_MS, GRIDS, OURS,
 };
 
 #[cfg(test)]
@@ -67,6 +72,7 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
             ms,
             busy_only,
             cure,
+            venue: false,
         };
         Scenario {
             name: name.to_owned(),
@@ -95,7 +101,53 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
         near: bps,
         ..one(&format!("near{bps}"), d, d, false, Crowd::Send, both, now)
     };
+    let maker = Scenario {
+        name: "maker".to_owned(),
+        entry: d,
+        exact: true,
+        crowd: Crowd::Send,
+        near: 0,
+        plan: Plan {
+            arms: maker_arms(),
+            busy: busy.clone(),
+            door: d,
+        },
+    };
+    let cut = |name: &str, how: Crowd| Scenario {
+        name: name.to_owned(),
+        entry: d,
+        exact: true,
+        crowd: how,
+        near: 0,
+        plan: Plan {
+            arms: parts_arms(),
+            busy: busy.clone(),
+            door: d,
+        },
+    };
+    let stop = |name: &str, how: Crowd, crowd: i64| {
+        let door = Door { crowd, ..d };
+        Scenario {
+            name: name.to_owned(),
+            entry: door,
+            exact: crowd == d.crowd,
+            crowd: how,
+            near: 0,
+            plan: Plan {
+                arms: stop_arms(),
+                busy: busy.clone(),
+                door,
+            },
+        }
+    };
     vec![
+        maker,
+        stop("stop", Crowd::Send, d.crowd),
+        stop("stophalf", Crowd::Half, d.crowd),
+        stop("stop6", Crowd::Send, CROWD_DUMMIES_MS),
+        stop("stophalf6", Crowd::Half, CROWD_DUMMIES_MS),
+        cut("parts", Crowd::Send),
+        cut("partshalf", Crowd::Half),
         nearer(10),
         nearer(20),
         one("door", d, d, true, Crowd::Send, both, now),
@@ -109,6 +161,102 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
         one("skip", d, d, true, Crowd::Skip, both, now),
         one("half", d, d, true, Crowd::Half, both, now),
     ]
+}
+
+/// The arms of the scenario `maker`: the two of `door`, the two measures of the ceiling, the registered cells (`t` = at our best
+/// price, `n` = a step nearer the other side, `a` = a print AT the price fills) and the exchange's fees (`fx`).
+fn maker_arms() -> Vec<Late> {
+    let arm = |name: &str, exchange: bool, cure: Cure, venue: bool| Late {
+        name: name.to_owned(),
+        exchange,
+        ms: 0,
+        busy_only: false,
+        cure,
+        venue,
+    };
+    let mut arms = vec![
+        arm("own", false, Cure::Nothing, false),
+        arm("lim", true, Cure::Nothing, false),
+        arm("up1", true, Cure::Bp, false),
+        arm("ceil", true, Cure::Ceiling, false),
+    ];
+    for ms in [100, 50, 250] {
+        for (letter, nearer, at_price) in [("t", 0, false), ("n", 1, false), ("a", 0, true)] {
+            let m = Maker {
+                ms,
+                nearer,
+                at_price,
+            };
+            arms.push(arm(&format!("{letter}{ms}"), true, Cure::Maker(m), false));
+        }
+    }
+    let main = Maker {
+        ms: 100,
+        nearer: 0,
+        at_price: false,
+    };
+    arms.push(arm("limfx", true, Cure::Nothing, true));
+    arms.push(arm("t100fx", true, Cure::Maker(main), true));
+    arms
+}
+
+/// The arms of the scenarios `parts` / `partshalf`: today's sale, two halves and three thirds 50 / 100 / 250 ms apart, and
+/// parts by the last second's prints (`pv`).
+fn parts_arms() -> Vec<Late> {
+    let arm = |name: String, cure: Cure| Late {
+        name,
+        exchange: true,
+        ms: 0,
+        busy_only: false,
+        cure,
+        venue: false,
+    };
+    // `own`: the stop as our own sale - the anchor reads from it which lots the exchange's stop closed
+    let own = Late {
+        exchange: false,
+        ..arm("own".to_owned(), Cure::Nothing)
+    };
+    let mut arms = vec![own, arm("lim".to_owned(), Cure::Nothing)];
+    for gap in [100, 50, 250] {
+        for n in [2, 3] {
+            arms.push(arm(format!("p{n}g{gap}"), Cure::Parts(Parts { n, gap })));
+        }
+    }
+    arms.push(arm("pv".to_owned(), Cure::Parts(Parts { n: 0, gap: 100 })));
+    arms
+}
+
+/// The crowd's wait the first day's dummies answer (5 - 6 ms), shown beside the door's.
+const CROWD_DUMMIES_MS: i64 = 6;
+
+/// The arms of the scenarios `stop*` (H-662 and the dead line): no stop on the exchange (`own`), the stop at the level (`lim`),
+/// 0.25 / 0.5 / 1 % beyond it; `...s1` / `...s10`: our own sale of a touch does not come for 1 / 10 s.
+fn stop_arms() -> Vec<Late> {
+    let arm = |name: String, exchange: bool, bps: i64, silent: i64| Late {
+        name,
+        exchange,
+        ms: 0,
+        busy_only: false,
+        cure: if bps == 0 && silent == 0 {
+            Cure::Nothing
+        } else {
+            Cure::Far(Far { bps, silent })
+        },
+        venue: false,
+    };
+    let mut arms = vec![
+        arm("own".to_owned(), false, 0, 0),
+        arm("lim".to_owned(), true, 0, 0),
+    ];
+    for bps in [25, 50, 100] {
+        arms.push(arm(format!("far{bps}"), true, bps, 0));
+    }
+    for (tail, silent) in [("s1", 1_000), ("s10", 10_000)] {
+        arms.push(arm(format!("own{tail}"), false, 0, silent));
+        arms.push(arm(format!("lim{tail}"), true, 0, silent));
+        arms.push(arm(format!("far50{tail}"), true, 50, silent));
+    }
+    arms
 }
 
 /// A stored engine lot and the wait it was walked at.
@@ -126,6 +274,8 @@ struct Money<'a> {
     scenarios: &'a [Scenario],
     /// the stored lots as they are, and re-sold by `own` at a flat 4 ms
     control: Plan,
+    /// `xdoor gap`: the engine's walk rows; each stored 4 ms lot is split against this reader's
+    gap: Option<&'a Walks>,
 }
 
 /// The stored tables' waits: 3 and 4 ms hold every stream, 11 ms version 4 only.
@@ -195,29 +345,65 @@ impl Money<'_> {
             e: &e,
             step: f64_from_i64(st.step),
             decide,
+            fees: OURS,
         };
+        // the scenario `maker` counts what its colour lots met, against today's sale at the decision
+        let colour = (s.name == "maker").then(|| {
+            let found = sale.touch(e.from, sale.level(), decide);
+            let sent = decide + s.plan.door.wait(st.tape, decide);
+            (found.is_none(), sale.market(sent, 1.0).1)
+        });
         for arm in &s.plan.arms {
-            let (mut lot, _) = s.plan.lot(arm, &sale, st.coin, grid.0);
+            let (mut lot, left) = s.plan.lot(arm, &sale, st.coin, grid.0);
             lot.stream = stream;
             push(out, &format!("{}-{}", s.name, arm.name), &lot);
+            if let Some((colour, base)) = colour {
+                let side = if e.sd > 0 { "long" } else { "short" };
+                for set in sets(stream) {
+                    let key = format!("{}\t{set}\t{side}", arm.name);
+                    let tally = out.tally.entry(key).or_default();
+                    tally.lots += 1.0;
+                    if colour {
+                        tally.colour_lot(&sale, &left.met, base);
+                    }
+                }
+            }
         }
     }
 
     /// A stored 4 ms lot as stored, and re-sold by our own sale at a flat 4 ms: how far this reader's exits are from the engine's.
     fn control(&self, st: &mut Stick, l: &Lot, e: &Entry, off: i64, out: &mut Out) {
-        push(out, "ctl-stored", l);
         let decide = st.decide(e.fill, off);
+        if let Some(walks) = self.gap {
+            let line = gap::record(&self.control, st, l, e, decide, walks);
+            out.notes.push(line);
+            return;
+        }
+        push(out, "ctl-stored", l);
         let sale = Sale {
             tape: st.tape,
             e,
             step: f64_from_i64(st.step),
             decide,
+            fees: OURS,
         };
         if let Some(own) = self.control.arms.first() {
             let (mut lot, _) = self.control.lot(own, &sale, st.coin, l.grid);
             lot.stream = l.stream;
             push(out, "ctl-walk", &lot);
         }
+        // the same send with the limit stop (the anchor itself reads the engine against `ctl-walk`, our own sale)
+        let lim = Late {
+            name: "lim".to_owned(),
+            exchange: true,
+            ms: 0,
+            busy_only: false,
+            cure: Cure::Nothing,
+            venue: false,
+        };
+        let (mut lot, _) = self.control.lot(&lim, &sale, st.coin, l.grid);
+        lot.stream = l.stream;
+        push(out, "ctl-lim", &lot);
     }
 
     /// The stored lots of one stick: sent from its blow to the side's next one.
@@ -375,6 +561,51 @@ fn stick<'a>(tape: &'a super::xtape::Tape, b: Blow, step: i64, coin: &'a str) ->
     }
 }
 
+/// `xdoor gap OUT FIRST LAST THREADS SYMBOLS ROOTS STOPS WALKS E4...` (`xdoor/gap.rs`): the stored 4 ms lots alone.
+pub fn gap(a: &[String]) -> Result<()> {
+    let [out, first, last, threads, symbols, roots, stops_path, walk_files, four @ ..] = a else {
+        bail!("usage: xdoor gap OUT FIRST LAST THREADS SYMBOLS ROOTS STOPS WALK,WALK... E4...");
+    };
+    let symbols = std::fs::read_to_string(symbols).context("symbols")?;
+    let mut coins: Vec<&str> = symbols
+        .split([',', '\n', ' '])
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && *s != "LYNUSDT")
+        .collect();
+    coins.sort_unstable();
+    coins.dedup();
+    let mut tables = vec!["--".to_owned()];
+    tables.extend(four.iter().cloned());
+    tables.push("--".to_owned());
+    let (stored, busy, _) = read(&tables)?;
+    let walks = gap::walks(walk_files)?;
+    let flat = Door {
+        calm: 4,
+        crowd: 4,
+        prints: CROWD,
+    };
+    let control = Plan {
+        arms: Vec::new(),
+        busy,
+        door: flat,
+    };
+    let job = Money {
+        roots: roots.split(',').map(PathBuf::from).collect(),
+        first: first.parse()?,
+        last: last.parse()?,
+        stored: &stored,
+        stops: &stops(stops_path)?,
+        door: flat,
+        exact: false,
+        scenarios: &[],
+        control,
+        gap: Some(&walks),
+    };
+    let span = (job.first, job.last);
+    let one = |coin: &str, out: &mut Out| job.coin(coin, out);
+    each(span, &coins, threads.parse()?, &PathBuf::from(out), one)
+}
+
 /// `calm,crowd,prints`.
 fn parse_door(s: &str) -> Result<Door> {
     let f: Vec<&str> = s.split(',').collect();
@@ -463,7 +694,12 @@ pub fn run(a: &[String]) -> Result<()> {
     // the exact pass is of 11 ms: another crowd's wait takes the model
     let exact = exact && door.crowd == 11;
     let mut scenarios = scenarios(door, &busy);
-    if !only.is_empty() {
+    if only.is_empty() {
+        scenarios.retain(|s| {
+            !["maker", "parts", "partshalf"].contains(&s.name.as_str())
+                && !s.name.starts_with("stop")
+        });
+    } else {
         scenarios.retain(|s| only.contains(&s.name.as_str()));
         ensure!(
             scenarios.len() == only.len(),
@@ -482,6 +718,7 @@ pub fn run(a: &[String]) -> Result<()> {
             ms: 0,
             busy_only: false,
             cure: Cure::Nothing,
+            venue: false,
         }],
         busy,
         door: flat,
@@ -496,6 +733,7 @@ pub fn run(a: &[String]) -> Result<()> {
         exact,
         scenarios: &scenarios,
         control,
+        gap: None,
     };
     let span = (job.first, job.last);
     let one = |coin: &str, out: &mut Out| job.coin(coin, out);

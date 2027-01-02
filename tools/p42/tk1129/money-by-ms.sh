@@ -9,7 +9,7 @@
 #        dealt into money/engine-<door>/rows.tsv.
 set -euo pipefail
 export LC_ALL=C
-W=/root/tk1129-xq2; DOOR=${2:-4,11,294}; O=$W/money/$DOOR; K=$W/r2/keep; X=${X:-$W/xdoor.money}
+W=/root/tk1129-xq2; DOOR=${2:-4,11,294}; MONEY=${MONEY:-$W/money}; O=$MONEY/$DOOR; K=$W/r2/keep; X=${X:-$W/xdoor.money}
 T=/dev/shm/tk1125-day31/rows/tables; T3=/dev/shm/tk1129-queues/tables
 STORE=/data/p42-tk599/tick-store,/dev/shm/tk1125-day29/store,/dev/shm/tk1125-day31/store
 
@@ -27,20 +27,29 @@ piece() {
   echo "piece $m $((SECONDS - t0)) s"
 }
 
+# PAR months side by side (1)
 run() {
   mkdir -p $O
-  piece 02 20485 20512 fj-2026-02
-  piece 03 20513 20543 fj-2026-03
-  piece 04 20544 20573 fj-2026-04
-  piece 05 20574 20604 fj-2026-05
-  piece 06 20605 20634 fj-2026-06
-  piece 07 20635 20665 fj-2026-07
-  piece 08 20666 20696
-  piece 09 20697 20726
-  piece 10 20727 20757 oct-2026-10
-  piece 11 20758 20787 oct-2026-11
-  piece 12a 20788 20805 oct-2026-12
-  piece 12b 20806 20818
+  local m args
+  while read -r m args; do
+    piece $m $args < /dev/null &
+    while [ "$(jobs -rp | wc -l)" -ge ${PAR:-1} ]; do wait -n; done
+  done <<'EOF'
+02 20485 20512 fj-2026-02
+03 20513 20543 fj-2026-03
+04 20544 20573 fj-2026-04
+05 20574 20604 fj-2026-05
+06 20605 20634 fj-2026-06
+07 20635 20665 fj-2026-07
+08 20666 20696
+09 20697 20726
+10 20727 20757 oct-2026-10
+11 20758 20787 oct-2026-11
+12a 20788 20805 oct-2026-12
+12b 20806 20818
+EOF
+  wait
+  for m in 02 03 04 05 06 07 08 09 10 11 12a 12b; do [ -f $O/p$m/done ] || { echo "no piece $m"; exit 1; }; done
 }
 
 # deal <span> <arm> <pieces...>
@@ -72,20 +81,20 @@ rows() {
     done
   done
   wait
-  printf 'span\tarm\tkind\tside\tmonth\tfall_pct\trisk_reward\tusd\tlots\n' > $O/rows.tsv
+  printf 'span\tarm\tkind\tside\tmonth\tfall_pct\trisk_reward\tusd\tlots\twon_pct\n' > $O/rows.tsv
   for a in $arms; do
     for span in year feb-jul oct-18dec; do
       local f=$O/rows/$span/$a.tsv
       [ -s $f ] || { echo "no row $span $a"; tail -5 $O/rows/$span/$a.err; exit 1; }
-      awk -F'\t' -v s=$span -v a=$a 'BEGIN{OFS="\t"} $1=="row" || $1=="month"{n = index($3, " to-29") ? a "+to29" : a; print s, n, $1, $4, $5, $7, $9, $10, $12}' $f >> $O/rows.tsv
+      awk -F'\t' -v s=$span -v a=$a 'BEGIN{OFS="\t"} $1=="row" || $1=="month"{n = index($3, " to-29") ? a "+to29" : a; print s, n, $1, $4, $5, $7, $9, $10, $12, $13}' $f >> $O/rows.tsv
     done
   done
   if ls $O/p*/count-*.tsv > /dev/null 2>&1; then $X money-count $O/p*/count-*.tsv > $O/count.tsv; fi
 }
 
 engine() {
-  local src=$W/money/$1 ctl=$W/money/$2; shift 2
-  O=$W/money/engine-${src##*/}
+  local src=$MONEY/$1 ctl=$MONEY/$2; shift 2
+  O=$MONEY/engine-${src##*/}
   mkdir -p $O
   $X anchor $ctl $src $O "$@" > $O/anchor.log
   rows

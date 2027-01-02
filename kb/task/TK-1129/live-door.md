@@ -98,7 +98,7 @@ $ by month of exit, limit stop (hard-all's February - October spans and every fa
 
 **Storm seconds (k = 0.36) are worth 229 $ a year of version 4 (39 - 389 $ by k) and 344 $ of C (130 - 716): storm alone, the busy seconds' late share is not counted;
 with those signals not sent the year is 4 386 $ and 7 990 $** (limit stop; own sale: 3 262 and 6 248 $). Each row: its own deposit with only that
-group removed, so $ do not add up across rows. The base is **4 615 $, not 5 517**: engine's exits (`xdoor anchor`, on master).
+group removed, so $ do not add up across rows. The base here (4 615 $) is replaced: the reader sold the stop on the exchange at the bounce behind the touch; paid at its level the year is version 4 2 904 $, C 5 879, C half 5 610 ([stop-further.md](stop-further.md)).
 
 | limit stop: version 4, then C | all | long | short |
 |---|---|---|---|

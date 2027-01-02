@@ -94,6 +94,7 @@ fn a_still_sticks_send_makes_a_lot_of_c_and_of_sticks_and_none_of_version_4() {
             busy,
             door: D,
         },
+        gap: None,
     };
     let mut out = Out::default();
     // only the model's waits: a 4 ms wait is the stored table's

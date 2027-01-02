@@ -1,10 +1,10 @@
 //! TK-1129 `kb/task/TK-1129/money-by-ms.md`: the reader's lots by the engine's exits, the critic's way
-//! (`tk1129-critic-2027-01-02-money-by-ms.md`): each lot gets the engine's exit minus the reader's exit of the same send at 4 ms
-//! (`ctl-stored` against `ctl-walk`), the stream's mean where the send has no stored lot; where the stop on the exchange did the
-//! closing, an engine exit over 1 % worse is not applied (that is the engine's own late stop).
+//! (`tk1129-critic-2027-01-02-money-by-ms.md`, `-exit-gap.md`): each lot gets the engine's exit minus the reader's own sale of
+//! the same send by the same rule (`ctl-stored` against `ctl-walk`, our own sale by 9A) at 4 ms, the stream's mean where the
+//! send has no stored lot. What the stop on the exchange changes stays the reader's: where it sold at its level nothing is added,
+//! where it closed the lot lower only a worse difference (`late.rs` `AT_LEVEL`, `BELOW`).
 //!
-//! `xdoor anchor CTL SRC OUT ARM...`: CTL and SRC = money directories with `p*/`; each ARM (`<scenario>-lim-<set>`, its `-own-`
-//! twin beside it) of SRC is written to OUT/p*/ARM.
+//! `xdoor anchor CTL SRC OUT ARM...`: CTL and SRC = money directories with `p*/`; each ARM of SRC is written to OUT/p*/ARM.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -12,14 +12,12 @@ use std::path::{Path, PathBuf};
 use alpha_rows::table::{Lot, Stream, Table};
 use anyhow::{bail, ensure, Context, Result};
 
+use super::late::{AT_LEVEL, BELOW};
 use super::save;
 
 #[cfg(test)]
 #[path = "anchor_tests.rs"]
 mod tests;
-
-/// An engine's exit this much worse than the reader's is its own late stop.
-const LATE_STOP: f64 = -0.01;
 
 /// (stream, grid, coin, side, signal)
 type Send = (u8, u32, String, i8, i64);
@@ -81,18 +79,19 @@ impl Anchor {
         Anchor { by, mean }
     }
 
-    /// The lot by the engine's exit; `own` = what its twin with our own sale as the stop made, where there is one.
-    fn apply(&self, l: &mut Lot, own: Option<f64>) {
+    /// The lot by the engine's exit.
+    fn apply(&self, l: &mut Lot) {
         let mean = self.mean.get(usize::from(class(l.stream))).copied();
         let d = self
             .by
             .get(&send(l))
             .copied()
             .unwrap_or_else(|| mean.unwrap_or(0.0));
-        let stopped = own.is_some_and(|x| (l.limit.net - x).abs() > 1e-9);
-        if !(stopped && d < LATE_STOP) {
-            l.limit.net += d;
-        }
+        l.limit.net += match l.market.t {
+            AT_LEVEL => 0.0,
+            BELOW => d.min(0.0),
+            _ => d,
+        };
     }
 }
 
@@ -126,11 +125,6 @@ fn lots(dir: &Path, arm: &str) -> Result<Vec<Lot>> {
         .collect())
 }
 
-/// (stream, grid, coin, side, arrival) of a lot and of its twin.
-fn twin(l: &Lot) -> (u8, u32, String, i8, i64) {
-    (class(l.stream), l.grid, l.coin.clone(), l.sd, l.arrive)
-}
-
 pub fn run(a: &[String]) -> Result<()> {
     let [ctl, src, out, arms @ ..] = a else {
         bail!("usage: xdoor anchor CTL SRC OUT ARM...");
@@ -145,14 +139,9 @@ pub fn run(a: &[String]) -> Result<()> {
         anchor.mean[2] * 1e4
     );
     for arm in arms {
-        let own: HashMap<_, f64> = lots(src, &arm.replace("-lim-", "-own-"))?
-            .iter()
-            .map(|l| (twin(l), l.limit.net))
-            .collect();
         for (piece, mut table) in tables(src, arm)? {
             for l in &mut table.lots {
-                let own = own.get(&twin(l)).copied();
-                anchor.apply(l, own);
+                anchor.apply(l);
             }
             save(&table, &Path::new(out).join(piece).join(arm))?;
         }

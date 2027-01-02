@@ -5,7 +5,9 @@
 //! `alpha-rows` in OUT/<set>-<arm>/, OUT/usd-<piece>.tsv (a send's $ by arm) and OUT/count-<piece>.tsv. E4 / E11 = version 4's
 //! engine lot tables at entry 4 / 11 ms (E11 only where the exact pass exists).
 //! `xdoor late ...` and `xdoor late-sum ...` - the same lots with late news and its cures (`xdoor/late.rs`).
-//! `xdoor money ...` - the money of version 4 and C by segment and by lever, the door as arguments (`xdoor/money.rs`).
+//! `xdoor money ...` - the money of version 4 and C by segment and by lever, the door as arguments (`xdoor/money.rs`);
+//! `xdoor maker-sum maker-*.tsv` - what its colour exits met where a maker's price is asked first (`xdoor/maker.rs`).
+//! `xdoor gap ...` / `gap-sum` - the engine's lot against this reader's of the same send, the difference in parts (`xdoor/gap.rs`).
 //! `xdoor anchor ...` - money's lots by the engine's exits (`xdoor/anchor.rs`).
 //! `xdoor top ARM USD...` - the ten sends that make most of ARM's difference from our own sale, and the sum without them.
 //!
@@ -35,10 +37,16 @@ use xtape::{
 
 #[path = "xdoor/anchor.rs"]
 mod anchor;
+#[path = "xdoor/gap.rs"]
+mod gap;
 #[path = "xdoor/late.rs"]
 mod late;
+#[path = "xdoor/maker.rs"]
+mod maker;
 #[path = "xdoor/money.rs"]
 mod money;
+#[path = "xdoor/parts.rs"]
+mod parts;
 
 /// The MACD of the order's life (spec 12.1).
 const LIFE_MACD: (u32, u32, u32) = (6, 52, 21);
@@ -315,18 +323,36 @@ struct Sold {
     rejected: bool,
 }
 
+/// Our fees (maker, taker) and the exchange's own.
+const OURS: (f64, f64) = (MAKER, TAKER);
+const VENUE: (f64, f64) = (0.000_2, 0.000_5);
+
 /// One lot's exits. `wait(t)` = how long an order sent at `t` takes to the book.
+#[derive(Clone, Copy)]
 struct Sale<'a> {
     tape: &'a Tape,
     e: &'a Entry,
     step: f64,
     decide: i64,
+    fees: (f64, f64),
 }
 
 impl Sale<'_> {
+    /// `fee`, one of our two, at this sale's rates.
+    fn rate(&self, fee: f64) -> f64 {
+        if (fee - MAKER).abs() < 1e-12 {
+            self.fees.0
+        } else if (fee - TAKER).abs() < 1e-12 {
+            self.fees.1
+        } else {
+            fee
+        }
+    }
+
     fn net(&self, price: f64, fee: f64) -> f64 {
         let e = self.e;
-        f64::from(e.sd) * (price - e.p_in) / e.p_in - e.fee_in - fee * price / e.p_in
+        let (fee_in, fee) = (self.rate(e.fee_in), self.rate(fee));
+        f64::from(e.sd) * (price - e.p_in) / e.p_in - fee_in - fee * price / e.p_in
     }
 
     fn level(&self) -> f64 {
@@ -525,6 +551,10 @@ struct Out {
     usd: BTreeMap<Key, (u32, [f64; ARMS.len()])>,
     /// `xdoor late`: (arm, date, coin, side, send) -> what the send's lots made
     sends: BTreeMap<late::Sent, late::Made>,
+    /// `xdoor money` with the scenario `maker`: "arm set side" -> what its colour lots met
+    tally: BTreeMap<String, maker::Tally>,
+    /// `xdoor gap`: a line a lot
+    notes: Vec<String>,
 }
 
 impl Out {
@@ -541,6 +571,7 @@ impl Out {
             e,
             step: f64_from_i64(st.step),
             decide,
+            fees: OURS,
         };
         let wait = |t| door(tape, t);
         let mut usd = [0.0; ARMS.len()];
@@ -594,6 +625,7 @@ impl Out {
             e,
             step: f64_from_i64(st.step),
             decide,
+            fees: OURS,
         };
         let mine = sale.lot(st.coin, grid.0, Arm::Own, &|_| 8).lot;
         let same = mine.limit.t == lot.limit.t
@@ -919,6 +951,10 @@ fn write(
             sum.lots.entry(k).or_default().extend(v);
         }
         sum.usd.extend(p.usd);
+        sum.notes.extend(p.notes);
+        for (k, v) in p.tally {
+            sum.tally.entry(k).or_default().add(&v);
+        }
         for (k, v) in p.sends {
             sum.sends.entry(k).or_default().add(&v);
         }
@@ -945,6 +981,14 @@ fn write(
     }
     std::fs::write(out_dir.join(format!("usd-{ground}.tsv")), text)?;
     late::write(out_dir, &ground, &sum.sends)?;
+    if !sum.notes.is_empty() {
+        let text = sum.notes.join("\n") + "\n";
+        std::fs::write(out_dir.join(format!("gap-{ground}.tsv")), text)?;
+    }
+    if !sum.tally.is_empty() {
+        let text = maker::lines(&ground, &sum.tally);
+        std::fs::write(out_dir.join(format!("maker-{ground}.tsv")), text)?;
+    }
     for (arm, lots) in sum.lots {
         let t = Table {
             ground: ground.clone(),
@@ -1039,10 +1083,15 @@ fn main() -> Result<()> {
         Some((mode, rest)) if mode == "money" => money::run(rest),
         Some((mode, rest)) if mode == "money-count" => money::sum(rest),
         Some((mode, rest)) if mode == "anchor" => anchor::run(rest),
+        Some((mode, rest)) if mode == "maker-sum" => maker::sum(rest),
+        Some((mode, rest)) if mode == "gap" => money::gap(rest),
+        Some((mode, rest)) if mode == "gap-sum" => gap::sum(rest),
         Some((mode, rest)) if mode == "top" => {
             let (arm, files) = rest.split_first().context("xdoor top ARM USD...")?;
             top(arm, files)
         }
-        _ => bail!("xdoor run|late|late-sum|money|money-count|anchor|top ..."),
+        _ => {
+            bail!("xdoor run|late|late-sum|money|money-count|anchor|maker-sum|gap|gap-sum|top ...")
+        }
     }
 }
