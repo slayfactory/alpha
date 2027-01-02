@@ -137,3 +137,34 @@ fn the_pieces_counts_add_up_for_the_year_and_the_span() {
     assert_eq!(by.get(&(key.clone(), "year")), Some(&7));
     assert_eq!(by.get(&(key, "feb-jul")), Some(&3));
 }
+
+#[test]
+fn a_nearer_price_fills_where_the_strategys_does_not_and_is_paid_in_the_fill() {
+    // the blow's extreme is 96.50, our strategy's price 96.54; after the send the price comes back to 96.60 only
+    let mut tape = tape();
+    for (p, px) in tape
+        .p
+        .iter_mut()
+        .zip([100.0, 96.9, 96.5, 98.5, 96.6, 96.6, 99.0, 99.0_f64])
+    {
+        #[allow(clippy::cast_possible_truncation)]
+        let e8 = (px * 1e8).round() as i64;
+        *p = e8;
+    }
+    let mut quiet = [None; 2];
+    let Some(&b) = blows(&tape, 1, tape.t.len(), 3, &mut quiet).first() else {
+        unreachable!("no blow")
+    };
+    let st = stick(&tape, b, 1_000_000, "AAAUSDT");
+    let Some(v) = bounce(&tape, b) else {
+        unreachable!("no bounce")
+    };
+    assert!(st.near(v, v.t + 4, 0).is_none());
+    assert!(st.near(v, v.t + 4, 10).is_some());
+    let Some(e) = st.near(v, v.t + 4, 20) else {
+        unreachable!("not filled 20 bps nearer")
+    };
+    // 96.50 x 1.002 x 1.0005, down to the step: paid 20 bps over the strategy's 96.54
+    assert!((e.p_in / 1e8 - 96.74).abs() < 1e-9);
+    assert!((e.s - 0.25 * 0.035).abs() < 1e-9);
+}

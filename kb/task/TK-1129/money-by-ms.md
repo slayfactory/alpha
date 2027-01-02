@@ -2,35 +2,67 @@
 
 Owner: «над посмотреть сколько реально очередь задержки и все прочее и вытащить попробовать максимальный профил».
 
-**Best working variant: C with the limit stop on the exchange, every order waiting by the crowd - 9 955 $ at an 8.19 % largest fall
-(risk / reward 1.82), x 1.80 of version 4 on the same days (5 517 $ / 7.39 % / 1.97). It is not "at the same fall": 0.8 point deeper on
-the year, shallower on February - July (6.95 against 7.25 %), deeper on 1.10 - 18.12 (6.62 against 5.70 %).** Backtest, 1.02 - 31.12.2026,
-one 500 $ deposit with its growth, mean of four grids, launch brake, door 4 / 11 ms at 294 prints, filled orders only.
+**Best working variant: C with the limit stop on the exchange, every order waiting by the crowd - 8334 $ at a 9.69 % largest fall (R:R 1.68) by the engine's exits, against version 4's 4615 $ / 8.27 % / 1.80.**
+**The fall is deeper, not the same; C at half size in the crowd is the calmer choice. The order of the sets holds, the levels are a model.**
+Backtest, 1.02 - 31.12.2026, one 500 $ deposit with its growth, mean of four grids, launch brake, door 4 / 11 ms at 294 prints.
+Cells: largest fall % / risk-reward / $ / lots.
 
-**Why it pays:** twice the lots (4 254 against 2 130) on the same deposit. The thesis holds for sends and not for fills: a 3 - 5 % stick's
-send is crowded in **24 %** of cases against **38 %** for a 5 % one, but among filled lots it is **54 % against 56 %** (a stick's order
-lives 40 ms, so the quiet ones often do not fill).
+## Honest rows: the engine's exits, stop on the exchange (anchored as the critic did)
+
+| set | year | long | short | February - July | 1.10 - 18.12 |
+|---|---|---|---|---|---|
+| version 4 | 8.27 / 1.80 / 4615 / 2153 | 7.11 / 1.92 / 3366 / 1326 | 11.07 / 1.58 / 1249 / 826 | 7.24 / 1.80 / 3096 / 1274 | 7.92 / 1.71 / 738 / 368 |
+| **C** | 9.69 / 1.68 / 8334 / 4277 | 11.39 / 1.77 / 6369 / 2857 | 12.86 / 1.50 / 1966 / 1420 | 7.67 / 1.69 / 6368 / 2750 | 7.74 / 1.75 / 880 / 593 |
+| C, half in the crowd | 7.35 / 1.80 / 7390 / 4268 | 8.54 / 1.85 / 5847 / 2847 | 5.30 / 1.61 / 1543 / 1421 | 6.33 / 1.82 / 5703 / 2752 | 4.93 / 1.89 / 767 / 591 |
+
+The anchor: each lot gets the stored engine exit minus this reader's exit of the same send at 4 ms (the stream's mean where there is
+none: v4 -23.5, s -17.9, c -21.6 bps); not applied where the stop on the exchange closed the lot over 1 % worse. The three year rows
+equal the critic's (`reviews/tk1129-critic-2027-01-02-money-by-ms.md` on `t3/tk1129-money-critic`). With our own sale as the stop the
+critic reads: version 4 10.86 / 1.63 / 3484, C 10.59 / 1.60 / 6594, C half 8.35 / 1.71 / 6233.
+
+**Why C pays:** twice the lots (4277 against 2153) on the same deposit. A 3 - 5 % stick's send is crowded in **24 %** of cases against
+**38 %** for a 5 % one, but among filled lots it is **54 % against 56 %** (a stick's order lives 40 ms, so quiet ones often do not fill).
 
 - **Measured:** nothing on the exchange. Stored engine fills at 3 / 4 / 11 ms, stored tick tapes, stored books at 4 ms.
-- **Model:** a crowded stick's fill (no exact 11 ms pass for sticks) and crowded version 4 in August, September and after 18.12 = the
-  prints model sent 11 ms; on version 4's sends inside C, model for exact moves C by **-2.3 %** (limit stop) / **-0.4 %** (own sale).
-- **This reader's exits are kinder than the engine's:** the stored 4 ms lots re-sold by it give +22 % $ for C and +23 % for version 4
-  (12 011 -> 14 707, 7 202 -> 8 837; falls 7.25 -> 6.74, 7.17 -> 6.72). The ratio C / version 4 stays (1.67 -> 1.66). Read levels with that.
+- **Model:** a crowded stick's fill and crowded version 4 in August, September and after 18.12 = the prints model sent 11 ms.
+- **Not counted:** late news at the entry; which of the crowded stick orders stay unfilled live.
 
-## C beside version 4 (fall % / R:R / $ / lots)
+## A nearer price for crowded sends: no
+
+Thesis: the order 10 or 20 bps nearer the market than the strategy's price is reached by more prints and fills more good sticks than
+it costs. Only crowded sends change; the fill is the nearer price, stop, size (5 $ of risk), take and exits follow from it.
+A crowded send's fill is the prints model here, so the like-for-like base is «model, 0 bps». Engine's exits, stop on the exchange.
+
+| set, price of a crowded send | February - July (read first) | 1.10 - 18.12 | year | year long | year short |
+|---|---|---|---|---|---|
+| version 4, today's order (door) | 7.24 / 1.80 / 3096 / 1274 | 7.92 / 1.71 / 738 / 368 | 8.27 / 1.80 / 4615 / 2153 | 7.11 / 1.92 / 3366 / 1326 | 11.07 / 1.58 / 1249 / 826 |
+| version 4, model, 0 bps | 7.76 / 1.76 / 2971 / 1167 | 9.10 / 1.50 / 401 / 325 | 9.10 / 1.75 / 4156 / 2003 | 8.14 / 1.85 / 3039 / 1272 | 9.01 / 1.56 / 1117 / 731 |
+| version 4, 10 bps nearer | 7.37 / 1.74 / 2948 / 1182 | 9.10 / 1.52 / 371 / 332 | 9.10 / 1.74 / 4117 / 2037 | 7.28 / 1.84 / 3046 / 1297 | 11.29 / 1.55 / 1071 / 740 |
+| version 4, 20 bps nearer | 7.47 / 1.67 / 2781 / 1193 | 9.39 / 1.41 / 301 / 337 | 9.39 / 1.67 / 3790 / 2062 | 7.41 / 1.79 / 2854 / 1311 | 11.41 / 1.44 / 937 / 750 |
+| C, today's order (door) | 7.67 / 1.69 / 6368 / 2750 | 7.74 / 1.75 / 880 / 593 | 9.69 / 1.68 / 8334 / 4277 | 11.39 / 1.77 / 6369 / 2857 | 12.86 / 1.50 / 1966 / 1420 |
+| C, model, 0 bps | 7.67 / 1.67 / 6245 / 2647 | 8.31 / 1.72 / 664 / 556 | 9.69 / 1.67 / 7996 / 4137 | 11.39 / 1.76 / 6151 / 2806 | 7.73 / 1.48 / 1844 / 1332 |
+| C, 10 bps nearer | 7.72 / 1.62 / 6052 / 2688 | 8.11 / 1.70 / 646 / 562 | 9.69 / 1.64 / 7731 / 4221 | 10.70 / 1.73 / 6048 / 2861 | 8.87 / 1.44 / 1684 / 1360 |
+| C, 20 bps nearer | 7.68 / 1.60 / 5958 / 2714 | 7.85 / 1.61 / 604 / 571 | 9.38 / 1.61 / 7545 / 4278 | 11.11 / 1.72 / 5993 / 2896 | 10.66 / 1.37 / 1553 / 1382 |
+
+**Reading:** on February - July neither distance earns more than today's order, nor than the model at 0 bps: the thesis is false, so
+October - December was not used to choose a distance. A nearer price does fill more: +84 | +141 lots a year for C (10 | 20 bps),
++34 | +59 for version 4, but every crowded fill pays the bps: -265 | -451 $ (C), -39 | -366 $ (v4) against the model at 0.
+By this reader's kinder exits the sign on February - July is the same (C: 6942 | 6878 against 7250). Rows `rows-near.tsv`, `rows-engine-near.tsv`.
+
+## Below: this reader's own exits (kinder: a lot exits about 20 bps better than in the engine) - compare rows, not levels
 
 | set, exit of the stop | all | long | short |
 |---|---|---|---|
 | version 4, own sale (today) | 8.93 / 1.82 / 5065 / 2136 | 7.29 / 1.91 / 3669 / 1310 | 7.40 / 1.64 / 1396 / 826 |
 | C, own sale | 9.16 / 1.66 / 9169 / 4186 | 7.64 / 1.70 / 6898 / 2787 | 6.74 / 1.56 / 2271 / 1399 |
 | version 4, limit stop | 7.39 / 1.97 / 5517 / 2130 | 6.49 / 2.09 / 3984 / 1305 | 6.76 / 1.74 / 1534 / 825 |
-| **C, limit stop** | **8.19 / 1.82 / 9955 / 4254** | 7.36 / 1.89 / 7481 / 2837 | 7.16 / 1.66 / 2474 / 1417 |
+| C, limit stop | 8.19 / 1.82 / 9955 / 4254 | 7.36 / 1.89 / 7481 / 2837 | 7.16 / 1.66 / 2474 / 1417 |
 | 3 - 5 % sticks alone, own sale | 5.78 / 1.69 / 5274 / 2384 | 5.75 / 1.70 / 4148 / 1710 | 5.03 / 1.63 / 1126 / 673 |
 | 3 - 5 % sticks alone, limit stop | 4.67 / 1.81 / 5413 / 2384 | 5.39 / 1.86 / 4261 / 1710 | 5.10 / 1.67 / 1151 / 673 |
 
 | month of exit | v4, limit stop | C, limit stop | v4, own sale | C, own sale | sticks alone, limit |
 |---|---|---|---|---|---|
-| 02 | 5.25 / 1.88 / 270 / 87 | 4.20 / 1.89 / 541 / 209 | 5.91 / 1.93 / 224 / 87 | 5.75 / 1.81 / 460 / 209 | 2.40 / 2.01 / 328 / 133 |
+| 02 | 5.25 / 1.88 / 270 / 87 | 5.96 / 1.83 / 381 / 165 | 5.91 / 1.93 / 224 / 87 | 6.61 / 1.88 / 307 / 163 | 3.32 / 1.79 / 172 / 87 |
 | 03 | 4.69 / 2.10 / 300 / 125 | 4.77 / 1.78 / 507 / 252 | 6.55 / 2.10 / 276 / 125 | 5.36 / 1.90 / 489 / 248 | 3.09 / 1.62 / 269 / 144 |
 | 04 | 7.25 / 1.83 / 924 / 382 | 5.15 / 1.74 / 1899 / 773 | 8.77 / 1.83 / 892 / 384 | 6.73 / 1.69 / 1658 / 760 | 2.64 / 1.76 / 1051 / 453 |
 | 05 | 3.11 / 2.11 / 723 / 160 | 3.87 / 1.92 / 1525 / 415 | 4.55 / 1.60 / 686 / 160 | 5.45 / 1.69 / 1421 / 404 | 1.75 / 1.89 / 866 / 270 |
@@ -56,13 +88,10 @@ lives 40 ms, so the quiet ones often do not fill).
 
 \* base = crowded sends by the prints model at 11 ms: version 4 7.90 / 1.95 / 5269, C 8.19 / 1.81 / 9725.
 \*\* the 3 ms tables end on 29 December; base on the same days, crowded by the model: 5195 (v4), 9612 (C).
+**Where to dig:** the entry's queue; the exits' news is worth about nothing with the stop on the exchange (`late-exits.md`). (a) also takes the
+engine's 4 ms fill model for the crowded sends, so part of its sum is that model. (c) = never rejected before the fill, rest gone 4 ms after 100 ms.
 
-**Where to dig:** the entry's queue. 1 ms on every order is worth 424 $ (v4) | 1 058 $ (C) a year; the crowd's 11 ms at the entry are
-the largest sum; the exits' news is worth about nothing with the stop on the exchange (`late-exits.md`). (a) also takes the engine's
-4 ms fill model for the crowded sends, so part of its sum is that model.
-(c) = the stop is never rejected before the fill and its rest goes 4 ms after the 100 ms.
-
-## Levers on crowded sends (named before the count; limit stop)
+## Levers on crowded sends (named before the count; limit stop, reader's exits)
 
 | set, lever | February - July (read first) | 1.10 - 18.12 (read once) | year |
 |---|---|---|---|
@@ -73,16 +102,15 @@ the largest sum; the exits' news is worth about nothing with the stop on the exc
 | C, not sent | 5.65 / 1.86 / 5428 / 1790 | 3.13 / 2.15 / 746 / 234 | 5.65 / 1.82 / 7101 / 2475 |
 | C, half size | 5.74 / 1.94 / 6362 / 2752 | 3.61 / 2.24 / 1026 / 590 | 5.74 / 1.94 / 8670 / 4257 |
 
-**No direction by the rule set:** both levers lose $ on both spans, so neither is better in $ and in fall. Both cut the fall and raise
-risk / reward; for C a half size cuts the fall (8.19 -> 5.74) by more than the $ (9955 -> 8670), for version 4 it does not
-(7.39 -> 6.86 against 5517 -> 4560). With our own sale as the stop the same: not sent 3480 | 6846 $, half 4363 | 8124 $ (v4 | C).
+**No direction by the rule set:** both levers lose $ on both spans. Both cut the fall and raise R:R; by the engine's exits C at half size
+keeps 7390 $ at 7.35 % against version 4's 4615 $ at 8.27 % (the critic: about three quarters of the fall's cut is size alone).
+With our own sale as the stop (reader's exits): not sent 3480 | 6846 $, half 4363 | 8124 $ (v4 | C).
 
-## Again with a re-fitted door
+## Again with a re-fitted door, or a nearer price
 
-On srv, one command (DOOR = calm ms, crowd ms, prints in 10 ms):
+On srv, one command (DOOR = calm ms, crowd ms, prints in 10 ms; `:near10,near20` counts the nearer prices only):
 `cd /root/tk1129-xq2 && ./money.sh run 5,13,250 && ./money.sh rows 5,13,250` -> `money/5,13,250/rows.tsv`, `count.tsv`
-(about 20 + 8 minutes; one month's piece was run with 5,13,250 as a check). A crowd's wait other than 11 ms has no exact pass: the
-model stands in for version 4 too. Inputs in `/dev/shm` (stored tables, binaries' `alpha-rows`) do not survive a reboot.
+(about 20 + 8 minutes); engine's exits: `money.sh engine <door> <ctl door> <arms>`. Inputs in `/dev/shm` do not survive a reboot.
 
-How: `looks/src/bin/xdoor/money.rs` (5 tape tests) on round 3's reader, glue `tools/p42/tk1129/money-by-ms.sh`; all rows
-`money-by-ms/rows.tsv` (arm `<scenario>-<own|lim>-<v4|c|sticks>`), sends and fills by crowd `money-by-ms/count.tsv`.
+How: `looks/src/bin/xdoor/money.rs`, `anchor.rs` (tape tests), glue `tools/p42/tk1129/money-by-ms.sh`; rows `money-by-ms/rows*.tsv`
+(arm `<scenario>-<own|lim>-<v4|c|sticks>`), crowd counts `count.tsv`; this page: `python tools/p42/tk1129/money-page.py [--check]`.

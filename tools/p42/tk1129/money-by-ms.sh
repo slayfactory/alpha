@@ -4,6 +4,9 @@
 # C and the sticks alone. Computes nothing itself.
 # usage: money-by-ms.sh run [calm,crowd,prints] | rows [calm,crowd,prints]      (round 3's door: 4,11,294; a re-fit: one command
 #        `money-by-ms.sh run 5,13,250 && money-by-ms.sh rows 5,13,250`)
+#        A door may end in `:name,name` to count those scenarios only: `run 4,11,294:near10,near20` (the nearer price).
+#        engine <door> <ctl door> <arm...>: the arms of <door> by the engine's exits (`xdoor anchor`, ctl-* of <ctl door>),
+#        dealt into money/engine-<door>/rows.tsv.
 set -euo pipefail
 export LC_ALL=C
 W=/root/tk1129-xq2; DOOR=${2:-4,11,294}; O=$W/money/$DOOR; K=$W/r2/keep; X=${X:-$W/xdoor.money}
@@ -77,7 +80,16 @@ rows() {
       awk -F'\t' -v s=$span -v a=$a 'BEGIN{OFS="\t"} $1=="row" || $1=="month"{n = index($3, " to-29") ? a "+to29" : a; print s, n, $1, $4, $5, $7, $9, $10, $12}' $f >> $O/rows.tsv
     done
   done
-  $X money-count $O/p*/count-*.tsv > $O/count.tsv
+  if ls $O/p*/count-*.tsv > /dev/null 2>&1; then $X money-count $O/p*/count-*.tsv > $O/count.tsv; fi
 }
 
-"$@"
+engine() {
+  local src=$W/money/$1 ctl=$W/money/$2; shift 2
+  O=$W/money/engine-${src##*/}
+  mkdir -p $O
+  $X anchor $ctl $src $O "$@" > $O/anchor.log
+  rows
+}
+
+cmd=$1; shift
+if [ $cmd = engine ]; then engine "$@"; else $cmd "$@"; fi

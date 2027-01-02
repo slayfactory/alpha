@@ -6,6 +6,7 @@
 //! engine lot tables at entry 4 / 11 ms (E11 only where the exact pass exists).
 //! `xdoor late ...` and `xdoor late-sum ...` - the same lots with late news and its cures (`xdoor/late.rs`).
 //! `xdoor money ...` - the money of version 4 and C by segment and by lever, the door as arguments (`xdoor/money.rs`).
+//! `xdoor anchor ...` - money's lots by the engine's exits (`xdoor/anchor.rs`).
 //! `xdoor top ARM USD...` - the ten sends that make most of ARM's difference from our own sale, and the sum without them.
 //!
 //! One order waits by the crowd: 4 ms while the coin has at most 294 prints in the 10 ms before it, 11 ms above.
@@ -32,6 +33,8 @@ use xtape::{
     DAY_MS, E8, EXIT_MACD, GRIDS, MAKER, TAKER,
 };
 
+#[path = "xdoor/anchor.rs"]
+mod anchor;
 #[path = "xdoor/late.rs"]
 mod late;
 #[path = "xdoor/money.rs"]
@@ -251,8 +254,15 @@ impl Stick<'_> {
 
     /// The model's order sent at `send`, in the book at `arrive`: 5 $ at the stop, 500 at most, the takers who met us.
     fn model(&self, v: Bounce, arrive: i64) -> Option<Entry> {
+        self.near(v, arrive, 0)
+    }
+
+    /// The same order `bps` nearer the market than the strategy's price: filled at its own price, the stop's share unchanged
+    /// (a quarter of the blow), the stop, the take and the exits from the fill price.
+    fn near(&self, v: Bounce, arrive: i64, bps: i64) -> Option<Entry> {
         let (tape, sd) = (self.tape, self.b.sd);
-        let level = edge(f64_from_i64(v.ext), self.step, sd);
+        let shifted = 1.0 + f64::from(sd) * f64_from_i64(bps) / 10_000.0;
+        let level = edge(f64_from_i64(v.ext) * shifted, self.step, sd);
         let x = find_fill(tape, level, arrive, sd)?;
         let s = self.share_of(f64_from_i64(v.ext));
         let fill = tape.ms(x);
@@ -1028,10 +1038,11 @@ fn main() -> Result<()> {
         Some((mode, rest)) if mode == "late-sum" => late::sum(rest),
         Some((mode, rest)) if mode == "money" => money::run(rest),
         Some((mode, rest)) if mode == "money-count" => money::sum(rest),
+        Some((mode, rest)) if mode == "anchor" => anchor::run(rest),
         Some((mode, rest)) if mode == "top" => {
             let (arm, files) = rest.split_first().context("xdoor top ARM USD...")?;
             top(arm, files)
         }
-        _ => bail!("xdoor run|late|late-sum|money|money-count|top ..."),
+        _ => bail!("xdoor run|late|late-sum|money|money-count|anchor|top ..."),
     }
 }

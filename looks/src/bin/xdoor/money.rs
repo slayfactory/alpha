@@ -6,7 +6,8 @@
 //! `4,11,294`). E3 / E4 = the stored engine lot tables of every stream at 3 / 4 ms, E11 = version 4's exact 11 ms pass.
 //! A send takes the stored lot of its wait where a table of it holds its stream (3, 4 ms; 11 ms version 4 only), else the prints'
 //! model sent that wait ahead. OUT/<scenario>-<own|lim>-<v4|c|sticks>/ = the lots; OUT/ctl-<stored|walk>-<v4|c|sticks>/ = the
-//! stored 4 ms lots as stored and re-sold by this reader's exits at a flat 4 ms.
+//! stored 4 ms lots as stored and re-sold by this reader's exits at a flat 4 ms. DOOR may end in `:name,name` to count those
+//! scenarios only. `near10` / `near20`: a crowded send placed 10 / 20 bps nearer the market (read against `hm`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -46,6 +47,8 @@ struct Scenario {
     /// the exact 11 ms pass is taken where the piece has it
     exact: bool,
     crowd: Crowd,
+    /// a crowded send is placed this many bps nearer the market than the strategy's price (the prints' model)
+    near: i64,
     plan: Plan,
 }
 
@@ -70,6 +73,7 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
             entry,
             exact,
             crowd,
+            near: 0,
             plan: Plan {
                 arms: arms.iter().map(arm).collect(),
                 busy: busy.clone(),
@@ -87,7 +91,13 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
     let late = (LATE_MS, false, Cure::Nothing);
     let busy_late = (LATE_MS, true, Cure::Nothing);
     let free = (0, false, Cure::Free);
+    let nearer = |bps: i64| Scenario {
+        near: bps,
+        ..one(&format!("near{bps}"), d, d, false, Crowd::Send, both, now)
+    };
     vec![
+        nearer(10),
+        nearer(20),
         one("door", d, d, true, Crowd::Send, both, now),
         one("hm", d, d, false, Crowd::Send, both, now),
         one("q0", none, d, true, Crowd::Send, lim, now),
@@ -234,7 +244,9 @@ impl Money<'_> {
             for s in self.scenarios {
                 let crowded = s.entry.crowded(tape, signal);
                 let want = if crowded { s.entry.crowd } else { s.entry.calm };
-                if want == *wait && stored_wait(want, v4, s.exact && self.exact) {
+                // a nearer price is not in any stored table: the model's send takes it
+                let moved = crowded && s.near > 0;
+                if !moved && want == *wait && stored_wait(want, v4, s.exact && self.exact) {
                     Self::record(s, st, &e, (l.grid, off), l.stream, signal, out);
                 }
             }
@@ -266,15 +278,13 @@ impl Money<'_> {
         let crowded = self.door.crowded(tape, v.t);
         out.say(&format!("send\t{}\t{}", name_of(stream), label(crowded)), 1);
         for s in self.scenarios {
-            let want = if s.entry.crowded(tape, v.t) {
-                s.entry.crowd
-            } else {
-                s.entry.calm
-            };
-            if stored_wait(want, v4, s.exact && self.exact) {
+            let slow = s.entry.crowded(tape, v.t);
+            let want = if slow { s.entry.crowd } else { s.entry.calm };
+            let bps = if slow { s.near } else { 0 };
+            if bps == 0 && stored_wait(want, v4, s.exact && self.exact) {
                 continue;
             }
-            let Some(e) = st.model(v, v.t + want) else {
+            let Some(e) = st.near(v, v.t + want, bps) else {
                 continue;
             };
             for (grid, off) in GRIDS {
@@ -445,11 +455,21 @@ pub fn run(a: &[String]) -> Result<()> {
         .collect();
     coins.sort_unstable();
     coins.dedup();
-    let door = parse_door(door)?;
+    let (door, only) = match door.split_once(':') {
+        Some((d, names)) => (parse_door(d)?, names.split(',').collect::<Vec<_>>()),
+        None => (parse_door(door)?, Vec::new()),
+    };
     let (stored, busy, exact) = read(tables)?;
     // the exact pass is of 11 ms: another crowd's wait takes the model
     let exact = exact && door.crowd == 11;
-    let scenarios = scenarios(door, &busy);
+    let mut scenarios = scenarios(door, &busy);
+    if !only.is_empty() {
+        scenarios.retain(|s| only.contains(&s.name.as_str()));
+        ensure!(
+            scenarios.len() == only.len(),
+            "DOOR:names - an unknown scenario"
+        );
+    }
     let flat = Door {
         calm: 4,
         crowd: 4,
