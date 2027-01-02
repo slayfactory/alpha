@@ -446,7 +446,11 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     }
     if settings.crowd_dummies > 0 {
         let day = i64::try_from(now_ms)? / DAY_MS;
-        hands.crowd_dummies(settings.crowd_dummies, crowd_sent(&o.dir, day));
+        let earlier: Vec<_> = crowd_sent(&o.dir, day)
+            .into_iter()
+            .map(|(name, n, filled)| (coins.find(name.as_bytes()), n, filled))
+            .collect();
+        hands.crowd_dummies(settings.crowd_dummies, &earlier);
     }
     hands.own_stop(settings.own_stop);
     if settings.trigger_dummies > 0 {

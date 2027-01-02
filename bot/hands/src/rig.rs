@@ -57,7 +57,7 @@ pub fn triggers<C: Driven, M: Maker, P: Pulse>(
 /// A print counted for the crowd dummies, before [`dummies`] reads the count.
 pub fn crowd_counts<M: Maker, P: Pulse>(hands: &mut Hands<M, P>, ev: &Event) {
     if let Event::Print(p) = ev {
-        hands.crowd_print(p.coin, p.t_ms, p.px);
+        hands.crowd_print(p.coin, p.t_ms, p.px, p.taker_buy);
     }
 }
 

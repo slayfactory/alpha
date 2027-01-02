@@ -1,4 +1,4 @@
-//! Dummies (TK-1129, `kb/task/TK-1129/dummies.md`): an order that cannot fill, sent at a stick the bot does not trade, to read
+//! Dummies (TK-1129, `kb/task/TK-1129/dummies.md`): an order made not to fill (it can: 36 of 6 020 at 3 % away), sent at a stick the bot does not trade, to read
 //! the exchange's wait between receipt and match for nothing. A `LIMIT IOC` of the smallest size, 3 % from the last print on
 //! the side that cannot match, by the order connection that is not the entry's. Built and sent after every act of the core has
 //! left; it is in no ledger, no brake and no row of a lot. With no `dummies` setting none of this is there.
@@ -73,8 +73,8 @@ pub struct Shot {
     pub status: &'static str,
     /// The exchange's code of a refusal.
     pub code: i32,
-    /// The coin's raw prints of the 10 ms before; `None` with no `crowd_dummies`: no column.
-    pub prints_10ms: Option<u32>,
+    /// The coin's prints of the 10 ms before, joined as [`crate::crowd`] counts them; `None` with no `crowd_dummies`: no column.
+    pub aggs_10ms: Option<u32>,
 }
 
 impl Shot {
@@ -84,7 +84,7 @@ impl Shot {
         side: Side,
         moment: Moment,
         sig_ms: i64,
-        prints_10ms: Option<u32>,
+        aggs_10ms: Option<u32>,
     ) -> Shot {
         Shot {
             coin,
@@ -100,7 +100,7 @@ impl Shot {
             conn: 0,
             status: "",
             code: 0,
-            prints_10ms,
+            aggs_10ms,
         }
     }
 }
@@ -281,7 +281,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
-    /// `cum` coins of dummy `n` have filled: they are to be sold, and no more are sent.
+    /// `cum` coins of dummy `n` have filled: they are to be sold, and no more are sent - after a crowd one, no more crowd ones
+    /// until the next UTC day.
     pub(crate) fn dummy_filled(&mut self, n: u32, cum: Qty, stamp_ms: i64) {
         let Some(d) = self.dummy.as_deref_mut() else {
             return;
@@ -293,9 +294,15 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         p.filled = cum;
         p.shot.status = "filled";
         let coin = p.shot.coin;
-        d.off = true;
-        if let Some(t) = self.trigger.as_deref_mut() {
-            t.off = true;
+        if p.shot.moment == Moment::Crowd {
+            if let Some(c) = d.crowd.as_mut() {
+                c.has_filled();
+            }
+        } else {
+            d.off = true;
+            if let Some(t) = self.trigger.as_deref_mut() {
+                t.off = true;
+            }
         }
         self.mark_ms = self.mark_ms.max(stamp_ms);
         self.dirty = true;
@@ -366,9 +373,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         if d.most == 0 {
             return;
         }
-        let prints = d.crowd.as_ref().map(|c| c.count(coin));
+        let aggs = d.crowd.as_ref().map(|c| c.count(coin));
         // a falling stick (the core's long) is sold above, a rising one bought below
-        let shot = Shot::new(coin, lot.other(), moment, sig_ms, prints);
+        let shot = Shot::new(coin, lot.other(), moment, sig_ms, aggs);
         self.take(shot, view, now);
     }
 
