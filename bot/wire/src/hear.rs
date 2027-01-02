@@ -10,7 +10,7 @@
 
 use alpha_bot::types::{Answer, Coin, OrderId, Px, Qty, Said, Side};
 
-use crate::codes::{verdict, Asked, Verdict, HOLDS, STOPS};
+use crate::codes::{verdict, Asked, Verdict, HOLDS, OVERLOADED, STOPS};
 use crate::json::{self, Val};
 use crate::num;
 use crate::{Adopted, ClientId, Coins};
@@ -859,6 +859,15 @@ impl Hearer {
         let code = code
             .and_then(Val::code)
             .or_else(|| matches!(status, 418 | 429).then_some(-1003));
+        // by the documentation, not measured: this message with no code of its own is a failure for certain, unlike «Unknown error»
+        let unavailable = |m: Val<'_>| {
+            m.text()
+                .is_some_and(|t| t.starts_with(b"Service Unavailable"))
+        };
+        let code = match top.error.and_then(|e| e.get(b"msg")) {
+            Some(m) if status == 503 && unavailable(m) => Some(OVERLOADED),
+            _ => code,
+        };
         let known = code.unwrap_or(0);
         // a dummy's refusal (its margin, its coin) shuts no entry: a real order hears of it for itself
         if STOPS.contains(&known) && letter != b'd' {

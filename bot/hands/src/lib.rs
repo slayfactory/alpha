@@ -41,6 +41,8 @@ pub mod own;
 pub mod pulse;
 pub mod real;
 pub mod rig;
+mod road;
+pub mod shots;
 pub mod start;
 pub mod state;
 pub mod stops;
@@ -95,6 +97,9 @@ const KEY_NS: Ns = 30 * 60 * 1_000 * NS_IN_MS;
 const KEY_RETRY_NS: Ns = 60_000 * NS_IN_MS;
 /// The code of an act the hands would not or could not send.
 pub const BLOCKED: i32 = 0;
+/// The code of a cancel that never left: the exchange's «not processed». Not [`BLOCKED`], which the core takes, of an own stop
+/// it has not heard of, as «never left».
+const NOT_CANCELLED: i32 = -1001;
 /// Spelled in full on the command line, it takes an account with trades the state file has not seen.
 pub const ACCEPT_FLAG: &str = "--accept-trades-not-in-the-state-file";
 const WAITING: usize = 64;
@@ -192,6 +197,8 @@ pub enum Told {
     Trigger(trigger::TrigShot),
     /// A lot's own stop has ended: its line of the record ([`own`]).
     Own(own::OwnShot),
+    /// A line of the record of real orders, or its send ([`shots`]).
+    Order(shots::OrderShot),
     /// How old the exchange's list of stops was: it was asked `ms` after a stop was taken and names it (`on`) or does not.
     /// For the log, which another thread writes; `ms` under 0 = the list was on its way as the stop was taken.
     Listed {
@@ -450,6 +457,11 @@ struct Desk<M: Maker, P: Pulse> {
     dummy: Option<Box<dummy::Dummies>>,
     trigger: Option<Box<trigger::Triggers>>,
     own: own::Owns,
+    shots: shots::Shots,
+    /// A connection has just logged on.
+    logged: bool,
+    /// REST is given no close before this.
+    road_down: Ns,
     /// Something to write to disk has changed.
     dirty: bool,
     told: Box<[Told; TOLD]>,
@@ -574,6 +586,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 dummy: None,
                 trigger: None,
                 own: own::Owns::default(),
+                shots: shots::Shots::default(),
+                logged: false,
+                road_down: NEVER,
                 mode_next: NEVER,
                 check_since: (since > 0).then_some(since),
                 refused: false,
@@ -951,6 +966,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 }
                 self.desk.primary = i;
                 if let Act::Send(o) = act {
+                    self.desk.shot_sent(o, u8::try_from(i).unwrap_or(0));
                     if let Some(b) = self.desk.born.get_mut(o.id.0 as usize % BORN) {
                         *b = (o.id.0, now.mono);
                     }
@@ -981,6 +997,10 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 .desk
                 .writer
                 .act(act, &self.desk.coins, ms, &mut self.desk.out);
+        }
+        // a close does not wait for a connection: REST takes it
+        if self.desk.road(act, now) {
+            return;
         }
         self.desk.held_back_why(act, "no order connection");
         self.desk.refuse(act, now_ms, BLOCKED);
@@ -1098,6 +1118,18 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 Err(_) => self.drop_stream(),
             }
         }
+        // a close that left by REST and has had no word is asked about the moment a connection is back
+        if std::mem::take(&mut self.desk.logged) {
+            let mut ask = [None; 16];
+            for (to, of) in ask.iter_mut().zip(self.desk.by_rest_unknown()) {
+                *to = Some(of);
+            }
+            let sig_ms = now.at.div_euclid(NS_IN_MS);
+            for (id, coin) in ask.into_iter().flatten() {
+                let (id, coin) = (OrderId(id), Coin(coin));
+                self.put(&Act::Ask { id, coin, sig_ms }, now);
+            }
+        }
         self.dummy_turn(now);
         self.trigger_turn(now);
         self.desk.own_turn(now);
@@ -1164,7 +1196,20 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             } => {
                 let away = real::away_ms(status);
                 self.desk.pause(away, now.mono);
-                self.desk.rest_answered(key, post, status, code, now.mono);
+                if road::is_key(key) {
+                    self.desk.road_answered(key, status, code, now);
+                } else {
+                    self.desk.rest_answered(key, post, status, code, now.mono);
+                }
+            }
+            Got::Away {
+                key,
+                status,
+                code,
+                ms,
+            } => {
+                self.desk.pause(ms, now.mono);
+                self.desk.road_answered(key, status, code, now);
             }
             Got::Failed(want, retry_after_ms) => {
                 let wait = Ns::try_from(retry_after_ms).unwrap_or(0) * NS_IN_MS;
@@ -1183,9 +1228,14 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                         self.desk.pause(retry_after_ms, now.mono);
                         self.desk.skew.lost();
                     }
-                    Want::Rest { post, key, .. } => {
+                    Want::Rest { post, key, .. } if !road::is_key(key) => {
                         self.desk.pause(retry_after_ms, now.mono);
                         self.desk.rest_answered(key, post, 0, 0, now.mono);
+                    }
+                    // no word: the core asks by its own clock
+                    Want::Rest { .. } => {
+                        self.desk.pause(retry_after_ms, now.mono);
+                        self.desk.road_lost(now);
                     }
                     Want::Get(_, _, round) => {
                         self.desk.pause(retry_after_ms, now.mono);
@@ -1928,15 +1978,19 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
-    /// An act that did not go out: the core hears it of a placing; a cancel and a question it asks again by its own clock.
+    /// An act that did not go out: the core hears it of a placing and of a cancel, which it paces; a question it asks again by
+    /// its own clock.
     fn refuse(&mut self, act: &Act, stamp_ms: i64, code: i32) {
-        if let Act::Send(o) = act {
-            self.tell(Told::Answer(Answer {
-                id: o.id,
-                stamp_ms,
-                said: Said::Rejected { code },
-            }));
-        }
+        let (id, code) = match *act {
+            Act::Send(o) => (o.id, code),
+            Act::Cancel { id, .. } => (id, NOT_CANCELLED),
+            Act::Ask { .. } | Act::AskPosition { .. } => return,
+        };
+        self.tell(Told::Answer(Answer {
+            id,
+            stamp_ms,
+            said: Said::Rejected { code },
+        }));
     }
 
     /// May the exchange be taken at its word that order `id` does not exist? Only of a question written after the order's window,
@@ -2044,9 +2098,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         match heard {
             Heard::Answer(a) => {
                 self.account.news += 1;
+                self.shot_heard(&a, seat < 2);
                 self.answer(a);
             }
             Heard::LoggedOn => {
+                self.logged = true;
                 if let Some(s) = self.seats.get_mut(seat) {
                     s.ready = true;
                 }
