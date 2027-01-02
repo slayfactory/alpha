@@ -14,7 +14,6 @@ use crate::steps::{self, DayCount};
 use crate::trades::{Row, What};
 use alpha_bot::main_loop::Settings;
 use alpha_bot::types::{Note, Side, E8, NS_IN_MS};
-use alpha_bot_hands::crowd::HIGH;
 use alpha_bot_hands::dummy::{Moment, Shot};
 use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::trigger::TrigShot;
