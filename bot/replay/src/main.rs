@@ -519,7 +519,8 @@ fn live_day(f: &Flags) -> Result<()> {
     print!("{}", engine.text("engine"));
     if !record.rows.is_empty() {
         let today = day * DAY_MS..(day + 1) * DAY_MS;
-        print!("{}", beside::text(&record.rows, &rows, &ours, today));
+        let why = beside::reasons(&engine);
+        print!("{}", beside::text(&record.rows, &rows, &ours, today, &why));
     }
     let Some(path) = many(f, "count").first() else {
         return Ok(());

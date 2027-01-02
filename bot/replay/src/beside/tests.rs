@@ -66,6 +66,17 @@ fn a_fill_on_one_side_alone() {
         only(&engine, &unfilled, &[]),
         BTreeSet::from([Kind::HereNotThere])
     );
-    let s = text(&unfilled, &[], &[], DAY);
+    let none = Reasons::new();
+    let s = text(&unfilled, &[], &[], DAY, &none);
     assert!(s.contains("orders 1, equal 1"), "{s}");
+    // an order of the backtest alone is listed where it filled, with the comparison's reason
+    let s = text(&[], &unfilled, &[], DAY, &none);
+    assert!(s.contains("orders 0, equal 0"), "{s}");
+    let why = Reasons::from([(
+        "ABCUSDT long ms 1000".to_string(),
+        ("down".to_string(), true),
+    )]);
+    let s = text(&[], &engine, &[], DAY, &why);
+    assert!(s.contains("sent here no (down), there yes"), "{s}");
+    assert!(s.contains("not listening: 1"), "{s}");
 }

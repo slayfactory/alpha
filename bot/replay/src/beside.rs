@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 
 use alpha_bot::types::Side;
 
+use crate::live::{Outcome, Verdict};
 use crate::rows::{fixed, Row, RowKind};
 
 /// Fills and exits nearer than this are at the same time: the model's flight is 4 ms, a live fill was measured at +13 ms.
@@ -75,11 +76,11 @@ impl Kind {
 
 /// The exit's name by a row's flag; `None` = the row does not say.
 fn how(flags: &str) -> Option<&'static str> {
-    Some(match flags {
+    Some(match flags.trim_end_matches(" stoodin") {
         "take" => "third",
         "limit" | "market stop" | "blend" => "stop",
         "stop" => "the resting stop",
-        "own stop" => "own stop",
+        "own stop" | "own" => "own stop",
         "market colour" => "MACD",
         "market silence" => "silence",
         "market restart" => "restart",
@@ -246,6 +247,27 @@ fn shown(p: Option<&Part>) -> String {
     s
 }
 
+/// `COIN side ms N` of a backtest order the bot did not send -> (the comparison's reason, the bot was not listening).
+pub type Reasons = BTreeMap<String, (String, bool)>;
+
+/// The reasons of the comparison beside the engine.
+pub fn reasons(outcome: &Outcome) -> Reasons {
+    outcome
+        .items
+        .iter()
+        .filter(|i| i.backtest && i.live.is_none())
+        .filter_map(|i| {
+            let key: Vec<&str> = i.line.split(' ').take(4).collect();
+            let (word, deaf) = match &i.verdict {
+                Verdict::Equal => return None,
+                Verdict::Deaf(w) => (w, true),
+                Verdict::Named(w) | Verdict::Unexplained(w) => (w, false),
+            };
+            Some((key.join(" "), (word.clone(), deaf)))
+        })
+        .collect()
+}
+
 /// The day's live orders and the backtest's, pair by pair.
 pub fn pairs(
     live: &[Row],
@@ -277,26 +299,39 @@ pub fn pairs(
 }
 
 /// The section of `live.txt`.
-pub fn text(live: &[Row], engine: &[Row], replay: &[Row], day: std::ops::Range<i64>) -> String {
-    let all = pairs(live, engine, replay, day);
+/// Every order the bot sent, and every order the backtest filled that the bot did not send.
+pub fn text(
+    live: &[Row],
+    engine: &[Row],
+    replay: &[Row],
+    day: std::ops::Range<i64>,
+    why: &Reasons,
+) -> String {
+    let mut all = pairs(live, engine, replay, day);
+    all.retain(|(_, here, there)| here.sent || there.fill.is_some());
     let mut s = String::from("== live orders beside the backtest\n");
     let _ = writeln!(
         s,
         "same time = within {TIME_MS} ms, same price = within {PRICE_BPS} bps; apart = here minus the backtest"
     );
     let mut count: BTreeMap<Kind, usize> = BTreeMap::new();
-    let mut equal = 0;
+    let (mut equal, mut deaf) = (0, 0);
     for (key, here, there) in &all {
         let kinds = differences(here, there);
         equal += usize::from(kinds.is_empty());
         let names: Vec<&str> = kinds.iter().map(|k| k.name()).collect();
         let side = if key.2 { "long" } else { "short" };
+        let reason = (!here.sent)
+            .then(|| why.get(&format!("{} {side} ms {}", key.1, key.0)))
+            .flatten();
+        deaf += usize::from(reason.is_some_and(|r| r.1));
         let _ = writeln!(
             s,
-            "  {} {side} send ms {}: sent here {}, there {}; {}",
+            "  {} {side} send ms {}: sent here {}{}, there {}; {}",
             key.1,
             key.0,
             if here.sent { "yes" } else { "no" },
+            reason.map_or_else(String::new, |r| format!(" ({})", r.0)),
             if there.sent { "yes" } else { "no" },
             if names.is_empty() {
                 "equal".to_string()
@@ -332,7 +367,10 @@ pub fn text(live: &[Row], engine: &[Row], replay: &[Row], day: std::ops::Range<i
     for k in Kind::ALL {
         let _ = write!(s, "; {}: {}", k.name(), count.get(&k).copied().unwrap_or(0));
     }
-    let _ = writeln!(s, " (orders with the difference; one may have several)");
+    let _ = writeln!(
+        s,
+        " (orders with the difference; one may have several); not sent while the bot was not listening: {deaf}"
+    );
     s
 }
 
