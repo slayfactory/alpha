@@ -79,7 +79,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         let said = Said::Rejected { code };
         // 408, -1006, -1007 and a 5xx: it may have been carried out
         let named = (400..500).contains(&status) && status != 408 && !matches!(code, -1006 | -1007);
-        if !named && !(status == 503 && code == OVERLOADED) {
+        if !(named || status == 503 && code == OVERLOADED) {
             return;
         }
         self.account.news += 1;

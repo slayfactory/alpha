@@ -51,3 +51,7 @@ The deciding thread copies the row; the prints are counted on the disk thread. O
 - A fill with no print through our price (the level traded at, not through) still waits for the 1 s.
 - Own stop refused `-1008`: never placed again; any REST 503 holds own stops and their cancels for 1 s.
 - Live: exemption of our closes, how often `-1008` comes, REST handshake at a cold moment.
+
+## Next
+
+CI green on the head, then the verifier and the landing; goes into the restart after the next one.
