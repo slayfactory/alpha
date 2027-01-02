@@ -73,3 +73,34 @@ fn a_stop_sold_at_its_level_takes_no_difference_and_one_below_only_a_worse_one()
     assert!((marked("b", 200, BELOW) + 0.012).abs() < 1e-12);
     assert!((marked("b", 200, 100) - 0.018).abs() < 1e-12);
 }
+
+#[test]
+fn the_anchor_is_the_engine_against_the_readers_own_sale() {
+    let root = std::env::temp_dir().join(format!("xdoor-anchor-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let write = |dir: &str, arm: &str, net: f64| {
+        let t = Table {
+            ground: "g".to_owned(),
+            first: 20_000,
+            days: 1,
+            flight: 4,
+            lots: vec![lot(Stream::V4, "a", 100, 4, net)],
+            books: true,
+        };
+        save(&t, &root.join(dir).join("p1").join(arm)).unwrap();
+    };
+    // the engine made 1 %, the reader's own sale 3 %, its limit stop 2 %
+    write("ctl", "ctl-stored-c", 0.01);
+    write("ctl", "ctl-walk-c", 0.03);
+    write("ctl", "ctl-lim-c", 0.02);
+    write("src", "x-c", 0.05);
+    let path = |p: &str| root.join(p).to_string_lossy().into_owned();
+    run(&[path("ctl"), path("src"), path("out"), "x-c".to_owned()]).unwrap();
+    let got = lots(&root.join("out"), "x-c").unwrap();
+    std::fs::remove_dir_all(&root).unwrap();
+    assert!(
+        (got[0].limit.net - 0.03).abs() < 1e-12,
+        "{}",
+        got[0].limit.net
+    );
+}

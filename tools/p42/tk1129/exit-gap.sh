@@ -1,7 +1,8 @@
 #!/bin/bash
 # Glue: TK-1129 `kb/task/TK-1129/exit-gap.md`, srv (beside `money-by-ms.sh`): `xdoor gap` one month a piece (the engine's stored
-# 4 ms lots against this reader's sale of the same send, with the engine's `walk.tsv`), the sums, then the years with the anchor
-# on the limit stop (`parts`: the colour sale in parts, its `lim` arm the base; `year`: `maker`). Computes nothing itself. usage: X=<xdoor> exit-gap.sh gap|year|parts|stops
+# 4 ms lots against this reader's sale of the same send, with the engine's `walk.tsv`), the sums, then the years anchored on our own
+# 9A sale (`ctl-walk`; `parts`: the colour sale in parts, its `lim` arm the base; `year`: `maker`). Computes nothing itself.
+# usage: X=<xdoor> exit-gap.sh gap|year|parts|stops
 set -euo pipefail
 export LC_ALL=C X=${X:?the xdoor binary} THREADS=${THREADS:-5} MONEY=${MONEY:-/root/tk1129-mk/money}
 W=/root/tk1129-xq2; O=/root/tk1129-mk/gap; M=$(dirname "$0")/money-by-ms.sh
@@ -36,7 +37,7 @@ EOF
   $X gap-sum $O/p*/gap-*.tsv > $O/sum.tsv
 }
 
-# H-661 again by the engine's exits against the reader's own limit stop (the base year is `parts`'s `lim` arm)
+# H-661 again by the engine's exits, anchored on our own 9A sale (the base year is `parts`'s `lim` arm)
 year() {
   local k=4,11,294:maker arms=()
   $M run $k

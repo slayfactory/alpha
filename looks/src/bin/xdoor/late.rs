@@ -71,6 +71,24 @@ pub struct Far {
 
 /// A stop on the exchange stands this long after the signal (live `NEW` stamps 5 - 53 ms, middle about 9).
 const STAND_MS: i64 = 9;
+
+/// When our program, its line dead, hears again: `heard` on a dead-line arm, else it holds nothing back.
+fn dead_till(a: &Late, heard: i64) -> i64 {
+    match a.cure {
+        Cure::Far(f) if f.silent > 0 => heard,
+        _ => 0,
+    }
+}
+
+/// When the stop on the exchange of a lot stands: the exact 11 ms pass stamps its send 3 ms after the signal (its wait is 8).
+fn stands(e: &Entry) -> i64 {
+    let signal = if e.arrive - e.send == 8 {
+        e.send - 3
+    } else {
+        e.send
+    };
+    signal + STAND_MS
+}
 /// What a reader's lot says of its exit in `market.t`, read by `xdoor anchor`: the stop on the exchange sold at its level (the
 /// price is the level's: no engine difference); or it closed the lot lower (only a worse difference is the engine's).
 pub(super) const AT_LEVEL: i64 = -1;
@@ -230,11 +248,11 @@ impl Plan {
     /// A stop's order in the book at `arrive` (`Sale::stop` without the exchange's second stop): the market sale of the limit's
     /// rest is sent 100 ms after the arrival, as late as the news. True: the limit did not fill the lot.
     fn stop(&self, a: &Late, sale: &Sale, arrive: i64) -> (Exit, bool) {
-        self.stop_at(a, sale, sale.level(), arrive)
+        self.stop_at(a, sale, sale.level(), arrive, 0)
     }
 
-    /// `stop` of an order at `level`.
-    fn stop_at(&self, a: &Late, sale: &Sale, level: f64, arrive: i64) -> (Exit, bool) {
+    /// `stop` of an order at `level`; our program, silent till `hears`, does not take the limit's rest before that.
+    fn stop_at(&self, a: &Late, sale: &Sale, level: f64, arrive: i64, hears: i64) -> (Exit, bool) {
         let sd = f64::from(sale.e.sd);
         let (t, price) = sale.market(arrive, 1.0);
         if sd * (price - sd * 2.0 * sale.step - level) >= 0.0 {
@@ -243,14 +261,14 @@ impl Plan {
         }
         let send = arrive + REST_MS;
         // the limit rests until our late market sale takes the rest
-        let until = send + self.late(a, send);
+        let until = (send + self.late(a, send)).max(hears);
         let (share, last) = sale.limit(level, arrive, until);
         let (mut when, mut rest) = (last, 0.0);
         if share < 1.0 {
             let way = if a.cure == Cure::Free {
                 self.door.calm
             } else {
-                self.door.wait(sale.tape, send)
+                self.door.wait(sale.tape, send.max(hears))
             };
             let (t, price) = sale.market(until + way, 1.0 - share);
             when = t;
@@ -265,8 +283,15 @@ impl Plan {
 
     /// The stop resting on the exchange at `level`, fired by the print before `arrive`: it sells at the level where the print
     /// behind it is at or over the level, never at that print (the bid is at the level or under it right after the touch).
-    fn exchange_stop(&self, a: &Late, sale: &Sale, level: f64, arrive: i64) -> (Exit, bool, i64) {
-        let (x, unfilled) = self.stop_at(a, sale, level, arrive);
+    fn exchange_stop(
+        &self,
+        a: &Late,
+        sale: &Sale,
+        level: f64,
+        arrive: i64,
+        hears: i64,
+    ) -> (Exit, bool, i64) {
+        let (x, unfilled) = self.stop_at(a, sale, level, arrive, hears);
         let paid = sale.net(level, MAKER);
         if x.net >= paid - NEAR {
             (Exit { t: x.t, net: paid }, unfilled, AT_LEVEL)
@@ -281,14 +306,14 @@ impl Plan {
         let (tape, e) = (sale.tape, sale.e);
         let far =
             sale.level() * (1.0 - f64::from(e.sd) * alpha::wickwalk::num::f64_from_i64(bps) * 1e-4);
-        let stands = e.send + STAND_MS;
+        let stands = stands(e);
         // through it before it stands or before we hold the lot: the exchange refuses the order
         let held = stands.max(e.fill);
         if sale.touch(tape.at(e.send), far, held).is_some() {
             return (own, unfilled, 0);
         }
         match sale.touch(tape.at(held + 1), far, own.t - 1) {
-            Some(i) => self.exchange_stop(a, sale, far, tape.ms(i) + 1),
+            Some(i) => self.exchange_stop(a, sale, far, tape.ms(i) + 1, dead_till(a, heard)),
             None => (own, unfilled, 0),
         }
     }
@@ -303,7 +328,7 @@ impl Plan {
             cure: Cure::Nothing,
             venue: false,
         };
-        let (x, unfilled, _) = self.exchange_stop(&on_time, sale, sale.level(), arrive);
+        let (x, unfilled, _) = self.exchange_stop(&on_time, sale, sale.level(), arrive, 0);
         (x, unfilled)
     }
 
@@ -366,7 +391,7 @@ impl Plan {
             Some(i) => {
                 let t = tape.ms(i);
                 let (exit, unfilled) = if a.exchange {
-                    let (x, u, _) = self.exchange_stop(a, sale, sale.level(), t + 1);
+                    let (x, u, _) = self.exchange_stop(a, sale, sale.level(), t + 1, 0);
                     (x, u)
                 } else {
                     self.own_stop(a, sale, t + self.late(a, t))
@@ -389,7 +414,7 @@ impl Plan {
             Cure::Far(f) => f,
             _ => Far::default(),
         };
-        let stands = e.send + STAND_MS;
+        let stands = stands(e);
         // the stop goes behind the entry; touched before the fill it is rejected
         let early = (a.exchange && a.cure != Cure::Free)
             .then(|| {
@@ -422,7 +447,7 @@ impl Plan {
                     }
                     // touched before the stop stands: our own sale
                     (true, None) if t <= stands && a.cure != Cure::Free => own(heard),
-                    (true, None) => self.exchange_stop(a, sale, level, t + 1),
+                    (true, None) => self.exchange_stop(a, sale, level, t + 1, dead_till(a, heard)),
                 };
                 Left {
                     rejected: early.is_some(),
