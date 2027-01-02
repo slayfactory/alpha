@@ -12,6 +12,7 @@ use crate::measure::{
     without_ten_sticks, Against, Book, Figures, Measure, Trade, STICK_MS,
 };
 use crate::roads::{known, Ground, DAY_MS, HOUR_MS};
+use crate::runs::{read as read_runs, One};
 use crate::spec::{parse, Spec};
 use crate::table::{Lot, Stream};
 
@@ -165,6 +166,32 @@ pub fn listed(grounds: &[Ground], specs: &[Spec], threads: usize) -> Result<Stri
                     usd / n
                 );
             }
+        }
+    }
+    Ok(out)
+}
+
+/// `--runs`: the taken lots of each grid of each book, read by [`crate::runs`].
+pub fn in_runs(grounds: &[Ground], specs: &[Spec], threads: usize) -> Result<String> {
+    let mut out = String::new();
+    for spec in specs {
+        let room = room(spec);
+        for g in grounds {
+            let mut seqs = Vec::new();
+            for b in books(g, spec, threads)? {
+                let mut by: BTreeMap<u32, Vec<One>> = BTreeMap::new();
+                for t in trades(&b, &room) {
+                    let close = t.pieces.iter().map(|p| p.t).max().unwrap_or(t.t_in);
+                    by.entry(t.grid).or_default().push(One {
+                        at: t.t_in,
+                        close,
+                        usd: t.pnl,
+                    });
+                }
+                seqs.extend(by.into_values());
+            }
+            let _ = writeln!(out, "runs\t{}\t{}\t{}", g.name, spec.name, seqs.len());
+            out.push_str(&read_runs(&seqs));
         }
     }
     Ok(out)
