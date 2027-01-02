@@ -139,10 +139,9 @@ fn a_refused_order_is_sent_again_and_fills_a_lot_a_grid() {
         (count("sent"), count("refused"), count("filled")),
         (Some(2), Some(1), Some(1))
     );
-    let lots = out.lots.get("e200d5-lim-all").map_or(0, Vec::len);
+    let lots = out.lots.get("e200d5-lim-v4").map_or(0, Vec::len);
     assert_eq!(lots, GRIDS.len());
-    assert_eq!(out.lots.get("e200d5-lim-long").map_or(0, Vec::len), lots);
-    let fill = out.lots.get("e200d5-lim-all").and_then(|l| l.first());
+    let fill = out.lots.get("e200d5-lim-v4").and_then(|l| l.first());
     assert_eq!(
         fill.map(|l| (l.send, l.arrive, l.fill)),
         Some((2_040, 2_044, 2_050))

@@ -4,7 +4,7 @@
 //! A cell is the scenario `e<give-back, bp>d<distance, bp>` of `xdoor money` (`w6`: a crowded send waits 6 ms). Every cell,
 //! today's `e200d5` included, is the prints' model of the send: the blow, the give-back, a post-only limit on the step, one
 //! second of life; refused at arrival, it is sent again (spec 6.5). The exits are `money`'s, the exchange's stop at its level.
-//! Lots: OUT/<cell>-lim-<all|long|short>/. Counts: `cell name side month sent|refused|filled|flying`.
+//! Lots: OUT/<cell>-lim-v4/. Counts: `cell name side|all month|all sent|refused|filled|flying`.
 
 use alpha::breakout::xgrid::xcols::date_of_day;
 use alpha::wickwalk::num::f64_from_i64;
@@ -216,11 +216,15 @@ impl Money<'_> {
         }
         let side = if sd > 0 { "long" } else { "short" };
         let month = date_of_day((send.t + 4 * 3_600_000).div_euclid(DAY_MS));
-        let head = format!(
-            "cell\t{}\t{side}\t{}",
-            s.name,
-            month.get(..7).unwrap_or(&month)
-        );
+        let month = month.get(..7).unwrap_or(&month).to_owned();
+        let name = s.name.as_str();
+        let say = |out: &mut Out, what: &str| {
+            for side in [side, "all"] {
+                for month in [month.as_str(), "all"] {
+                    out.say(&format!("cell\t{name}\t{side}\t{month}\t{what}"), 1);
+                }
+            }
+        };
         let t5 = tape.ms(st.b.i);
         let off0 = GRIDS.first().map_or(0, |g| g.1);
         loop {
@@ -230,10 +234,10 @@ impl Money<'_> {
             }
             let arrive = send.t + s.entry.wait(tape, send.t);
             let level = limit_at(f64_from_i64(send.ext), st.step, sd, c.distance);
-            out.say(&format!("{head}\tsent"), 1);
+            say(out, "sent");
             match sent(tape, level, arrive, sd) {
                 Sent::Refused => {
-                    out.say(&format!("{head}\trefused"), 1);
+                    say(out, "refused");
                     let Some(again) = sends.next(arrive + WORD_MS) else {
                         return;
                     };
@@ -241,20 +245,18 @@ impl Money<'_> {
                 }
                 Sent::Unfilled => return,
                 Sent::Filled(x, level) => {
-                    out.say(&format!("{head}\tfilled"), 1);
+                    say(out, "filled");
                     let Some(e) = entry(st, send, arrive, x, level) else {
                         return;
                     };
                     if flying(tape, st.b.j, x, level, sd) {
-                        out.say(&format!("{head}\tflying"), 1);
+                        say(out, "flying");
                     }
                     for (grid, off) in GRIDS {
                         if e.fill <= st.end(from, off) {
                             for lot in sell(s, st, &e, (grid, off)) {
-                                for set in ["all", side] {
-                                    let key = format!("{}-lim-{set}", s.name);
-                                    out.lots.entry(key).or_default().push(lot.clone());
-                                }
+                                let key = format!("{}-lim-v4", s.name);
+                                out.lots.entry(key).or_default().push(lot);
                             }
                         }
                     }
