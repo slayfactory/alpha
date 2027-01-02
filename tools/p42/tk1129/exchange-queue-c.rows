@@ -1,0 +1,4 @@
+V stop lo: v4 road=8 first=3
+C stop lo: d4 life=40 caps=300 room=500 road=8 first=3
+V stop hi: v4 road=8
+C stop hi: d4 life=40 caps=300 room=500 road=8

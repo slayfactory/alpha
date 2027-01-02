@@ -1,0 +1,4 @@
+stop35	2026-08-01_2026-09-30	sticks	stopped 685	-4108 $	within35 364	-2158 $	unmatched 0
+stop35	2026-08-01_2026-09-30	v4	stopped 634	-3663 $	within35 176	-1206 $	unmatched 0
+stop35	2026-10-01_2026-12-18	sticks	stopped 567	-2718 $	within35 360	-1770 $	unmatched 0
+stop35	2026-10-01_2026-12-18	v4	stopped 540	-2949 $	within35 216	-1219 $	unmatched 4

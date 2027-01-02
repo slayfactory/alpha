@@ -1,0 +1,2101 @@
+aug-sep	fill	m-11	long	send	0	770	866.5	869.2
+aug-sep	fill	m-11	long	send	1	424	-61.3	-55.5
+aug-sep	fill	m-11	short	send	0	376	445.6	430.8
+aug-sep	fill	m-11	short	send	1	200	-71.0	-70.9
+aug-sep	fill	m-4	long	send	0	1102	1371.7	1317.4
+aug-sep	fill	m-4	long	send	1	364	-18.3	-40.4
+aug-sep	fill	m-4	short	send	0	548	623.9	611.5
+aug-sep	fill	m-4	short	send	1	116	-1.8	-39.0
+aug-sep	fill	s1-15-0-11	long	send	0	474	572.1	557.8
+aug-sep	fill	s1-15-0-11	long	send	1	372	-39.7	-37.8
+aug-sep	fill	s1-15-0-11	long	stop	0	308	276.1	277.5
+aug-sep	fill	s1-15-0-11	long	stop	1	72	21.7	25.8
+aug-sep	fill	s1-15-0-11	short	send	0	264	302.9	289.7
+aug-sep	fill	s1-15-0-11	short	send	1	176	-70.5	-67.7
+aug-sep	fill	s1-15-0-11	short	stop	0	120	131.6	129.2
+aug-sep	fill	s1-15-0-11	short	stop	1	28	-11.7	-7.7
+aug-sep	fill	s1-15-0-4	long	send	0	782	1065.7	994.4
+aug-sep	fill	s1-15-0-4	long	send	1	316	-1.7	-27.7
+aug-sep	fill	s1-15-0-4	long	stop	0	308	276.1	277.5
+aug-sep	fill	s1-15-0-4	long	stop	1	72	21.7	25.8
+aug-sep	fill	s1-15-0-4	short	send	0	436	481.2	470.5
+aug-sep	fill	s1-15-0-4	short	send	1	92	0.1	-35.2
+aug-sep	fill	s1-15-0-4	short	stop	0	120	131.6	129.2
+aug-sep	fill	s1-15-0-4	short	stop	1	28	-11.7	-7.7
+aug-sep	fill	s1-15-11-11	long	send	0	474	572.1	557.8
+aug-sep	fill	s1-15-11-11	long	send	1	372	-39.7	-37.8
+aug-sep	fill	s1-15-11-11	long	stop	0	268	251.9	253.3
+aug-sep	fill	s1-15-11-11	long	stop	1	80	27.1	42.3
+aug-sep	fill	s1-15-11-11	short	send	0	264	302.9	289.7
+aug-sep	fill	s1-15-11-11	short	send	1	176	-70.5	-67.7
+aug-sep	fill	s1-15-11-11	short	stop	0	112	144.6	143.1
+aug-sep	fill	s1-15-11-11	short	stop	1	28	-20.9	-22.2
+aug-sep	fill	s1-15-11-4	long	send	0	782	1065.7	994.4
+aug-sep	fill	s1-15-11-4	long	send	1	316	-1.7	-27.7
+aug-sep	fill	s1-15-11-4	long	stop	0	268	251.9	253.3
+aug-sep	fill	s1-15-11-4	long	stop	1	80	27.1	42.3
+aug-sep	fill	s1-15-11-4	short	send	0	436	481.2	470.5
+aug-sep	fill	s1-15-11-4	short	send	1	92	0.1	-35.2
+aug-sep	fill	s1-15-11-4	short	stop	0	112	144.6	143.1
+aug-sep	fill	s1-15-11-4	short	stop	1	28	-20.9	-22.2
+aug-sep	fill	s1-15-2-11	long	send	0	474	572.1	557.8
+aug-sep	fill	s1-15-2-11	long	send	1	372	-39.7	-37.8
+aug-sep	fill	s1-15-2-11	long	stop	0	304	275.0	276.4
+aug-sep	fill	s1-15-2-11	long	stop	1	72	14.2	28.1
+aug-sep	fill	s1-15-2-11	short	send	0	264	302.9	289.7
+aug-sep	fill	s1-15-2-11	short	send	1	176	-70.5	-67.7
+aug-sep	fill	s1-15-2-11	short	stop	0	116	136.5	134.1
+aug-sep	fill	s1-15-2-11	short	stop	1	20	-11.0	-11.0
+aug-sep	fill	s1-15-2-4	long	send	0	782	1065.7	994.4
+aug-sep	fill	s1-15-2-4	long	send	1	316	-1.7	-27.7
+aug-sep	fill	s1-15-2-4	long	stop	0	304	275.0	276.4
+aug-sep	fill	s1-15-2-4	long	stop	1	72	14.2	28.1
+aug-sep	fill	s1-15-2-4	short	send	0	436	481.2	470.5
+aug-sep	fill	s1-15-2-4	short	send	1	92	0.1	-35.2
+aug-sep	fill	s1-15-2-4	short	stop	0	116	136.5	134.1
+aug-sep	fill	s1-15-2-4	short	stop	1	20	-11.0	-11.0
+aug-sep	fill	s1-7-0-11	long	send	0	419	471.3	461.1
+aug-sep	fill	s1-7-0-11	long	send	1	364	-29.9	-30.5
+aug-sep	fill	s1-7-0-11	long	stop	0	348	364.0	365.3
+aug-sep	fill	s1-7-0-11	long	stop	1	135	-92.5	-97.9
+aug-sep	fill	s1-7-0-11	short	send	0	244	277.7	265.8
+aug-sep	fill	s1-7-0-11	short	send	1	156	-53.0	-52.7
+aug-sep	fill	s1-7-0-11	short	stop	0	142	158.6	153.1
+aug-sep	fill	s1-7-0-11	short	stop	1	56	-97.8	-83.8
+aug-sep	fill	s1-7-0-4	long	send	0	727	961.0	893.6
+aug-sep	fill	s1-7-0-4	long	send	1	308	8.1	-20.4
+aug-sep	fill	s1-7-0-4	long	stop	0	348	364.0	365.3
+aug-sep	fill	s1-7-0-4	long	stop	1	135	-92.5	-97.9
+aug-sep	fill	s1-7-0-4	short	send	0	392	466.0	457.7
+aug-sep	fill	s1-7-0-4	short	send	1	88	4.1	-31.2
+aug-sep	fill	s1-7-0-4	short	stop	0	142	158.6	153.1
+aug-sep	fill	s1-7-0-4	short	stop	1	56	-97.8	-83.8
+aug-sep	fill	s1-7-11-11	long	send	0	419	471.3	461.1
+aug-sep	fill	s1-7-11-11	long	send	1	364	-29.9	-30.5
+aug-sep	fill	s1-7-11-11	long	stop	0	308	334.6	350.1
+aug-sep	fill	s1-7-11-11	long	stop	1	103	8.7	15.8
+aug-sep	fill	s1-7-11-11	short	send	0	244	277.7	265.8
+aug-sep	fill	s1-7-11-11	short	send	1	156	-53.0	-52.7
+aug-sep	fill	s1-7-11-11	short	stop	0	126	152.8	154.4
+aug-sep	fill	s1-7-11-11	short	stop	1	52	-22.9	-31.7
+aug-sep	fill	s1-7-11-4	long	send	0	727	961.0	893.6
+aug-sep	fill	s1-7-11-4	long	send	1	308	8.1	-20.4
+aug-sep	fill	s1-7-11-4	long	stop	0	308	334.6	350.1
+aug-sep	fill	s1-7-11-4	long	stop	1	103	8.7	15.8
+aug-sep	fill	s1-7-11-4	short	send	0	392	466.0	457.7
+aug-sep	fill	s1-7-11-4	short	send	1	88	4.1	-31.2
+aug-sep	fill	s1-7-11-4	short	stop	0	126	152.8	154.4
+aug-sep	fill	s1-7-11-4	short	stop	1	52	-22.9	-31.7
+aug-sep	fill	s1-7-2-11	long	send	0	419	471.3	461.1
+aug-sep	fill	s1-7-2-11	long	send	1	364	-29.9	-30.5
+aug-sep	fill	s1-7-2-11	long	stop	0	344	356.2	366.0
+aug-sep	fill	s1-7-2-11	long	stop	1	99	5.3	4.5
+aug-sep	fill	s1-7-2-11	short	send	0	244	277.7	265.8
+aug-sep	fill	s1-7-2-11	short	send	1	156	-53.0	-52.7
+aug-sep	fill	s1-7-2-11	short	stop	0	130	144.7	145.4
+aug-sep	fill	s1-7-2-11	short	stop	1	40	-13.6	-11.7
+aug-sep	fill	s1-7-2-4	long	send	0	727	961.0	893.6
+aug-sep	fill	s1-7-2-4	long	send	1	308	8.1	-20.4
+aug-sep	fill	s1-7-2-4	long	stop	0	344	356.2	366.0
+aug-sep	fill	s1-7-2-4	long	stop	1	99	5.3	4.5
+aug-sep	fill	s1-7-2-4	short	send	0	392	466.0	457.7
+aug-sep	fill	s1-7-2-4	short	send	1	88	4.1	-31.2
+aug-sep	fill	s1-7-2-4	short	stop	0	130	144.7	145.4
+aug-sep	fill	s1-7-2-4	short	stop	1	40	-13.6	-11.7
+aug-sep	plain	15	long	dead	41	0.0	0.0
+aug-sep	plain	15	long	send	700	0.0	0.0
+aug-sep	plain	15	long	stop	327	0.0	0.0
+aug-sep	plain	15	long	stop before v4	37	0.0	0.0
+aug-sep	plain	15	short	dead	26	0.0	0.0
+aug-sep	plain	15	short	send	319	0.0	0.0
+aug-sep	plain	15	short	stop	168	0.0	0.0
+aug-sep	plain	15	short	stop before v4	31	0.0	0.0
+aug-sep	plain	7	long	dead	41	0.0	0.0
+aug-sep	plain	7	long	send	660	0.0	0.0
+aug-sep	plain	7	long	stop	358	0.0	0.0
+aug-sep	plain	7	long	stop before v4	46	0.0	0.0
+aug-sep	plain	7	short	dead	26	0.0	0.0
+aug-sep	plain	7	short	send	298	0.0	0.0
+aug-sep	plain	7	short	stop	184	0.0	0.0
+aug-sep	plain	7	short	stop before v4	36	0.0	0.0
+aug-sep	refused	m-11	long	send	69	0.0	0.0
+aug-sep	refused	m-11	short	send	36	0.0	0.0
+aug-sep	refused	m-4	long	send	88	0.0	0.0
+aug-sep	refused	m-4	short	send	44	0.0	0.0
+aug-sep	refused	s1-15-0-11	long	send	59	0.0	0.0
+aug-sep	refused	s1-15-0-11	long	stop	13	0.0	0.0
+aug-sep	refused	s1-15-0-11	short	send	35	0.0	0.0
+aug-sep	refused	s1-15-0-11	short	stop	2	0.0	0.0
+aug-sep	refused	s1-15-0-4	long	send	82	0.0	0.0
+aug-sep	refused	s1-15-0-4	long	stop	13	0.0	0.0
+aug-sep	refused	s1-15-0-4	short	send	43	0.0	0.0
+aug-sep	refused	s1-15-0-4	short	stop	2	0.0	0.0
+aug-sep	refused	s1-15-11-11	long	send	59	0.0	0.0
+aug-sep	refused	s1-15-11-11	long	stop	19	0.0	0.0
+aug-sep	refused	s1-15-11-11	short	send	35	0.0	0.0
+aug-sep	refused	s1-15-11-11	short	stop	3	0.0	0.0
+aug-sep	refused	s1-15-11-4	long	send	82	0.0	0.0
+aug-sep	refused	s1-15-11-4	long	stop	19	0.0	0.0
+aug-sep	refused	s1-15-11-4	short	send	43	0.0	0.0
+aug-sep	refused	s1-15-11-4	short	stop	3	0.0	0.0
+aug-sep	refused	s1-15-2-11	long	send	59	0.0	0.0
+aug-sep	refused	s1-15-2-11	long	stop	13	0.0	0.0
+aug-sep	refused	s1-15-2-11	short	send	35	0.0	0.0
+aug-sep	refused	s1-15-2-11	short	stop	4	0.0	0.0
+aug-sep	refused	s1-15-2-4	long	send	82	0.0	0.0
+aug-sep	refused	s1-15-2-4	long	stop	13	0.0	0.0
+aug-sep	refused	s1-15-2-4	short	send	43	0.0	0.0
+aug-sep	refused	s1-15-2-4	short	stop	4	0.0	0.0
+aug-sep	refused	s1-7-0-11	long	send	49	0.0	0.0
+aug-sep	refused	s1-7-0-11	long	stop	21	0.0	0.0
+aug-sep	refused	s1-7-0-11	short	send	32	0.0	0.0
+aug-sep	refused	s1-7-0-11	short	stop	5	0.0	0.0
+aug-sep	refused	s1-7-0-4	long	send	69	0.0	0.0
+aug-sep	refused	s1-7-0-4	long	stop	21	0.0	0.0
+aug-sep	refused	s1-7-0-4	short	send	42	0.0	0.0
+aug-sep	refused	s1-7-0-4	short	stop	5	0.0	0.0
+aug-sep	refused	s1-7-11-11	long	send	49	0.0	0.0
+aug-sep	refused	s1-7-11-11	long	stop	36	0.0	0.0
+aug-sep	refused	s1-7-11-11	short	send	32	0.0	0.0
+aug-sep	refused	s1-7-11-11	short	stop	9	0.0	0.0
+aug-sep	refused	s1-7-11-4	long	send	69	0.0	0.0
+aug-sep	refused	s1-7-11-4	long	stop	36	0.0	0.0
+aug-sep	refused	s1-7-11-4	short	send	42	0.0	0.0
+aug-sep	refused	s1-7-11-4	short	stop	9	0.0	0.0
+aug-sep	refused	s1-7-2-11	long	send	49	0.0	0.0
+aug-sep	refused	s1-7-2-11	long	stop	30	0.0	0.0
+aug-sep	refused	s1-7-2-11	short	send	32	0.0	0.0
+aug-sep	refused	s1-7-2-11	short	stop	11	0.0	0.0
+aug-sep	refused	s1-7-2-4	long	send	69	0.0	0.0
+aug-sep	refused	s1-7-2-4	long	stop	30	0.0	0.0
+aug-sep	refused	s1-7-2-4	short	send	42	0.0	0.0
+aug-sep	refused	s1-7-2-4	short	stop	11	0.0	0.0
+aug-sep	stick	long	no bounce	2	0.0	0.0
+aug-sep	stick	long	seen	1107	0.0	0.0
+aug-sep	stick	short	seen	544	0.0	0.0
+aug-sep	unfilled	m-11	long	send	694	0.0	0.0
+aug-sep	unfilled	m-11	short	send	336	0.0	0.0
+aug-sep	unfilled	m-4	long	send	607	0.0	0.0
+aug-sep	unfilled	m-4	short	send	305	0.0	0.0
+aug-sep	unfilled	s1-15-0-11	long	send	429	0.0	0.0
+aug-sep	unfilled	s1-15-0-11	long	stop	255	0.0	0.0
+aug-sep	unfilled	s1-15-0-11	short	send	174	0.0	0.0
+aug-sep	unfilled	s1-15-0-11	short	stop	160	0.0	0.0
+aug-sep	unfilled	s1-15-0-4	long	send	343	0.0	0.0
+aug-sep	unfilled	s1-15-0-4	long	stop	255	0.0	0.0
+aug-sep	unfilled	s1-15-0-4	short	send	143	0.0	0.0
+aug-sep	unfilled	s1-15-0-4	short	stop	160	0.0	0.0
+aug-sep	unfilled	s1-15-11-11	long	send	429	0.0	0.0
+aug-sep	unfilled	s1-15-11-11	long	stop	257	0.0	0.0
+aug-sep	unfilled	s1-15-11-11	short	send	174	0.0	0.0
+aug-sep	unfilled	s1-15-11-11	short	stop	161	0.0	0.0
+aug-sep	unfilled	s1-15-11-4	long	send	343	0.0	0.0
+aug-sep	unfilled	s1-15-11-4	long	stop	257	0.0	0.0
+aug-sep	unfilled	s1-15-11-4	short	send	143	0.0	0.0
+aug-sep	unfilled	s1-15-11-4	short	stop	161	0.0	0.0
+aug-sep	unfilled	s1-15-2-11	long	send	429	0.0	0.0
+aug-sep	unfilled	s1-15-2-11	long	stop	256	0.0	0.0
+aug-sep	unfilled	s1-15-2-11	short	send	174	0.0	0.0
+aug-sep	unfilled	s1-15-2-11	short	stop	161	0.0	0.0
+aug-sep	unfilled	s1-15-2-4	long	send	343	0.0	0.0
+aug-sep	unfilled	s1-15-2-4	long	stop	256	0.0	0.0
+aug-sep	unfilled	s1-15-2-4	short	send	143	0.0	0.0
+aug-sep	unfilled	s1-15-2-4	short	stop	161	0.0	0.0
+aug-sep	unfilled	s1-7-0-11	long	send	415	0.0	0.0
+aug-sep	unfilled	s1-7-0-11	long	stop	261	0.0	0.0
+aug-sep	unfilled	s1-7-0-11	short	send	166	0.0	0.0
+aug-sep	unfilled	s1-7-0-11	short	stop	165	0.0	0.0
+aug-sep	unfilled	s1-7-0-4	long	send	332	0.0	0.0
+aug-sep	unfilled	s1-7-0-4	long	stop	261	0.0	0.0
+aug-sep	unfilled	s1-7-0-4	short	send	135	0.0	0.0
+aug-sep	unfilled	s1-7-0-4	short	stop	165	0.0	0.0
+aug-sep	unfilled	s1-7-11-11	long	send	415	0.0	0.0
+aug-sep	unfilled	s1-7-11-11	long	stop	264	0.0	0.0
+aug-sep	unfilled	s1-7-11-11	short	send	166	0.0	0.0
+aug-sep	unfilled	s1-7-11-11	short	stop	166	0.0	0.0
+aug-sep	unfilled	s1-7-11-4	long	send	332	0.0	0.0
+aug-sep	unfilled	s1-7-11-4	long	stop	264	0.0	0.0
+aug-sep	unfilled	s1-7-11-4	short	send	135	0.0	0.0
+aug-sep	unfilled	s1-7-11-4	short	stop	166	0.0	0.0
+aug-sep	unfilled	s1-7-2-11	long	send	415	0.0	0.0
+aug-sep	unfilled	s1-7-2-11	long	stop	262	0.0	0.0
+aug-sep	unfilled	s1-7-2-11	short	send	166	0.0	0.0
+aug-sep	unfilled	s1-7-2-11	short	stop	166	0.0	0.0
+aug-sep	unfilled	s1-7-2-4	long	send	332	0.0	0.0
+aug-sep	unfilled	s1-7-2-4	long	stop	262	0.0	0.0
+aug-sep	unfilled	s1-7-2-4	short	send	135	0.0	0.0
+aug-sep	unfilled	s1-7-2-4	short	stop	166	0.0	0.0
+feb-jul	fill	m-11	long	send	0	1160	1587.6	1533.7
+feb-jul	fill	m-11	long	send	1	1055	-263.1	-260.9
+feb-jul	fill	m-11	short	send	0	906	983.7	1021.0
+feb-jul	fill	m-11	short	send	1	620	-65.2	-155.8
+feb-jul	fill	m-4	long	send	0	2344	3426.3	3270.3
+feb-jul	fill	m-4	long	send	1	811	-162.5	-177.7
+feb-jul	fill	m-4	short	send	0	1586	1966.5	1926.5
+feb-jul	fill	m-4	short	send	1	512	-75.7	-170.0
+feb-jul	fill	s1-15-0-11	long	send	0	960	1466.4	1408.1
+feb-jul	fill	s1-15-0-11	long	send	1	924	-162.9	-158.1
+feb-jul	fill	s1-15-0-11	long	stop	0	224	114.0	115.7
+feb-jul	fill	s1-15-0-11	long	stop	1	155	-135.2	-149.1
+feb-jul	fill	s1-15-0-11	short	send	0	700	719.9	757.7
+feb-jul	fill	s1-15-0-11	short	send	1	480	18.9	-52.7
+feb-jul	fill	s1-15-0-11	short	stop	0	238	275.1	275.5
+feb-jul	fill	s1-15-0-11	short	stop	1	144	-94.6	-117.8
+feb-jul	fill	s1-15-0-4	long	send	0	2136	3301.6	3140.9
+feb-jul	fill	s1-15-0-4	long	send	1	680	-62.2	-74.9
+feb-jul	fill	s1-15-0-4	long	stop	0	224	114.0	115.7
+feb-jul	fill	s1-15-0-4	long	stop	1	155	-135.2	-149.1
+feb-jul	fill	s1-15-0-4	short	send	0	1376	1716.1	1672.9
+feb-jul	fill	s1-15-0-4	short	send	1	376	4.9	-66.8
+feb-jul	fill	s1-15-0-4	short	stop	0	238	275.1	275.5
+feb-jul	fill	s1-15-0-4	short	stop	1	144	-94.6	-117.8
+feb-jul	fill	s1-15-11-11	long	send	0	960	1466.4	1408.1
+feb-jul	fill	s1-15-11-11	long	send	1	924	-162.9	-158.1
+feb-jul	fill	s1-15-11-11	long	stop	0	196	118.6	123.0
+feb-jul	fill	s1-15-11-11	long	stop	1	155	-134.2	-137.8
+feb-jul	fill	s1-15-11-11	short	send	0	700	719.9	757.7
+feb-jul	fill	s1-15-11-11	short	send	1	480	18.9	-52.7
+feb-jul	fill	s1-15-11-11	short	stop	0	210	267.8	267.0
+feb-jul	fill	s1-15-11-11	short	stop	1	144	-90.0	-108.9
+feb-jul	fill	s1-15-11-4	long	send	0	2136	3301.6	3140.9
+feb-jul	fill	s1-15-11-4	long	send	1	680	-62.2	-74.9
+feb-jul	fill	s1-15-11-4	long	stop	0	196	118.6	123.0
+feb-jul	fill	s1-15-11-4	long	stop	1	155	-134.2	-137.8
+feb-jul	fill	s1-15-11-4	short	send	0	1376	1716.1	1672.9
+feb-jul	fill	s1-15-11-4	short	send	1	376	4.9	-66.8
+feb-jul	fill	s1-15-11-4	short	stop	0	210	267.8	267.0
+feb-jul	fill	s1-15-11-4	short	stop	1	144	-90.0	-108.9
+feb-jul	fill	s1-15-2-11	long	send	0	960	1466.4	1408.1
+feb-jul	fill	s1-15-2-11	long	send	1	924	-162.9	-158.1
+feb-jul	fill	s1-15-2-11	long	stop	0	208	99.1	104.1
+feb-jul	fill	s1-15-2-11	long	stop	1	143	-126.8	-136.4
+feb-jul	fill	s1-15-2-11	short	send	0	700	719.9	757.7
+feb-jul	fill	s1-15-2-11	short	send	1	480	18.9	-52.7
+feb-jul	fill	s1-15-2-11	short	stop	0	214	249.8	252.7
+feb-jul	fill	s1-15-2-11	short	stop	1	148	-94.6	-117.6
+feb-jul	fill	s1-15-2-4	long	send	0	2136	3301.6	3140.9
+feb-jul	fill	s1-15-2-4	long	send	1	680	-62.2	-74.9
+feb-jul	fill	s1-15-2-4	long	stop	0	208	99.1	104.1
+feb-jul	fill	s1-15-2-4	long	stop	1	143	-126.8	-136.4
+feb-jul	fill	s1-15-2-4	short	send	0	1376	1716.1	1672.9
+feb-jul	fill	s1-15-2-4	short	send	1	376	4.9	-66.8
+feb-jul	fill	s1-15-2-4	short	stop	0	214	249.8	252.7
+feb-jul	fill	s1-15-2-4	short	stop	1	148	-94.6	-117.6
+feb-jul	fill	s1-7-0-11	long	send	0	932	1412.7	1355.6
+feb-jul	fill	s1-7-0-11	long	send	1	912	-155.3	-150.0
+feb-jul	fill	s1-7-0-11	long	stop	0	248	166.8	178.5
+feb-jul	fill	s1-7-0-11	long	stop	1	203	-141.2	-144.5
+feb-jul	fill	s1-7-0-11	short	send	0	632	645.3	681.9
+feb-jul	fill	s1-7-0-11	short	send	1	464	26.1	-47.5
+feb-jul	fill	s1-7-0-11	short	stop	0	306	335.0	322.2
+feb-jul	fill	s1-7-0-11	short	stop	1	172	-100.3	-149.9
+feb-jul	fill	s1-7-0-4	long	send	0	2096	3232.0	3072.5
+feb-jul	fill	s1-7-0-4	long	send	1	668	-72.0	-84.1
+feb-jul	fill	s1-7-0-4	long	stop	0	248	166.8	178.5
+feb-jul	fill	s1-7-0-4	long	stop	1	203	-141.2	-144.5
+feb-jul	fill	s1-7-0-4	short	send	0	1288	1628.7	1594.1
+feb-jul	fill	s1-7-0-4	short	send	1	368	1.3	-56.9
+feb-jul	fill	s1-7-0-4	short	stop	0	306	335.0	322.2
+feb-jul	fill	s1-7-0-4	short	stop	1	172	-100.3	-149.9
+feb-jul	fill	s1-7-11-11	long	send	0	932	1412.7	1355.6
+feb-jul	fill	s1-7-11-11	long	send	1	912	-155.3	-150.0
+feb-jul	fill	s1-7-11-11	long	stop	0	212	136.8	140.9
+feb-jul	fill	s1-7-11-11	long	stop	1	179	-134.1	-133.7
+feb-jul	fill	s1-7-11-11	short	send	0	632	645.3	681.9
+feb-jul	fill	s1-7-11-11	short	send	1	464	26.1	-47.5
+feb-jul	fill	s1-7-11-11	short	stop	0	250	326.5	322.8
+feb-jul	fill	s1-7-11-11	short	stop	1	180	-113.7	-143.6
+feb-jul	fill	s1-7-11-4	long	send	0	2096	3232.0	3072.5
+feb-jul	fill	s1-7-11-4	long	send	1	668	-72.0	-84.1
+feb-jul	fill	s1-7-11-4	long	stop	0	212	136.8	140.9
+feb-jul	fill	s1-7-11-4	long	stop	1	179	-134.1	-133.7
+feb-jul	fill	s1-7-11-4	short	send	0	1288	1628.7	1594.1
+feb-jul	fill	s1-7-11-4	short	send	1	368	1.3	-56.9
+feb-jul	fill	s1-7-11-4	short	stop	0	250	326.5	322.8
+feb-jul	fill	s1-7-11-4	short	stop	1	180	-113.7	-143.6
+feb-jul	fill	s1-7-2-11	long	send	0	932	1412.7	1355.6
+feb-jul	fill	s1-7-2-11	long	send	1	912	-155.3	-150.0
+feb-jul	fill	s1-7-2-11	long	stop	0	228	137.7	142.2
+feb-jul	fill	s1-7-2-11	long	stop	1	203	-138.3	-146.7
+feb-jul	fill	s1-7-2-11	short	send	0	632	645.3	681.9
+feb-jul	fill	s1-7-2-11	short	send	1	464	26.1	-47.5
+feb-jul	fill	s1-7-2-11	short	stop	0	282	300.2	294.3
+feb-jul	fill	s1-7-2-11	short	stop	1	176	-94.4	-159.6
+feb-jul	fill	s1-7-2-4	long	send	0	2096	3232.0	3072.5
+feb-jul	fill	s1-7-2-4	long	send	1	668	-72.0	-84.1
+feb-jul	fill	s1-7-2-4	long	stop	0	228	137.7	142.2
+feb-jul	fill	s1-7-2-4	long	stop	1	203	-138.3	-146.7
+feb-jul	fill	s1-7-2-4	short	send	0	1288	1628.7	1594.1
+feb-jul	fill	s1-7-2-4	short	send	1	368	1.3	-56.9
+feb-jul	fill	s1-7-2-4	short	stop	0	282	300.2	294.3
+feb-jul	fill	s1-7-2-4	short	stop	1	176	-94.4	-159.6
+feb-jul	plain	15	long	dead	88	0.0	0.0
+feb-jul	plain	15	long	send	1389	0.0	0.0
+feb-jul	plain	15	long	stop	617	0.0	0.0
+feb-jul	plain	15	long	stop before v4	71	0.0	0.0
+feb-jul	plain	15	short	dead	69	0.0	0.0
+feb-jul	plain	15	short	send	844	0.0	0.0
+feb-jul	plain	15	short	stop	420	0.0	0.0
+feb-jul	plain	15	short	stop before v4	55	0.0	0.0
+feb-jul	plain	7	long	dead	88	0.0	0.0
+feb-jul	plain	7	long	send	1342	0.0	0.0
+feb-jul	plain	7	long	stop	647	0.0	0.0
+feb-jul	plain	7	long	stop before v4	88	0.0	0.0
+feb-jul	plain	7	short	dead	69	0.0	0.0
+feb-jul	plain	7	short	send	805	0.0	0.0
+feb-jul	plain	7	short	stop	445	0.0	0.0
+feb-jul	plain	7	short	stop before v4	69	0.0	0.0
+feb-jul	refused	m-11	long	send	138	0.0	0.0
+feb-jul	refused	m-11	short	send	107	0.0	0.0
+feb-jul	refused	m-4	long	send	130	0.0	0.0
+feb-jul	refused	m-4	short	send	79	0.0	0.0
+feb-jul	refused	s1-15-0-11	long	send	134	0.0	0.0
+feb-jul	refused	s1-15-0-11	long	stop	3	0.0	0.0
+feb-jul	refused	s1-15-0-11	short	send	104	0.0	0.0
+feb-jul	refused	s1-15-0-11	short	stop	1	0.0	0.0
+feb-jul	refused	s1-15-0-4	long	send	127	0.0	0.0
+feb-jul	refused	s1-15-0-4	long	stop	3	0.0	0.0
+feb-jul	refused	s1-15-0-4	short	send	77	0.0	0.0
+feb-jul	refused	s1-15-0-4	short	stop	1	0.0	0.0
+feb-jul	refused	s1-15-11-11	long	send	134	0.0	0.0
+feb-jul	refused	s1-15-11-11	long	stop	6	0.0	0.0
+feb-jul	refused	s1-15-11-11	short	send	104	0.0	0.0
+feb-jul	refused	s1-15-11-11	short	stop	6	0.0	0.0
+feb-jul	refused	s1-15-11-4	long	send	127	0.0	0.0
+feb-jul	refused	s1-15-11-4	long	stop	6	0.0	0.0
+feb-jul	refused	s1-15-11-4	short	send	77	0.0	0.0
+feb-jul	refused	s1-15-11-4	short	stop	6	0.0	0.0
+feb-jul	refused	s1-15-2-11	long	send	134	0.0	0.0
+feb-jul	refused	s1-15-2-11	long	stop	8	0.0	0.0
+feb-jul	refused	s1-15-2-11	short	send	104	0.0	0.0
+feb-jul	refused	s1-15-2-11	short	stop	4	0.0	0.0
+feb-jul	refused	s1-15-2-4	long	send	127	0.0	0.0
+feb-jul	refused	s1-15-2-4	long	stop	8	0.0	0.0
+feb-jul	refused	s1-15-2-4	short	send	77	0.0	0.0
+feb-jul	refused	s1-15-2-4	short	stop	4	0.0	0.0
+feb-jul	refused	s1-7-0-11	long	send	132	0.0	0.0
+feb-jul	refused	s1-7-0-11	long	stop	7	0.0	0.0
+feb-jul	refused	s1-7-0-11	short	send	100	0.0	0.0
+feb-jul	refused	s1-7-0-11	short	stop	9	0.0	0.0
+feb-jul	refused	s1-7-0-4	long	send	127	0.0	0.0
+feb-jul	refused	s1-7-0-4	long	stop	7	0.0	0.0
+feb-jul	refused	s1-7-0-4	short	send	75	0.0	0.0
+feb-jul	refused	s1-7-0-4	short	stop	9	0.0	0.0
+feb-jul	refused	s1-7-11-11	long	send	132	0.0	0.0
+feb-jul	refused	s1-7-11-11	long	stop	14	0.0	0.0
+feb-jul	refused	s1-7-11-11	short	send	100	0.0	0.0
+feb-jul	refused	s1-7-11-11	short	stop	13	0.0	0.0
+feb-jul	refused	s1-7-11-4	long	send	127	0.0	0.0
+feb-jul	refused	s1-7-11-4	long	stop	14	0.0	0.0
+feb-jul	refused	s1-7-11-4	short	send	75	0.0	0.0
+feb-jul	refused	s1-7-11-4	short	stop	13	0.0	0.0
+feb-jul	refused	s1-7-2-11	long	send	132	0.0	0.0
+feb-jul	refused	s1-7-2-11	long	stop	10	0.0	0.0
+feb-jul	refused	s1-7-2-11	short	send	100	0.0	0.0
+feb-jul	refused	s1-7-2-11	short	stop	13	0.0	0.0
+feb-jul	refused	s1-7-2-4	long	send	127	0.0	0.0
+feb-jul	refused	s1-7-2-4	long	stop	10	0.0	0.0
+feb-jul	refused	s1-7-2-4	short	send	75	0.0	0.0
+feb-jul	refused	s1-7-2-4	short	stop	13	0.0	0.0
+feb-jul	stick	long	no bounce	12	0.0	0.0
+feb-jul	stick	long	seen	2177	0.0	0.0
+feb-jul	stick	short	no bounce	6	0.0	0.0
+feb-jul	stick	short	seen	1394	0.0	0.0
+feb-jul	unfilled	m-11	long	send	1381	0.0	0.0
+feb-jul	unfilled	m-11	short	send	826	0.0	0.0
+feb-jul	unfilled	m-4	long	send	1153	0.0	0.0
+feb-jul	unfilled	m-4	short	send	710	0.0	0.0
+feb-jul	unfilled	s1-15-0-11	long	send	784	0.0	0.0
+feb-jul	unfilled	s1-15-0-11	long	stop	590	0.0	0.0
+feb-jul	unfilled	s1-15-0-11	short	send	445	0.0	0.0
+feb-jul	unfilled	s1-15-0-11	short	stop	375	0.0	0.0
+feb-jul	unfilled	s1-15-0-4	long	send	557	0.0	0.0
+feb-jul	unfilled	s1-15-0-4	long	stop	590	0.0	0.0
+feb-jul	unfilled	s1-15-0-4	short	send	328	0.0	0.0
+feb-jul	unfilled	s1-15-0-4	short	stop	375	0.0	0.0
+feb-jul	unfilled	s1-15-11-11	long	send	784	0.0	0.0
+feb-jul	unfilled	s1-15-11-11	long	stop	594	0.0	0.0
+feb-jul	unfilled	s1-15-11-11	short	send	445	0.0	0.0
+feb-jul	unfilled	s1-15-11-11	short	stop	377	0.0	0.0
+feb-jul	unfilled	s1-15-11-4	long	send	557	0.0	0.0
+feb-jul	unfilled	s1-15-11-4	long	stop	594	0.0	0.0
+feb-jul	unfilled	s1-15-11-4	short	send	328	0.0	0.0
+feb-jul	unfilled	s1-15-11-4	short	stop	377	0.0	0.0
+feb-jul	unfilled	s1-15-2-11	long	send	784	0.0	0.0
+feb-jul	unfilled	s1-15-2-11	long	stop	592	0.0	0.0
+feb-jul	unfilled	s1-15-2-11	short	send	445	0.0	0.0
+feb-jul	unfilled	s1-15-2-11	short	stop	377	0.0	0.0
+feb-jul	unfilled	s1-15-2-4	long	send	557	0.0	0.0
+feb-jul	unfilled	s1-15-2-4	long	stop	592	0.0	0.0
+feb-jul	unfilled	s1-15-2-4	short	send	328	0.0	0.0
+feb-jul	unfilled	s1-15-2-4	short	stop	377	0.0	0.0
+feb-jul	unfilled	s1-7-0-11	long	send	749	0.0	0.0
+feb-jul	unfilled	s1-7-0-11	long	stop	615	0.0	0.0
+feb-jul	unfilled	s1-7-0-11	short	send	431	0.0	0.0
+feb-jul	unfilled	s1-7-0-11	short	stop	382	0.0	0.0
+feb-jul	unfilled	s1-7-0-4	long	send	523	0.0	0.0
+feb-jul	unfilled	s1-7-0-4	long	stop	615	0.0	0.0
+feb-jul	unfilled	s1-7-0-4	short	send	315	0.0	0.0
+feb-jul	unfilled	s1-7-0-4	short	stop	382	0.0	0.0
+feb-jul	unfilled	s1-7-11-11	long	send	749	0.0	0.0
+feb-jul	unfilled	s1-7-11-11	long	stop	623	0.0	0.0
+feb-jul	unfilled	s1-7-11-11	short	send	431	0.0	0.0
+feb-jul	unfilled	s1-7-11-11	short	stop	390	0.0	0.0
+feb-jul	unfilled	s1-7-11-4	long	send	523	0.0	0.0
+feb-jul	unfilled	s1-7-11-4	long	stop	623	0.0	0.0
+feb-jul	unfilled	s1-7-11-4	short	send	315	0.0	0.0
+feb-jul	unfilled	s1-7-11-4	short	stop	390	0.0	0.0
+feb-jul	unfilled	s1-7-2-11	long	send	749	0.0	0.0
+feb-jul	unfilled	s1-7-2-11	long	stop	617	0.0	0.0
+feb-jul	unfilled	s1-7-2-11	short	send	431	0.0	0.0
+feb-jul	unfilled	s1-7-2-11	short	stop	383	0.0	0.0
+feb-jul	unfilled	s1-7-2-4	long	send	523	0.0	0.0
+feb-jul	unfilled	s1-7-2-4	long	stop	617	0.0	0.0
+feb-jul	unfilled	s1-7-2-4	short	send	315	0.0	0.0
+feb-jul	unfilled	s1-7-2-4	short	stop	383	0.0	0.0
+late-dec	fill	m-11	long	send	0	24	47.9	51.3
+late-dec	fill	m-11	long	send	1	60	23.6	19.5
+late-dec	fill	m-11	short	send	0	20	45.2	45.1
+late-dec	fill	m-11	short	send	1	12	-3.3	-3.3
+late-dec	fill	m-4	long	send	0	60	82.0	95.5
+late-dec	fill	m-4	long	send	1	20	-14.7	-21.7
+late-dec	fill	m-4	short	send	0	40	82.9	83.1
+late-dec	fill	m-4	short	send	1	16	-4.8	-2.9
+late-dec	fill	s1-15-0-11	long	send	0	20	43.5	47.1
+late-dec	fill	s1-15-0-11	long	send	1	56	12.9	8.8
+late-dec	fill	s1-15-0-11	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-15-0-11	short	send	0	20	45.2	45.1
+late-dec	fill	s1-15-0-11	short	send	1	8	1.7	1.6
+late-dec	fill	s1-15-0-11	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-15-0-4	long	send	0	56	77.7	91.3
+late-dec	fill	s1-15-0-4	long	send	1	20	-14.7	-21.7
+late-dec	fill	s1-15-0-4	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-15-0-4	short	send	0	40	82.9	83.1
+late-dec	fill	s1-15-0-4	short	send	1	12	0.1	2.1
+late-dec	fill	s1-15-0-4	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-15-11-11	long	send	0	20	43.5	47.1
+late-dec	fill	s1-15-11-11	long	send	1	56	12.9	8.8
+late-dec	fill	s1-15-11-11	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-15-11-11	long	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-15-11-11	short	send	0	20	45.2	45.1
+late-dec	fill	s1-15-11-11	short	send	1	8	1.7	1.6
+late-dec	fill	s1-15-11-11	short	stop	0	4	3.6	3.6
+late-dec	fill	s1-15-11-11	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-15-11-4	long	send	0	56	77.7	91.3
+late-dec	fill	s1-15-11-4	long	send	1	20	-14.7	-21.7
+late-dec	fill	s1-15-11-4	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-15-11-4	long	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-15-11-4	short	send	0	40	82.9	83.1
+late-dec	fill	s1-15-11-4	short	send	1	12	0.1	2.1
+late-dec	fill	s1-15-11-4	short	stop	0	4	3.6	3.6
+late-dec	fill	s1-15-11-4	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-15-2-11	long	send	0	20	43.5	47.1
+late-dec	fill	s1-15-2-11	long	send	1	56	12.9	8.8
+late-dec	fill	s1-15-2-11	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-15-2-11	short	send	0	20	45.2	45.1
+late-dec	fill	s1-15-2-11	short	send	1	8	1.7	1.6
+late-dec	fill	s1-15-2-11	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-15-2-4	long	send	0	56	77.7	91.3
+late-dec	fill	s1-15-2-4	long	send	1	20	-14.7	-21.7
+late-dec	fill	s1-15-2-4	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-15-2-4	short	send	0	40	82.9	83.1
+late-dec	fill	s1-15-2-4	short	send	1	12	0.1	2.1
+late-dec	fill	s1-15-2-4	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-7-0-11	long	send	0	20	43.5	47.1
+late-dec	fill	s1-7-0-11	long	send	1	48	0.4	-3.7
+late-dec	fill	s1-7-0-11	long	stop	0	12	16.9	15.2
+late-dec	fill	s1-7-0-11	long	stop	1	4	5.2	-4.9
+late-dec	fill	s1-7-0-11	short	send	0	16	36.9	36.8
+late-dec	fill	s1-7-0-11	short	send	1	8	1.7	1.6
+late-dec	fill	s1-7-0-11	short	stop	0	8	0.2	-4.8
+late-dec	fill	s1-7-0-11	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-7-0-4	long	send	0	56	77.7	91.3
+late-dec	fill	s1-7-0-4	long	send	1	20	-14.7	-21.7
+late-dec	fill	s1-7-0-4	long	stop	0	12	16.9	15.2
+late-dec	fill	s1-7-0-4	long	stop	1	4	5.2	-4.9
+late-dec	fill	s1-7-0-4	short	send	0	40	82.9	83.1
+late-dec	fill	s1-7-0-4	short	send	1	12	0.1	2.1
+late-dec	fill	s1-7-0-4	short	stop	0	8	0.2	-4.8
+late-dec	fill	s1-7-0-4	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-7-11-11	long	send	0	20	43.5	47.1
+late-dec	fill	s1-7-11-11	long	send	1	48	0.4	-3.7
+late-dec	fill	s1-7-11-11	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-7-11-11	long	stop	1	8	5.8	5.8
+late-dec	fill	s1-7-11-11	short	send	0	16	36.9	36.8
+late-dec	fill	s1-7-11-11	short	send	1	8	1.7	1.6
+late-dec	fill	s1-7-11-11	short	stop	0	8	3.9	4.1
+late-dec	fill	s1-7-11-11	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-7-11-4	long	send	0	56	77.7	91.3
+late-dec	fill	s1-7-11-4	long	send	1	20	-14.7	-21.7
+late-dec	fill	s1-7-11-4	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-7-11-4	long	stop	1	8	5.8	5.8
+late-dec	fill	s1-7-11-4	short	send	0	40	82.9	83.1
+late-dec	fill	s1-7-11-4	short	send	1	12	0.1	2.1
+late-dec	fill	s1-7-11-4	short	stop	0	8	3.9	4.1
+late-dec	fill	s1-7-11-4	short	stop	1	4	-4.9	-4.9
+late-dec	fill	s1-7-2-11	long	send	0	20	43.5	47.1
+late-dec	fill	s1-7-2-11	long	send	1	48	0.4	-3.7
+late-dec	fill	s1-7-2-11	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-7-2-11	long	stop	1	8	0.3	-9.8
+late-dec	fill	s1-7-2-11	short	send	0	16	36.9	36.8
+late-dec	fill	s1-7-2-11	short	send	1	8	1.7	1.6
+late-dec	fill	s1-7-2-11	short	stop	0	8	0.2	-4.8
+late-dec	fill	s1-7-2-11	short	stop	1	8	-7.3	-8.5
+late-dec	fill	s1-7-2-4	long	send	0	56	77.7	91.3
+late-dec	fill	s1-7-2-4	long	send	1	20	-14.7	-21.7
+late-dec	fill	s1-7-2-4	long	stop	0	8	6.2	4.5
+late-dec	fill	s1-7-2-4	long	stop	1	8	0.3	-9.8
+late-dec	fill	s1-7-2-4	short	send	0	40	82.9	83.1
+late-dec	fill	s1-7-2-4	short	send	1	12	0.1	2.1
+late-dec	fill	s1-7-2-4	short	stop	0	8	0.2	-4.8
+late-dec	fill	s1-7-2-4	short	stop	1	8	-7.3	-8.5
+late-dec	plain	15	long	dead	5	0.0	0.0
+late-dec	plain	15	long	send	75	0.0	0.0
+late-dec	plain	15	long	stop	16	0.0	0.0
+late-dec	plain	15	long	stop before v4	5	0.0	0.0
+late-dec	plain	15	short	dead	5	0.0	0.0
+late-dec	plain	15	short	send	38	0.0	0.0
+late-dec	plain	15	short	stop	12	0.0	0.0
+late-dec	plain	15	short	stop before v4	3	0.0	0.0
+late-dec	plain	7	long	dead	5	0.0	0.0
+late-dec	plain	7	long	send	71	0.0	0.0
+late-dec	plain	7	long	stop	19	0.0	0.0
+late-dec	plain	7	long	stop before v4	6	0.0	0.0
+late-dec	plain	7	short	dead	5	0.0	0.0
+late-dec	plain	7	short	send	35	0.0	0.0
+late-dec	plain	7	short	stop	13	0.0	0.0
+late-dec	plain	7	short	stop before v4	5	0.0	0.0
+late-dec	refused	m-11	long	send	5	0.0	0.0
+late-dec	refused	m-11	short	send	10	0.0	0.0
+late-dec	refused	m-4	long	send	10	0.0	0.0
+late-dec	refused	m-4	short	send	6	0.0	0.0
+late-dec	refused	s1-15-0-11	long	send	5	0.0	0.0
+late-dec	refused	s1-15-0-11	long	stop	1	0.0	0.0
+late-dec	refused	s1-15-0-11	short	send	10	0.0	0.0
+late-dec	refused	s1-15-0-4	long	send	9	0.0	0.0
+late-dec	refused	s1-15-0-4	long	stop	1	0.0	0.0
+late-dec	refused	s1-15-0-4	short	send	6	0.0	0.0
+late-dec	refused	s1-15-11-11	long	send	5	0.0	0.0
+late-dec	refused	s1-15-11-11	short	send	10	0.0	0.0
+late-dec	refused	s1-15-11-4	long	send	9	0.0	0.0
+late-dec	refused	s1-15-11-4	short	send	6	0.0	0.0
+late-dec	refused	s1-15-2-11	long	send	5	0.0	0.0
+late-dec	refused	s1-15-2-11	long	stop	1	0.0	0.0
+late-dec	refused	s1-15-2-11	short	send	10	0.0	0.0
+late-dec	refused	s1-15-2-4	long	send	9	0.0	0.0
+late-dec	refused	s1-15-2-4	long	stop	1	0.0	0.0
+late-dec	refused	s1-15-2-4	short	send	6	0.0	0.0
+late-dec	refused	s1-7-0-11	long	send	5	0.0	0.0
+late-dec	refused	s1-7-0-11	long	stop	1	0.0	0.0
+late-dec	refused	s1-7-0-11	short	send	8	0.0	0.0
+late-dec	refused	s1-7-0-11	short	stop	1	0.0	0.0
+late-dec	refused	s1-7-0-4	long	send	7	0.0	0.0
+late-dec	refused	s1-7-0-4	long	stop	1	0.0	0.0
+late-dec	refused	s1-7-0-4	short	send	3	0.0	0.0
+late-dec	refused	s1-7-0-4	short	stop	1	0.0	0.0
+late-dec	refused	s1-7-11-11	long	send	5	0.0	0.0
+late-dec	refused	s1-7-11-11	long	stop	1	0.0	0.0
+late-dec	refused	s1-7-11-11	short	send	8	0.0	0.0
+late-dec	refused	s1-7-11-11	short	stop	2	0.0	0.0
+late-dec	refused	s1-7-11-4	long	send	7	0.0	0.0
+late-dec	refused	s1-7-11-4	long	stop	1	0.0	0.0
+late-dec	refused	s1-7-11-4	short	send	3	0.0	0.0
+late-dec	refused	s1-7-11-4	short	stop	2	0.0	0.0
+late-dec	refused	s1-7-2-11	long	send	5	0.0	0.0
+late-dec	refused	s1-7-2-11	long	stop	1	0.0	0.0
+late-dec	refused	s1-7-2-11	short	send	8	0.0	0.0
+late-dec	refused	s1-7-2-4	long	send	7	0.0	0.0
+late-dec	refused	s1-7-2-4	long	stop	1	0.0	0.0
+late-dec	refused	s1-7-2-4	short	send	3	0.0	0.0
+late-dec	stick	long	no bounce	3	0.0	0.0
+late-dec	stick	long	seen	104	0.0	0.0
+late-dec	stick	short	seen	58	0.0	0.0
+late-dec	unfilled	m-11	long	send	70	0.0	0.0
+late-dec	unfilled	m-11	short	send	35	0.0	0.0
+late-dec	unfilled	m-4	long	send	66	0.0	0.0
+late-dec	unfilled	m-4	short	send	33	0.0	0.0
+late-dec	unfilled	s1-15-0-11	long	send	51	0.0	0.0
+late-dec	unfilled	s1-15-0-11	long	stop	18	0.0	0.0
+late-dec	unfilled	s1-15-0-11	short	send	21	0.0	0.0
+late-dec	unfilled	s1-15-0-11	short	stop	14	0.0	0.0
+late-dec	unfilled	s1-15-0-4	long	send	47	0.0	0.0
+late-dec	unfilled	s1-15-0-4	long	stop	18	0.0	0.0
+late-dec	unfilled	s1-15-0-4	short	send	19	0.0	0.0
+late-dec	unfilled	s1-15-0-4	short	stop	14	0.0	0.0
+late-dec	unfilled	s1-15-11-11	long	send	51	0.0	0.0
+late-dec	unfilled	s1-15-11-11	long	stop	18	0.0	0.0
+late-dec	unfilled	s1-15-11-11	short	send	21	0.0	0.0
+late-dec	unfilled	s1-15-11-11	short	stop	13	0.0	0.0
+late-dec	unfilled	s1-15-11-4	long	send	47	0.0	0.0
+late-dec	unfilled	s1-15-11-4	long	stop	18	0.0	0.0
+late-dec	unfilled	s1-15-11-4	short	send	19	0.0	0.0
+late-dec	unfilled	s1-15-11-4	short	stop	13	0.0	0.0
+late-dec	unfilled	s1-15-2-11	long	send	51	0.0	0.0
+late-dec	unfilled	s1-15-2-11	long	stop	18	0.0	0.0
+late-dec	unfilled	s1-15-2-11	short	send	21	0.0	0.0
+late-dec	unfilled	s1-15-2-11	short	stop	14	0.0	0.0
+late-dec	unfilled	s1-15-2-4	long	send	47	0.0	0.0
+late-dec	unfilled	s1-15-2-4	long	stop	18	0.0	0.0
+late-dec	unfilled	s1-15-2-4	short	send	19	0.0	0.0
+late-dec	unfilled	s1-15-2-4	short	stop	14	0.0	0.0
+late-dec	unfilled	s1-7-0-11	long	send	49	0.0	0.0
+late-dec	unfilled	s1-7-0-11	long	stop	20	0.0	0.0
+late-dec	unfilled	s1-7-0-11	short	send	21	0.0	0.0
+late-dec	unfilled	s1-7-0-11	short	stop	14	0.0	0.0
+late-dec	unfilled	s1-7-0-4	long	send	45	0.0	0.0
+late-dec	unfilled	s1-7-0-4	long	stop	20	0.0	0.0
+late-dec	unfilled	s1-7-0-4	short	send	19	0.0	0.0
+late-dec	unfilled	s1-7-0-4	short	stop	14	0.0	0.0
+late-dec	unfilled	s1-7-11-11	long	send	49	0.0	0.0
+late-dec	unfilled	s1-7-11-11	long	stop	20	0.0	0.0
+late-dec	unfilled	s1-7-11-11	short	send	21	0.0	0.0
+late-dec	unfilled	s1-7-11-11	short	stop	13	0.0	0.0
+late-dec	unfilled	s1-7-11-4	long	send	45	0.0	0.0
+late-dec	unfilled	s1-7-11-4	long	stop	20	0.0	0.0
+late-dec	unfilled	s1-7-11-4	short	send	19	0.0	0.0
+late-dec	unfilled	s1-7-11-4	short	stop	13	0.0	0.0
+late-dec	unfilled	s1-7-2-11	long	send	49	0.0	0.0
+late-dec	unfilled	s1-7-2-11	long	stop	20	0.0	0.0
+late-dec	unfilled	s1-7-2-11	short	send	21	0.0	0.0
+late-dec	unfilled	s1-7-2-11	short	stop	14	0.0	0.0
+late-dec	unfilled	s1-7-2-4	long	send	45	0.0	0.0
+late-dec	unfilled	s1-7-2-4	long	stop	20	0.0	0.0
+late-dec	unfilled	s1-7-2-4	short	send	19	0.0	0.0
+late-dec	unfilled	s1-7-2-4	short	stop	14	0.0	0.0
+oct-18dec	fill	m-11	long	send	0	300	544.4	551.5
+oct-18dec	fill	m-11	long	send	1	298	15.3	-14.4
+oct-18dec	fill	m-11	short	send	0	300	350.6	315.1
+oct-18dec	fill	m-11	short	send	1	276	-42.9	-47.1
+oct-18dec	fill	m-4	long	send	0	504	840.2	825.0
+oct-18dec	fill	m-4	long	send	1	254	67.5	59.3
+oct-18dec	fill	m-4	short	send	0	520	654.4	575.4
+oct-18dec	fill	m-4	short	send	1	180	-63.5	-87.9
+oct-18dec	fill	s1-15-0-11	long	send	0	204	352.6	354.1
+oct-18dec	fill	s1-15-0-11	long	send	1	248	-11.5	-40.8
+oct-18dec	fill	s1-15-0-11	long	stop	0	112	212.8	218.5
+oct-18dec	fill	s1-15-0-11	long	stop	1	66	33.7	35.9
+oct-18dec	fill	s1-15-0-11	short	send	0	216	266.9	246.2
+oct-18dec	fill	s1-15-0-11	short	send	1	232	-2.9	-5.3
+oct-18dec	fill	s1-15-0-11	short	stop	0	84	95.8	67.4
+oct-18dec	fill	s1-15-0-11	short	stop	1	56	-41.9	-53.9
+oct-18dec	fill	s1-15-0-4	long	send	0	396	638.4	617.6
+oct-18dec	fill	s1-15-0-4	long	send	1	208	36.5	28.8
+oct-18dec	fill	s1-15-0-4	long	stop	0	112	212.8	218.5
+oct-18dec	fill	s1-15-0-4	long	stop	1	66	33.7	35.9
+oct-18dec	fill	s1-15-0-4	short	send	0	432	558.8	503.0
+oct-18dec	fill	s1-15-0-4	short	send	1	132	-35.1	-57.7
+oct-18dec	fill	s1-15-0-4	short	stop	0	84	95.8	67.4
+oct-18dec	fill	s1-15-0-4	short	stop	1	56	-41.9	-53.9
+oct-18dec	fill	s1-15-11-11	long	send	0	204	352.6	354.1
+oct-18dec	fill	s1-15-11-11	long	send	1	248	-11.5	-40.8
+oct-18dec	fill	s1-15-11-11	long	stop	0	84	170.0	175.6
+oct-18dec	fill	s1-15-11-11	long	stop	1	66	30.6	30.2
+oct-18dec	fill	s1-15-11-11	short	send	0	216	266.9	246.2
+oct-18dec	fill	s1-15-11-11	short	send	1	232	-2.9	-5.3
+oct-18dec	fill	s1-15-11-11	short	stop	0	84	84.0	70.4
+oct-18dec	fill	s1-15-11-11	short	stop	1	56	-30.6	-65.7
+oct-18dec	fill	s1-15-11-4	long	send	0	396	638.4	617.6
+oct-18dec	fill	s1-15-11-4	long	send	1	208	36.5	28.8
+oct-18dec	fill	s1-15-11-4	long	stop	0	84	170.0	175.6
+oct-18dec	fill	s1-15-11-4	long	stop	1	66	30.6	30.2
+oct-18dec	fill	s1-15-11-4	short	send	0	432	558.8	503.0
+oct-18dec	fill	s1-15-11-4	short	send	1	132	-35.1	-57.7
+oct-18dec	fill	s1-15-11-4	short	stop	0	84	84.0	70.4
+oct-18dec	fill	s1-15-11-4	short	stop	1	56	-30.6	-65.7
+oct-18dec	fill	s1-15-2-11	long	send	0	204	352.6	354.1
+oct-18dec	fill	s1-15-2-11	long	send	1	248	-11.5	-40.8
+oct-18dec	fill	s1-15-2-11	long	stop	0	92	184.1	189.7
+oct-18dec	fill	s1-15-2-11	long	stop	1	70	31.2	32.0
+oct-18dec	fill	s1-15-2-11	short	send	0	216	266.9	246.2
+oct-18dec	fill	s1-15-2-11	short	send	1	232	-2.9	-5.3
+oct-18dec	fill	s1-15-2-11	short	stop	0	84	92.2	63.3
+oct-18dec	fill	s1-15-2-11	short	stop	1	48	-37.5	-40.7
+oct-18dec	fill	s1-15-2-4	long	send	0	396	638.4	617.6
+oct-18dec	fill	s1-15-2-4	long	send	1	208	36.5	28.8
+oct-18dec	fill	s1-15-2-4	long	stop	0	92	184.1	189.7
+oct-18dec	fill	s1-15-2-4	long	stop	1	70	31.2	32.0
+oct-18dec	fill	s1-15-2-4	short	send	0	432	558.8	503.0
+oct-18dec	fill	s1-15-2-4	short	send	1	132	-35.1	-57.7
+oct-18dec	fill	s1-15-2-4	short	stop	0	84	92.2	63.3
+oct-18dec	fill	s1-15-2-4	short	stop	1	48	-37.5	-40.7
+oct-18dec	fill	s1-7-0-11	long	send	0	196	335.6	337.1
+oct-18dec	fill	s1-7-0-11	long	send	1	244	-13.0	-43.8
+oct-18dec	fill	s1-7-0-11	long	stop	0	140	248.5	254.1
+oct-18dec	fill	s1-7-0-11	long	stop	1	66	1.7	-5.8
+oct-18dec	fill	s1-7-0-11	short	send	0	208	266.1	245.4
+oct-18dec	fill	s1-7-0-11	short	send	1	232	-2.9	-5.3
+oct-18dec	fill	s1-7-0-11	short	stop	0	84	96.2	80.3
+oct-18dec	fill	s1-7-0-11	short	stop	1	52	-40.2	-42.8
+oct-18dec	fill	s1-7-0-4	long	send	0	368	549.6	534.0
+oct-18dec	fill	s1-7-0-4	long	send	1	204	33.0	25.3
+oct-18dec	fill	s1-7-0-4	long	stop	0	140	248.5	254.1
+oct-18dec	fill	s1-7-0-4	long	stop	1	66	1.7	-5.8
+oct-18dec	fill	s1-7-0-4	short	send	0	424	547.7	491.9
+oct-18dec	fill	s1-7-0-4	short	send	1	132	-35.1	-57.7
+oct-18dec	fill	s1-7-0-4	short	stop	0	84	96.2	80.3
+oct-18dec	fill	s1-7-0-4	short	stop	1	52	-40.2	-42.8
+oct-18dec	fill	s1-7-11-11	long	send	0	196	335.6	337.1
+oct-18dec	fill	s1-7-11-11	long	send	1	244	-13.0	-43.8
+oct-18dec	fill	s1-7-11-11	long	stop	0	100	194.1	199.7
+oct-18dec	fill	s1-7-11-11	long	stop	1	66	1.7	-3.1
+oct-18dec	fill	s1-7-11-11	short	send	0	208	266.1	245.4
+oct-18dec	fill	s1-7-11-11	short	send	1	232	-2.9	-5.3
+oct-18dec	fill	s1-7-11-11	short	stop	0	88	79.0	65.5
+oct-18dec	fill	s1-7-11-11	short	stop	1	52	-49.0	-51.6
+oct-18dec	fill	s1-7-11-4	long	send	0	368	549.6	534.0
+oct-18dec	fill	s1-7-11-4	long	send	1	204	33.0	25.3
+oct-18dec	fill	s1-7-11-4	long	stop	0	100	194.1	199.7
+oct-18dec	fill	s1-7-11-4	long	stop	1	66	1.7	-3.1
+oct-18dec	fill	s1-7-11-4	short	send	0	424	547.7	491.9
+oct-18dec	fill	s1-7-11-4	short	send	1	132	-35.1	-57.7
+oct-18dec	fill	s1-7-11-4	short	stop	0	88	79.0	65.5
+oct-18dec	fill	s1-7-11-4	short	stop	1	52	-49.0	-51.6
+oct-18dec	fill	s1-7-2-11	long	send	0	196	335.6	337.1
+oct-18dec	fill	s1-7-2-11	long	send	1	244	-13.0	-43.8
+oct-18dec	fill	s1-7-2-11	long	stop	0	120	214.5	220.2
+oct-18dec	fill	s1-7-2-11	long	stop	1	58	30.4	30.2
+oct-18dec	fill	s1-7-2-11	short	send	0	208	266.1	245.4
+oct-18dec	fill	s1-7-2-11	short	send	1	232	-2.9	-5.3
+oct-18dec	fill	s1-7-2-11	short	stop	0	76	85.8	71.1
+oct-18dec	fill	s1-7-2-11	short	stop	1	60	-52.2	-50.8
+oct-18dec	fill	s1-7-2-4	long	send	0	368	549.6	534.0
+oct-18dec	fill	s1-7-2-4	long	send	1	204	33.0	25.3
+oct-18dec	fill	s1-7-2-4	long	stop	0	120	214.5	220.2
+oct-18dec	fill	s1-7-2-4	long	stop	1	58	30.4	30.2
+oct-18dec	fill	s1-7-2-4	short	send	0	424	547.7	491.9
+oct-18dec	fill	s1-7-2-4	short	send	1	132	-35.1	-57.7
+oct-18dec	fill	s1-7-2-4	short	stop	0	76	85.8	71.1
+oct-18dec	fill	s1-7-2-4	short	stop	1	60	-52.2	-50.8
+oct-18dec	plain	15	long	dead	40	0.0	0.0
+oct-18dec	plain	15	long	send	555	0.0	0.0
+oct-18dec	plain	15	long	stop	189	0.0	0.0
+oct-18dec	plain	15	long	stop before v4	32	0.0	0.0
+oct-18dec	plain	15	short	dead	27	0.0	0.0
+oct-18dec	plain	15	short	send	361	0.0	0.0
+oct-18dec	plain	15	short	stop	130	0.0	0.0
+oct-18dec	plain	15	short	stop before v4	20	0.0	0.0
+oct-18dec	plain	7	long	dead	38	0.0	0.0
+oct-18dec	plain	7	long	send	525	0.0	0.0
+oct-18dec	plain	7	long	stop	198	0.0	0.0
+oct-18dec	plain	7	long	stop before v4	55	0.0	0.0
+oct-18dec	plain	7	short	dead	27	0.0	0.0
+oct-18dec	plain	7	short	send	350	0.0	0.0
+oct-18dec	plain	7	short	stop	134	0.0	0.0
+oct-18dec	plain	7	short	stop before v4	27	0.0	0.0
+oct-18dec	refused	m-11	long	send	53	0.0	0.0
+oct-18dec	refused	m-11	short	send	49	0.0	0.0
+oct-18dec	refused	m-4	long	send	68	0.0	0.0
+oct-18dec	refused	m-4	short	send	72	0.0	0.0
+oct-18dec	refused	s1-15-0-11	long	send	46	0.0	0.0
+oct-18dec	refused	s1-15-0-11	long	stop	4	0.0	0.0
+oct-18dec	refused	s1-15-0-11	short	send	47	0.0	0.0
+oct-18dec	refused	s1-15-0-11	short	stop	3	0.0	0.0
+oct-18dec	refused	s1-15-0-4	long	send	64	0.0	0.0
+oct-18dec	refused	s1-15-0-4	long	stop	4	0.0	0.0
+oct-18dec	refused	s1-15-0-4	short	send	71	0.0	0.0
+oct-18dec	refused	s1-15-0-4	short	stop	3	0.0	0.0
+oct-18dec	refused	s1-15-11-11	long	send	46	0.0	0.0
+oct-18dec	refused	s1-15-11-11	long	stop	11	0.0	0.0
+oct-18dec	refused	s1-15-11-11	short	send	47	0.0	0.0
+oct-18dec	refused	s1-15-11-11	short	stop	3	0.0	0.0
+oct-18dec	refused	s1-15-11-4	long	send	64	0.0	0.0
+oct-18dec	refused	s1-15-11-4	long	stop	11	0.0	0.0
+oct-18dec	refused	s1-15-11-4	short	send	71	0.0	0.0
+oct-18dec	refused	s1-15-11-4	short	stop	3	0.0	0.0
+oct-18dec	refused	s1-15-2-11	long	send	46	0.0	0.0
+oct-18dec	refused	s1-15-2-11	long	stop	8	0.0	0.0
+oct-18dec	refused	s1-15-2-11	short	send	47	0.0	0.0
+oct-18dec	refused	s1-15-2-11	short	stop	5	0.0	0.0
+oct-18dec	refused	s1-15-2-4	long	send	64	0.0	0.0
+oct-18dec	refused	s1-15-2-4	long	stop	8	0.0	0.0
+oct-18dec	refused	s1-15-2-4	short	send	71	0.0	0.0
+oct-18dec	refused	s1-15-2-4	short	stop	5	0.0	0.0
+oct-18dec	refused	s1-7-0-11	long	send	41	0.0	0.0
+oct-18dec	refused	s1-7-0-11	long	stop	21	0.0	0.0
+oct-18dec	refused	s1-7-0-11	short	send	45	0.0	0.0
+oct-18dec	refused	s1-7-0-11	short	stop	8	0.0	0.0
+oct-18dec	refused	s1-7-0-4	long	send	60	0.0	0.0
+oct-18dec	refused	s1-7-0-4	long	stop	21	0.0	0.0
+oct-18dec	refused	s1-7-0-4	short	send	68	0.0	0.0
+oct-18dec	refused	s1-7-0-4	short	stop	8	0.0	0.0
+oct-18dec	refused	s1-7-11-11	long	send	41	0.0	0.0
+oct-18dec	refused	s1-7-11-11	long	stop	28	0.0	0.0
+oct-18dec	refused	s1-7-11-11	short	send	45	0.0	0.0
+oct-18dec	refused	s1-7-11-11	short	stop	6	0.0	0.0
+oct-18dec	refused	s1-7-11-4	long	send	60	0.0	0.0
+oct-18dec	refused	s1-7-11-4	long	stop	28	0.0	0.0
+oct-18dec	refused	s1-7-11-4	short	send	68	0.0	0.0
+oct-18dec	refused	s1-7-11-4	short	stop	6	0.0	0.0
+oct-18dec	refused	s1-7-2-11	long	send	41	0.0	0.0
+oct-18dec	refused	s1-7-2-11	long	stop	27	0.0	0.0
+oct-18dec	refused	s1-7-2-11	short	send	45	0.0	0.0
+oct-18dec	refused	s1-7-2-11	short	stop	8	0.0	0.0
+oct-18dec	refused	s1-7-2-4	long	send	60	0.0	0.0
+oct-18dec	refused	s1-7-2-4	long	stop	27	0.0	0.0
+oct-18dec	refused	s1-7-2-4	short	send	68	0.0	0.0
+oct-18dec	refused	s1-7-2-4	short	stop	8	0.0	0.0
+oct-18dec	stick	long	no bounce	6	0.0	0.0
+oct-18dec	stick	long	seen	822	0.0	0.0
+oct-18dec	stick	short	seen	538	0.0	0.0
+oct-18dec	unfilled	m-11	long	send	573	0.0	0.0
+oct-18dec	unfilled	m-11	short	send	317	0.0	0.0
+oct-18dec	unfilled	m-4	long	send	518	0.0	0.0
+oct-18dec	unfilled	m-4	short	send	264	0.0	0.0
+oct-18dec	unfilled	s1-15-0-11	long	send	396	0.0	0.0
+oct-18dec	unfilled	s1-15-0-11	long	stop	172	0.0	0.0
+oct-18dec	unfilled	s1-15-0-11	short	send	201	0.0	0.0
+oct-18dec	unfilled	s1-15-0-11	short	stop	112	0.0	0.0
+oct-18dec	unfilled	s1-15-0-4	long	send	340	0.0	0.0
+oct-18dec	unfilled	s1-15-0-4	long	stop	172	0.0	0.0
+oct-18dec	unfilled	s1-15-0-4	short	send	149	0.0	0.0
+oct-18dec	unfilled	s1-15-0-4	short	stop	112	0.0	0.0
+oct-18dec	unfilled	s1-15-11-11	long	send	396	0.0	0.0
+oct-18dec	unfilled	s1-15-11-11	long	stop	172	0.0	0.0
+oct-18dec	unfilled	s1-15-11-11	short	send	201	0.0	0.0
+oct-18dec	unfilled	s1-15-11-11	short	stop	112	0.0	0.0
+oct-18dec	unfilled	s1-15-11-4	long	send	340	0.0	0.0
+oct-18dec	unfilled	s1-15-11-4	long	stop	172	0.0	0.0
+oct-18dec	unfilled	s1-15-11-4	short	send	149	0.0	0.0
+oct-18dec	unfilled	s1-15-11-4	short	stop	112	0.0	0.0
+oct-18dec	unfilled	s1-15-2-11	long	send	396	0.0	0.0
+oct-18dec	unfilled	s1-15-2-11	long	stop	172	0.0	0.0
+oct-18dec	unfilled	s1-15-2-11	short	send	201	0.0	0.0
+oct-18dec	unfilled	s1-15-2-11	short	stop	112	0.0	0.0
+oct-18dec	unfilled	s1-15-2-4	long	send	340	0.0	0.0
+oct-18dec	unfilled	s1-15-2-4	long	stop	172	0.0	0.0
+oct-18dec	unfilled	s1-15-2-4	short	send	149	0.0	0.0
+oct-18dec	unfilled	s1-15-2-4	short	stop	112	0.0	0.0
+oct-18dec	unfilled	s1-7-0-11	long	send	374	0.0	0.0
+oct-18dec	unfilled	s1-7-0-11	long	stop	180	0.0	0.0
+oct-18dec	unfilled	s1-7-0-11	short	send	194	0.0	0.0
+oct-18dec	unfilled	s1-7-0-11	short	stop	119	0.0	0.0
+oct-18dec	unfilled	s1-7-0-4	long	send	322	0.0	0.0
+oct-18dec	unfilled	s1-7-0-4	long	stop	180	0.0	0.0
+oct-18dec	unfilled	s1-7-0-4	short	send	143	0.0	0.0
+oct-18dec	unfilled	s1-7-0-4	short	stop	119	0.0	0.0
+oct-18dec	unfilled	s1-7-11-11	long	send	374	0.0	0.0
+oct-18dec	unfilled	s1-7-11-11	long	stop	183	0.0	0.0
+oct-18dec	unfilled	s1-7-11-11	short	send	194	0.0	0.0
+oct-18dec	unfilled	s1-7-11-11	short	stop	120	0.0	0.0
+oct-18dec	unfilled	s1-7-11-4	long	send	322	0.0	0.0
+oct-18dec	unfilled	s1-7-11-4	long	stop	183	0.0	0.0
+oct-18dec	unfilled	s1-7-11-4	short	send	143	0.0	0.0
+oct-18dec	unfilled	s1-7-11-4	short	stop	120	0.0	0.0
+oct-18dec	unfilled	s1-7-2-11	long	send	374	0.0	0.0
+oct-18dec	unfilled	s1-7-2-11	long	stop	181	0.0	0.0
+oct-18dec	unfilled	s1-7-2-11	short	send	194	0.0	0.0
+oct-18dec	unfilled	s1-7-2-11	short	stop	119	0.0	0.0
+oct-18dec	unfilled	s1-7-2-4	long	send	322	0.0	0.0
+oct-18dec	unfilled	s1-7-2-4	long	stop	181	0.0	0.0
+oct-18dec	unfilled	s1-7-2-4	short	send	143	0.0	0.0
+oct-18dec	unfilled	s1-7-2-4	short	stop	119	0.0	0.0
+aug-sep	fill	q-11	long	send	0	794	910.8	933.9
+aug-sep	fill	q-11	long	send	1	524	-173.3	-166.0
+aug-sep	fill	q-11	short	send	0	424	522.9	508.8
+aug-sep	fill	q-11	short	send	1	236	-87.0	-92.9
+aug-sep	fill	q-4	long	send	0	1142	1369.3	1355.2
+aug-sep	fill	q-4	long	send	1	480	-38.8	-74.8
+aug-sep	fill	q-4	short	send	0	612	662.7	659.8
+aug-sep	fill	q-4	short	send	1	144	-29.4	-66.9
+aug-sep	refused	q-11	long	send	84	0.0	0.0
+aug-sep	refused	q-11	short	send	43	0.0	0.0
+aug-sep	refused	q-4	long	send	97	0.0	0.0
+aug-sep	refused	q-4	short	send	49	0.0	0.0
+aug-sep	stick	long	no bounce	2	0.0	0.0
+aug-sep	stick	long	seen	1107	0.0	0.0
+aug-sep	stick	short	seen	544	0.0	0.0
+aug-sep	unfilled	q-11	long	send	648	0.0	0.0
+aug-sep	unfilled	q-11	short	send	308	0.0	0.0
+aug-sep	unfilled	q-4	long	send	559	0.0	0.0
+aug-sep	unfilled	q-4	short	send	277	0.0	0.0
+feb-jul	fill	q-11	long	send	0	1180	1537.0	1475.8
+feb-jul	fill	q-11	long	send	1	1259	-211.2	-245.3
+feb-jul	fill	q-11	short	send	0	910	881.7	881.9
+feb-jul	fill	q-11	short	send	1	746	-54.3	-132.3
+feb-jul	fill	q-4	long	send	0	2496	3502.4	3356.8
+feb-jul	fill	q-4	long	send	1	1011	-156.3	-173.0
+feb-jul	fill	q-4	short	send	0	1622	1822.8	1745.5
+feb-jul	fill	q-4	short	send	1	638	-129.2	-203.3
+feb-jul	refused	q-11	long	send	168	0.0	0.0
+feb-jul	refused	q-11	short	send	123	0.0	0.0
+feb-jul	refused	q-4	long	send	149	0.0	0.0
+feb-jul	refused	q-4	short	send	91	0.0	0.0
+feb-jul	stick	long	no bounce	12	0.0	0.0
+feb-jul	stick	long	seen	2177	0.0	0.0
+feb-jul	stick	short	no bounce	6	0.0	0.0
+feb-jul	stick	short	seen	1394	0.0	0.0
+feb-jul	unfilled	q-11	long	send	1295	0.0	0.0
+feb-jul	unfilled	q-11	short	send	778	0.0	0.0
+feb-jul	unfilled	q-4	long	send	1047	0.0	0.0
+feb-jul	unfilled	q-4	short	send	658	0.0	0.0
+late-dec	fill	q-11	long	send	0	16	23.9	27.5
+late-dec	fill	q-11	long	send	1	64	17.5	22.1
+late-dec	fill	q-11	short	send	0	16	51.7	51.7
+late-dec	fill	q-11	short	send	1	16	1.9	1.7
+late-dec	fill	q-4	long	send	0	48	28.6	35.8
+late-dec	fill	q-4	long	send	1	32	-19.5	-23.8
+late-dec	fill	q-4	short	send	0	44	88.6	96.6
+late-dec	fill	q-4	short	send	1	16	-16.8	-14.8
+late-dec	refused	q-11	long	send	7	0.0	0.0
+late-dec	refused	q-11	short	send	11	0.0	0.0
+late-dec	refused	q-4	long	send	11	0.0	0.0
+late-dec	refused	q-4	short	send	6	0.0	0.0
+late-dec	stick	long	no bounce	3	0.0	0.0
+late-dec	stick	long	seen	104	0.0	0.0
+late-dec	stick	short	seen	58	0.0	0.0
+late-dec	unfilled	q-11	long	send	69	0.0	0.0
+late-dec	unfilled	q-11	short	send	34	0.0	0.0
+late-dec	unfilled	q-4	long	send	65	0.0	0.0
+late-dec	unfilled	q-4	short	send	32	0.0	0.0
+oct-18dec	fill	q-11	long	send	0	376	629.4	640.7
+oct-18dec	fill	q-11	long	send	1	350	-35.6	-69.6
+oct-18dec	fill	q-11	short	send	0	300	317.2	295.2
+oct-18dec	fill	q-11	short	send	1	312	-57.2	-83.5
+oct-18dec	fill	q-4	long	send	0	560	875.5	897.0
+oct-18dec	fill	q-4	long	send	1	330	27.6	16.4
+oct-18dec	fill	q-4	short	send	0	508	575.9	492.4
+oct-18dec	fill	q-4	short	send	1	252	-62.9	-96.9
+oct-18dec	refused	q-11	long	send	58	0.0	0.0
+oct-18dec	refused	q-11	short	send	65	0.0	0.0
+oct-18dec	refused	q-4	long	send	75	0.0	0.0
+oct-18dec	refused	q-4	short	send	76	0.0	0.0
+oct-18dec	stick	long	no bounce	6	0.0	0.0
+oct-18dec	stick	long	seen	822	0.0	0.0
+oct-18dec	stick	short	seen	538	0.0	0.0
+oct-18dec	unfilled	q-11	long	send	536	0.0	0.0
+oct-18dec	unfilled	q-11	short	send	293	0.0	0.0
+oct-18dec	unfilled	q-4	long	send	478	0.0	0.0
+oct-18dec	unfilled	q-4	short	send	245	0.0	0.0
+aug-sep	fill	s2-10-0-15-11	long	reached	0	707	733.5	721.2
+aug-sep	fill	s2-10-0-15-11	long	reached	1	940	-173.6	-190.4
+aug-sep	fill	s2-10-0-15-11	long	send	0	276	331.3	321.7
+aug-sep	fill	s2-10-0-15-11	long	send	1	204	-42.8	-47.5
+aug-sep	fill	s2-10-0-15-11	long	unreached	0	252	248.0	245.2
+aug-sep	fill	s2-10-0-15-11	long	unreached	1	40	23.6	24.2
+aug-sep	fill	s2-10-0-15-11	short	reached	0	456	420.5	411.6
+aug-sep	fill	s2-10-0-15-11	short	reached	1	328	31.1	12.1
+aug-sep	fill	s2-10-0-15-11	short	send	0	156	193.7	183.5
+aug-sep	fill	s2-10-0-15-11	short	send	1	92	-4.5	-14.7
+aug-sep	fill	s2-10-0-15-11	short	unreached	0	204	237.9	234.2
+aug-sep	fill	s2-10-0-15-11	short	unreached	1	20	-11.0	-19.4
+aug-sep	fill	s2-10-0-15-4	long	reached	0	691	708.9	702.7
+aug-sep	fill	s2-10-0-15-4	long	reached	1	896	-187.3	-200.7
+aug-sep	fill	s2-10-0-15-4	long	send	0	560	726.8	662.7
+aug-sep	fill	s2-10-0-15-4	long	send	1	204	64.1	45.1
+aug-sep	fill	s2-10-0-15-4	long	unreached	0	244	236.7	234.6
+aug-sep	fill	s2-10-0-15-4	long	unreached	1	40	23.6	24.2
+aug-sep	fill	s2-10-0-15-4	short	reached	0	448	403.9	399.3
+aug-sep	fill	s2-10-0-15-4	short	reached	1	300	0.6	-19.4
+aug-sep	fill	s2-10-0-15-4	short	send	0	272	321.2	311.6
+aug-sep	fill	s2-10-0-15-4	short	send	1	60	15.8	-21.8
+aug-sep	fill	s2-10-0-15-4	short	unreached	0	196	211.3	207.6
+aug-sep	fill	s2-10-0-15-4	short	unreached	1	20	-11.0	-19.4
+aug-sep	fill	s2-10-0-7-11	long	reached	0	707	730.6	718.3
+aug-sep	fill	s2-10-0-7-11	long	reached	1	900	-140.7	-159.8
+aug-sep	fill	s2-10-0-7-11	long	send	0	276	331.3	321.7
+aug-sep	fill	s2-10-0-7-11	long	send	1	204	-42.8	-47.5
+aug-sep	fill	s2-10-0-7-11	long	unreached	0	212	186.0	183.0
+aug-sep	fill	s2-10-0-7-11	long	unreached	1	24	20.5	26.3
+aug-sep	fill	s2-10-0-7-11	short	reached	0	480	435.8	434.5
+aug-sep	fill	s2-10-0-7-11	short	reached	1	312	16.5	18.4
+aug-sep	fill	s2-10-0-7-11	short	send	0	156	193.5	183.3
+aug-sep	fill	s2-10-0-7-11	short	send	1	92	-4.5	-14.7
+aug-sep	fill	s2-10-0-7-11	short	unreached	0	168	194.6	182.2
+aug-sep	fill	s2-10-0-7-11	short	unreached	1	12	-3.4	-11.8
+aug-sep	fill	s2-10-0-7-4	long	reached	0	691	706.0	699.8
+aug-sep	fill	s2-10-0-7-4	long	reached	1	856	-154.5	-170.2
+aug-sep	fill	s2-10-0-7-4	long	send	0	556	732.5	668.5
+aug-sep	fill	s2-10-0-7-4	long	send	1	204	64.1	45.1
+aug-sep	fill	s2-10-0-7-4	long	unreached	0	204	174.7	172.4
+aug-sep	fill	s2-10-0-7-4	long	unreached	1	24	20.5	26.3
+aug-sep	fill	s2-10-0-7-4	short	reached	0	472	419.2	422.3
+aug-sep	fill	s2-10-0-7-4	short	reached	1	284	-14.0	-13.1
+aug-sep	fill	s2-10-0-7-4	short	send	0	272	321.2	311.6
+aug-sep	fill	s2-10-0-7-4	short	send	1	60	15.8	-21.8
+aug-sep	fill	s2-10-0-7-4	short	unreached	0	160	168.1	155.7
+aug-sep	fill	s2-10-0-7-4	short	unreached	1	12	-3.4	-11.8
+aug-sep	fill	s2-10-11-15-11	long	reached	0	487	498.1	512.8
+aug-sep	fill	s2-10-11-15-11	long	reached	1	640	-127.9	-151.1
+aug-sep	fill	s2-10-11-15-11	long	send	0	296	394.6	383.9
+aug-sep	fill	s2-10-11-15-11	long	send	1	252	11.7	13.7
+aug-sep	fill	s2-10-11-15-11	long	unreached	0	108	133.7	136.2
+aug-sep	fill	s2-10-11-15-11	long	unreached	1	84	-13.6	-27.8
+aug-sep	fill	s2-10-11-15-11	short	reached	0	276	272.3	269.7
+aug-sep	fill	s2-10-11-15-11	short	reached	1	332	-58.8	-50.3
+aug-sep	fill	s2-10-11-15-11	short	send	0	168	223.1	211.5
+aug-sep	fill	s2-10-11-15-11	short	send	1	112	-20.1	-31.1
+aug-sep	fill	s2-10-11-15-11	short	unreached	0	84	100.6	96.5
+aug-sep	fill	s2-10-11-15-11	short	unreached	1	52	-20.5	-29.9
+aug-sep	fill	s2-10-11-15-4	long	reached	0	479	496.6	511.4
+aug-sep	fill	s2-10-11-15-4	long	reached	1	608	-119.9	-143.4
+aug-sep	fill	s2-10-11-15-4	long	send	0	568	769.1	704.2
+aug-sep	fill	s2-10-11-15-4	long	send	1	204	66.5	47.5
+aug-sep	fill	s2-10-11-15-4	long	unreached	0	108	133.3	135.9
+aug-sep	fill	s2-10-11-15-4	long	unreached	1	88	-14.2	-27.7
+aug-sep	fill	s2-10-11-15-4	short	reached	0	280	270.1	267.2
+aug-sep	fill	s2-10-11-15-4	short	reached	1	328	-77.6	-73.4
+aug-sep	fill	s2-10-11-15-4	short	send	0	280	362.9	349.2
+aug-sep	fill	s2-10-11-15-4	short	send	1	60	15.3	-23.0
+aug-sep	fill	s2-10-11-15-4	short	unreached	0	80	99.0	94.9
+aug-sep	fill	s2-10-11-15-4	short	unreached	1	52	-20.5	-29.9
+aug-sep	fill	s2-10-11-7-11	long	reached	0	487	508.2	522.9
+aug-sep	fill	s2-10-11-7-11	long	reached	1	588	-169.3	-191.5
+aug-sep	fill	s2-10-11-7-11	long	send	0	296	394.6	383.9
+aug-sep	fill	s2-10-11-7-11	long	send	1	248	11.8	13.7
+aug-sep	fill	s2-10-11-7-11	long	unreached	0	72	89.5	85.7
+aug-sep	fill	s2-10-11-7-11	long	unreached	1	76	-10.7	-24.7
+aug-sep	fill	s2-10-11-7-11	short	reached	0	280	283.1	280.5
+aug-sep	fill	s2-10-11-7-11	short	reached	1	276	-56.0	-63.4
+aug-sep	fill	s2-10-11-7-11	short	send	0	164	222.8	211.2
+aug-sep	fill	s2-10-11-7-11	short	send	1	112	-20.1	-31.1
+aug-sep	fill	s2-10-11-7-11	short	unreached	0	68	71.8	67.6
+aug-sep	fill	s2-10-11-7-11	short	unreached	1	40	-18.5	-27.4
+aug-sep	fill	s2-10-11-7-4	long	reached	0	471	498.6	513.4
+aug-sep	fill	s2-10-11-7-4	long	reached	1	496	-169.1	-189.2
+aug-sep	fill	s2-10-11-7-4	long	send	0	568	769.1	704.2
+aug-sep	fill	s2-10-11-7-4	long	send	1	204	66.5	47.5
+aug-sep	fill	s2-10-11-7-4	long	unreached	0	68	83.2	79.4
+aug-sep	fill	s2-10-11-7-4	long	unreached	1	72	-17.6	-31.0
+aug-sep	fill	s2-10-11-7-4	short	reached	0	272	274.6	271.8
+aug-sep	fill	s2-10-11-7-4	short	reached	1	260	-76.0	-87.6
+aug-sep	fill	s2-10-11-7-4	short	send	0	280	362.9	349.2
+aug-sep	fill	s2-10-11-7-4	short	send	1	60	15.3	-23.0
+aug-sep	fill	s2-10-11-7-4	short	unreached	0	64	70.2	66.0
+aug-sep	fill	s2-10-11-7-4	short	unreached	1	36	-25.8	-34.7
+aug-sep	fill	s2-10-2-15-11	long	reached	0	663	632.7	636.6
+aug-sep	fill	s2-10-2-15-11	long	reached	1	788	-75.7	-122.3
+aug-sep	fill	s2-10-2-15-11	long	send	0	288	335.3	325.0
+aug-sep	fill	s2-10-2-15-11	long	send	1	216	-9.0	-12.3
+aug-sep	fill	s2-10-2-15-11	long	unreached	0	196	201.8	201.8
+aug-sep	fill	s2-10-2-15-11	long	unreached	1	64	-3.3	2.4
+aug-sep	fill	s2-10-2-15-11	short	reached	0	416	363.1	366.1
+aug-sep	fill	s2-10-2-15-11	short	reached	1	328	62.5	7.6
+aug-sep	fill	s2-10-2-15-11	short	send	0	160	202.4	190.8
+aug-sep	fill	s2-10-2-15-11	short	send	1	92	-17.3	-23.3
+aug-sep	fill	s2-10-2-15-11	short	unreached	0	168	206.0	201.1
+aug-sep	fill	s2-10-2-15-11	short	unreached	1	28	-4.8	-13.2
+aug-sep	fill	s2-10-2-15-4	long	reached	0	639	621.6	632.1
+aug-sep	fill	s2-10-2-15-4	long	reached	1	736	-81.4	-127.4
+aug-sep	fill	s2-10-2-15-4	long	send	0	560	716.5	651.3
+aug-sep	fill	s2-10-2-15-4	long	send	1	208	56.0	37.0
+aug-sep	fill	s2-10-2-15-4	long	unreached	0	196	193.9	194.4
+aug-sep	fill	s2-10-2-15-4	long	unreached	1	64	-3.3	2.4
+aug-sep	fill	s2-10-2-15-4	short	reached	0	408	344.8	352.3
+aug-sep	fill	s2-10-2-15-4	short	reached	1	320	61.0	0.7
+aug-sep	fill	s2-10-2-15-4	short	send	0	272	346.3	337.1
+aug-sep	fill	s2-10-2-15-4	short	send	1	60	15.3	-23.0
+aug-sep	fill	s2-10-2-15-4	short	unreached	0	168	187.9	183.0
+aug-sep	fill	s2-10-2-15-4	short	unreached	1	28	-4.8	-13.2
+aug-sep	fill	s2-10-2-7-11	long	reached	0	667	635.0	638.8
+aug-sep	fill	s2-10-2-7-11	long	reached	1	744	-63.5	-112.7
+aug-sep	fill	s2-10-2-7-11	long	send	0	288	344.9	334.5
+aug-sep	fill	s2-10-2-7-11	long	send	1	208	-18.7	-21.6
+aug-sep	fill	s2-10-2-7-11	long	unreached	0	164	150.7	150.5
+aug-sep	fill	s2-10-2-7-11	long	unreached	1	52	1.3	12.1
+aug-sep	fill	s2-10-2-7-11	short	reached	0	436	382.9	385.8
+aug-sep	fill	s2-10-2-7-11	short	reached	1	324	55.9	25.9
+aug-sep	fill	s2-10-2-7-11	short	send	0	156	202.4	190.9
+aug-sep	fill	s2-10-2-7-11	short	send	1	92	-17.3	-23.3
+aug-sep	fill	s2-10-2-7-11	short	unreached	0	132	166.5	151.5
+aug-sep	fill	s2-10-2-7-11	short	unreached	1	16	5.8	-2.5
+aug-sep	fill	s2-10-2-7-4	long	reached	0	643	623.9	634.3
+aug-sep	fill	s2-10-2-7-4	long	reached	1	692	-59.1	-107.6
+aug-sep	fill	s2-10-2-7-4	long	send	0	560	736.8	671.6
+aug-sep	fill	s2-10-2-7-4	long	send	1	208	56.0	37.0
+aug-sep	fill	s2-10-2-7-4	long	unreached	0	164	142.8	143.0
+aug-sep	fill	s2-10-2-7-4	long	unreached	1	52	1.3	12.1
+aug-sep	fill	s2-10-2-7-4	short	reached	0	428	364.6	371.9
+aug-sep	fill	s2-10-2-7-4	short	reached	1	316	54.5	19.0
+aug-sep	fill	s2-10-2-7-4	short	send	0	276	350.3	340.1
+aug-sep	fill	s2-10-2-7-4	short	send	1	60	15.3	-23.0
+aug-sep	fill	s2-10-2-7-4	short	unreached	0	132	148.4	133.4
+aug-sep	fill	s2-10-2-7-4	short	unreached	1	16	5.8	-2.5
+aug-sep	fill	s2-19-0-15-11	long	reached	0	732	580.1	562.9
+aug-sep	fill	s2-19-0-15-11	long	reached	1	940	-144.4	-200.5
+aug-sep	fill	s2-19-0-15-11	long	send	0	240	315.1	305.6
+aug-sep	fill	s2-19-0-15-11	long	send	1	180	-1.6	-3.6
+aug-sep	fill	s2-19-0-15-11	long	unreached	0	536	526.0	494.1
+aug-sep	fill	s2-19-0-15-11	long	unreached	1	116	16.7	7.6
+aug-sep	fill	s2-19-0-15-11	short	reached	0	348	347.6	339.2
+aug-sep	fill	s2-19-0-15-11	short	reached	1	332	-42.3	-70.5
+aug-sep	fill	s2-19-0-15-11	short	send	0	132	135.0	135.8
+aug-sep	fill	s2-19-0-15-11	short	send	1	68	-20.8	-34.4
+aug-sep	fill	s2-19-0-15-11	short	unreached	0	508	506.9	425.5
+aug-sep	fill	s2-19-0-15-11	short	unreached	1	60	-30.8	-35.6
+aug-sep	fill	s2-19-0-15-4	long	reached	0	708	577.5	564.4
+aug-sep	fill	s2-19-0-15-4	long	reached	1	888	-180.1	-228.4
+aug-sep	fill	s2-19-0-15-4	long	send	0	520	673.7	612.0
+aug-sep	fill	s2-19-0-15-4	long	send	1	180	49.9	32.5
+aug-sep	fill	s2-19-0-15-4	long	unreached	0	516	492.9	464.2
+aug-sep	fill	s2-19-0-15-4	long	unreached	1	116	16.7	7.6
+aug-sep	fill	s2-19-0-15-4	short	reached	0	344	335.4	327.0
+aug-sep	fill	s2-19-0-15-4	short	reached	1	312	-67.5	-96.9
+aug-sep	fill	s2-19-0-15-4	short	send	0	236	240.7	242.5
+aug-sep	fill	s2-19-0-15-4	short	send	1	52	0.2	-32.6
+aug-sep	fill	s2-19-0-15-4	short	unreached	0	492	501.6	419.0
+aug-sep	fill	s2-19-0-15-4	short	unreached	1	60	-30.8	-35.6
+aug-sep	fill	s2-19-0-7-11	long	reached	0	760	614.0	597.7
+aug-sep	fill	s2-19-0-7-11	long	reached	1	896	-116.6	-174.5
+aug-sep	fill	s2-19-0-7-11	long	send	0	236	325.6	315.9
+aug-sep	fill	s2-19-0-7-11	long	send	1	176	-4.0	-6.6
+aug-sep	fill	s2-19-0-7-11	long	unreached	0	432	394.4	364.0
+aug-sep	fill	s2-19-0-7-11	long	unreached	1	80	16.3	7.4
+aug-sep	fill	s2-19-0-7-11	short	reached	0	376	350.2	342.4
+aug-sep	fill	s2-19-0-7-11	short	reached	1	320	-61.9	-65.1
+aug-sep	fill	s2-19-0-7-11	short	send	0	124	130.0	131.1
+aug-sep	fill	s2-19-0-7-11	short	send	1	64	-19.3	-33.3
+aug-sep	fill	s2-19-0-7-11	short	unreached	0	400	430.8	352.0
+aug-sep	fill	s2-19-0-7-11	short	unreached	1	44	-21.3	-33.2
+aug-sep	fill	s2-19-0-7-4	long	reached	0	736	610.3	598.2
+aug-sep	fill	s2-19-0-7-4	long	reached	1	840	-154.2	-204.4
+aug-sep	fill	s2-19-0-7-4	long	send	0	516	693.8	632.0
+aug-sep	fill	s2-19-0-7-4	long	send	1	184	47.1	29.7
+aug-sep	fill	s2-19-0-7-4	long	unreached	0	412	361.3	334.1
+aug-sep	fill	s2-19-0-7-4	long	unreached	1	80	16.3	7.4
+aug-sep	fill	s2-19-0-7-4	short	reached	0	372	341.8	334.0
+aug-sep	fill	s2-19-0-7-4	short	reached	1	300	-87.0	-91.5
+aug-sep	fill	s2-19-0-7-4	short	send	0	240	238.3	238.3
+aug-sep	fill	s2-19-0-7-4	short	send	1	52	0.2	-32.6
+aug-sep	fill	s2-19-0-7-4	short	unreached	0	388	417.7	338.8
+aug-sep	fill	s2-19-0-7-4	short	unreached	1	44	-21.3	-33.2
+aug-sep	fill	s2-19-11-15-11	long	reached	0	495	459.4	469.3
+aug-sep	fill	s2-19-11-15-11	long	reached	1	620	-152.2	-173.8
+aug-sep	fill	s2-19-11-15-11	long	send	0	272	353.0	342.1
+aug-sep	fill	s2-19-11-15-11	long	send	1	244	-5.9	-6.0
+aug-sep	fill	s2-19-11-15-11	long	unreached	0	240	261.0	258.2
+aug-sep	fill	s2-19-11-15-11	long	unreached	1	216	-41.5	-65.3
+aug-sep	fill	s2-19-11-15-11	short	reached	0	252	283.6	289.1
+aug-sep	fill	s2-19-11-15-11	short	reached	1	308	-21.9	-29.7
+aug-sep	fill	s2-19-11-15-11	short	send	0	148	144.0	140.2
+aug-sep	fill	s2-19-11-15-11	short	send	1	84	-33.4	-47.4
+aug-sep	fill	s2-19-11-15-11	short	unreached	0	288	289.4	276.7
+aug-sep	fill	s2-19-11-15-11	short	unreached	1	152	-36.0	-50.8
+aug-sep	fill	s2-19-11-15-4	long	reached	0	491	458.4	468.4
+aug-sep	fill	s2-19-11-15-4	long	reached	1	596	-145.2	-166.3
+aug-sep	fill	s2-19-11-15-4	long	send	0	552	733.1	666.6
+aug-sep	fill	s2-19-11-15-4	long	send	1	196	48.9	31.8
+aug-sep	fill	s2-19-11-15-4	long	unreached	0	240	258.1	255.3
+aug-sep	fill	s2-19-11-15-4	long	unreached	1	228	-32.6	-56.4
+aug-sep	fill	s2-19-11-15-4	short	reached	0	252	283.6	289.1
+aug-sep	fill	s2-19-11-15-4	short	reached	1	312	-40.2	-48.4
+aug-sep	fill	s2-19-11-15-4	short	send	0	264	298.7	295.8
+aug-sep	fill	s2-19-11-15-4	short	send	1	52	1.6	-32.6
+aug-sep	fill	s2-19-11-15-4	short	unreached	0	260	260.1	250.2
+aug-sep	fill	s2-19-11-15-4	short	unreached	1	152	-41.5	-53.6
+aug-sep	fill	s2-19-11-7-11	long	reached	0	499	451.1	461.3
+aug-sep	fill	s2-19-11-7-11	long	reached	1	560	-182.7	-202.9
+aug-sep	fill	s2-19-11-7-11	long	send	0	272	370.4	359.4
+aug-sep	fill	s2-19-11-7-11	long	send	1	248	-7.6	-7.5
+aug-sep	fill	s2-19-11-7-11	long	unreached	0	184	193.3	180.8
+aug-sep	fill	s2-19-11-7-11	long	unreached	1	168	-19.4	-41.5
+aug-sep	fill	s2-19-11-7-11	short	reached	0	260	304.5	310.1
+aug-sep	fill	s2-19-11-7-11	short	reached	1	260	-28.9	-53.8
+aug-sep	fill	s2-19-11-7-11	short	send	0	148	151.4	147.6
+aug-sep	fill	s2-19-11-7-11	short	send	1	84	-33.4	-47.4
+aug-sep	fill	s2-19-11-7-11	short	unreached	0	224	223.7	208.0
+aug-sep	fill	s2-19-11-7-11	short	unreached	1	136	-29.4	-44.5
+aug-sep	fill	s2-19-11-7-4	long	reached	0	491	446.2	456.4
+aug-sep	fill	s2-19-11-7-4	long	reached	1	496	-162.0	-179.8
+aug-sep	fill	s2-19-11-7-4	long	send	0	552	750.4	683.9
+aug-sep	fill	s2-19-11-7-4	long	send	1	200	47.1	30.3
+aug-sep	fill	s2-19-11-7-4	long	unreached	0	172	182.6	170.2
+aug-sep	fill	s2-19-11-7-4	long	unreached	1	172	-13.5	-37.2
+aug-sep	fill	s2-19-11-7-4	short	reached	0	252	298.0	303.6
+aug-sep	fill	s2-19-11-7-4	short	reached	1	256	-45.3	-70.5
+aug-sep	fill	s2-19-11-7-4	short	send	0	264	306.2	303.2
+aug-sep	fill	s2-19-11-7-4	short	send	1	52	1.6	-32.6
+aug-sep	fill	s2-19-11-7-4	short	unreached	0	208	194.6	181.5
+aug-sep	fill	s2-19-11-7-4	short	unreached	1	136	-34.9	-47.4
+aug-sep	fill	s2-19-2-15-11	long	reached	0	671	574.6	573.8
+aug-sep	fill	s2-19-2-15-11	long	reached	1	784	-40.6	-58.5
+aug-sep	fill	s2-19-2-15-11	long	send	0	248	305.4	295.2
+aug-sep	fill	s2-19-2-15-11	long	send	1	188	-26.2	-31.2
+aug-sep	fill	s2-19-2-15-11	long	unreached	0	504	459.7	437.9
+aug-sep	fill	s2-19-2-15-11	long	unreached	1	160	-19.5	-25.5
+aug-sep	fill	s2-19-2-15-11	short	reached	0	348	296.1	310.2
+aug-sep	fill	s2-19-2-15-11	short	reached	1	292	57.2	-4.7
+aug-sep	fill	s2-19-2-15-11	short	send	0	132	137.6	138.4
+aug-sep	fill	s2-19-2-15-11	short	send	1	60	-19.4	-33.2
+aug-sep	fill	s2-19-2-15-11	short	unreached	0	480	486.6	436.5
+aug-sep	fill	s2-19-2-15-11	short	unreached	1	80	-35.4	-49.4
+aug-sep	fill	s2-19-2-15-4	long	reached	0	643	572.9	576.1
+aug-sep	fill	s2-19-2-15-4	long	reached	1	748	-52.1	-76.0
+aug-sep	fill	s2-19-2-15-4	long	send	0	536	677.8	614.3
+aug-sep	fill	s2-19-2-15-4	long	send	1	192	40.0	22.9
+aug-sep	fill	s2-19-2-15-4	long	unreached	0	488	427.3	406.2
+aug-sep	fill	s2-19-2-15-4	long	unreached	1	160	-19.5	-25.5
+aug-sep	fill	s2-19-2-15-4	short	reached	0	344	290.2	304.2
+aug-sep	fill	s2-19-2-15-4	short	reached	1	288	59.2	-8.7
+aug-sep	fill	s2-19-2-15-4	short	send	0	248	259.3	260.3
+aug-sep	fill	s2-19-2-15-4	short	send	1	52	0.2	-32.6
+aug-sep	fill	s2-19-2-15-4	short	unreached	0	464	476.3	426.5
+aug-sep	fill	s2-19-2-15-4	short	unreached	1	80	-35.4	-49.4
+aug-sep	fill	s2-19-2-7-11	long	reached	0	703	606.0	603.6
+aug-sep	fill	s2-19-2-7-11	long	reached	1	756	-20.8	-41.9
+aug-sep	fill	s2-19-2-7-11	long	send	0	240	321.6	311.4
+aug-sep	fill	s2-19-2-7-11	long	send	1	172	-41.8	-47.3
+aug-sep	fill	s2-19-2-7-11	long	unreached	0	408	396.6	377.8
+aug-sep	fill	s2-19-2-7-11	long	unreached	1	120	-14.8	-12.2
+aug-sep	fill	s2-19-2-7-11	short	reached	0	368	312.2	334.4
+aug-sep	fill	s2-19-2-7-11	short	reached	1	284	54.6	17.2
+aug-sep	fill	s2-19-2-7-11	short	send	0	124	133.9	132.4
+aug-sep	fill	s2-19-2-7-11	short	send	1	60	-19.4	-33.2
+aug-sep	fill	s2-19-2-7-11	short	unreached	0	404	403.6	342.4
+aug-sep	fill	s2-19-2-7-11	short	unreached	1	56	-19.5	-34.3
+aug-sep	fill	s2-19-2-7-4	long	reached	0	675	603.3	604.9
+aug-sep	fill	s2-19-2-7-4	long	reached	1	716	-29.3	-56.4
+aug-sep	fill	s2-19-2-7-4	long	send	0	524	691.9	628.4
+aug-sep	fill	s2-19-2-7-4	long	send	1	196	37.2	20.1
+aug-sep	fill	s2-19-2-7-4	long	unreached	0	392	364.2	346.2
+aug-sep	fill	s2-19-2-7-4	long	unreached	1	120	-14.8	-12.2
+aug-sep	fill	s2-19-2-7-4	short	reached	0	364	306.2	328.5
+aug-sep	fill	s2-19-2-7-4	short	reached	1	280	56.6	13.2
+aug-sep	fill	s2-19-2-7-4	short	send	0	240	254.4	256.3
+aug-sep	fill	s2-19-2-7-4	short	send	1	52	0.2	-32.6
+aug-sep	fill	s2-19-2-7-4	short	unreached	0	392	393.2	331.8
+aug-sep	fill	s2-19-2-7-4	short	unreached	1	56	-19.5	-34.3
+aug-sep	stick	long	no bounce	2	0.0	0.0
+aug-sep	stick	long	seen	1107	0.0	0.0
+aug-sep	stick	short	seen	544	0.0	0.0
+feb-jul	fill	s2-10-0-15-11	long	reached	0	1188	1056.8	1010.1
+feb-jul	fill	s2-10-0-15-11	long	reached	1	1911	139.0	-14.1
+feb-jul	fill	s2-10-0-15-11	long	send	0	600	899.7	881.6
+feb-jul	fill	s2-10-0-15-11	long	send	1	512	-79.6	-79.2
+feb-jul	fill	s2-10-0-15-11	long	unreached	0	648	742.2	665.1
+feb-jul	fill	s2-10-0-15-11	long	unreached	1	124	-17.2	-45.9
+feb-jul	fill	s2-10-0-15-11	short	reached	0	943	831.0	775.9
+feb-jul	fill	s2-10-0-15-11	short	reached	1	1074	10.8	-45.8
+feb-jul	fill	s2-10-0-15-11	short	send	0	392	382.2	410.3
+feb-jul	fill	s2-10-0-15-11	short	send	1	256	7.6	-37.5
+feb-jul	fill	s2-10-0-15-11	short	unreached	0	492	412.8	346.3
+feb-jul	fill	s2-10-0-15-11	short	unreached	1	84	-19.9	-51.6
+feb-jul	fill	s2-10-0-15-4	long	reached	0	1108	864.1	829.2
+feb-jul	fill	s2-10-0-15-4	long	reached	1	1711	47.6	-73.4
+feb-jul	fill	s2-10-0-15-4	long	send	0	1676	2601.7	2489.9
+feb-jul	fill	s2-10-0-15-4	long	send	1	452	17.5	10.0
+feb-jul	fill	s2-10-0-15-4	long	unreached	0	604	636.9	572.1
+feb-jul	fill	s2-10-0-15-4	long	unreached	1	120	-23.0	-48.6
+feb-jul	fill	s2-10-0-15-4	short	reached	0	863	702.2	660.2
+feb-jul	fill	s2-10-0-15-4	short	reached	1	994	-17.9	-82.2
+feb-jul	fill	s2-10-0-15-4	short	send	0	1008	1251.6	1218.9
+feb-jul	fill	s2-10-0-15-4	short	send	1	236	0.9	-61.6
+feb-jul	fill	s2-10-0-15-4	short	unreached	0	464	366.6	308.5
+feb-jul	fill	s2-10-0-15-4	short	unreached	1	80	-25.2	-57.8
+feb-jul	fill	s2-10-0-7-11	long	reached	0	1184	1043.3	988.5
+feb-jul	fill	s2-10-0-7-11	long	reached	1	1863	162.3	-17.5
+feb-jul	fill	s2-10-0-7-11	long	send	0	580	896.8	878.5
+feb-jul	fill	s2-10-0-7-11	long	send	1	492	-64.1	-64.7
+feb-jul	fill	s2-10-0-7-11	long	unreached	0	564	645.4	568.5
+feb-jul	fill	s2-10-0-7-11	long	unreached	1	96	3.6	-16.3
+feb-jul	fill	s2-10-0-7-11	short	reached	0	959	855.0	799.7
+feb-jul	fill	s2-10-0-7-11	short	reached	1	1022	65.0	-9.0
+feb-jul	fill	s2-10-0-7-11	short	send	0	356	359.0	387.1
+feb-jul	fill	s2-10-0-7-11	short	send	1	248	8.9	-34.1
+feb-jul	fill	s2-10-0-7-11	short	unreached	0	396	345.4	285.6
+feb-jul	fill	s2-10-0-7-11	short	unreached	1	64	-10.8	-33.6
+feb-jul	fill	s2-10-0-7-4	long	reached	0	1104	845.5	802.5
+feb-jul	fill	s2-10-0-7-4	long	reached	1	1663	70.7	-73.6
+feb-jul	fill	s2-10-0-7-4	long	send	0	1664	2603.2	2491.4
+feb-jul	fill	s2-10-0-7-4	long	send	1	448	25.1	17.4
+feb-jul	fill	s2-10-0-7-4	long	unreached	0	524	548.4	483.8
+feb-jul	fill	s2-10-0-7-4	long	unreached	1	92	-2.2	-18.9
+feb-jul	fill	s2-10-0-7-4	short	reached	0	879	726.3	683.9
+feb-jul	fill	s2-10-0-7-4	short	reached	1	942	36.3	-45.4
+feb-jul	fill	s2-10-0-7-4	short	send	0	1000	1250.3	1218.6
+feb-jul	fill	s2-10-0-7-4	short	send	1	240	4.3	-58.3
+feb-jul	fill	s2-10-0-7-4	short	unreached	0	368	306.7	248.9
+feb-jul	fill	s2-10-0-7-4	short	unreached	1	60	-16.1	-39.7
+feb-jul	fill	s2-10-11-15-11	long	reached	0	556	383.9	351.8
+feb-jul	fill	s2-10-11-15-11	long	reached	1	1383	-308.9	-343.9
+feb-jul	fill	s2-10-11-15-11	long	send	0	664	1035.7	1011.9
+feb-jul	fill	s2-10-11-15-11	long	send	1	644	-74.3	-85.5
+feb-jul	fill	s2-10-11-15-11	long	unreached	0	228	266.0	246.6
+feb-jul	fill	s2-10-11-15-11	long	unreached	1	168	-112.3	-150.4
+feb-jul	fill	s2-10-11-15-11	short	reached	0	531	499.2	491.9
+feb-jul	fill	s2-10-11-15-11	short	reached	1	870	-164.3	-206.3
+feb-jul	fill	s2-10-11-15-11	short	send	0	432	476.3	504.3
+feb-jul	fill	s2-10-11-15-11	short	send	1	324	59.9	8.9
+feb-jul	fill	s2-10-11-15-11	short	unreached	0	224	196.3	164.0
+feb-jul	fill	s2-10-11-15-11	short	unreached	1	140	-96.4	-116.1
+feb-jul	fill	s2-10-11-15-4	long	reached	0	512	340.3	313.0
+feb-jul	fill	s2-10-11-15-4	long	reached	1	1259	-233.9	-275.2
+feb-jul	fill	s2-10-11-15-4	long	send	0	1724	2749.3	2632.4
+feb-jul	fill	s2-10-11-15-4	long	send	1	476	33.3	30.5
+feb-jul	fill	s2-10-11-15-4	long	unreached	0	204	242.9	228.7
+feb-jul	fill	s2-10-11-15-4	long	unreached	1	168	-101.3	-139.7
+feb-jul	fill	s2-10-11-15-4	short	reached	0	507	468.1	474.7
+feb-jul	fill	s2-10-11-15-4	short	reached	1	838	-165.6	-204.6
+feb-jul	fill	s2-10-11-15-4	short	send	0	1024	1343.5	1303.8
+feb-jul	fill	s2-10-11-15-4	short	send	1	252	22.0	-42.4
+feb-jul	fill	s2-10-11-15-4	short	unreached	0	220	177.3	147.9
+feb-jul	fill	s2-10-11-15-4	short	unreached	1	136	-93.3	-113.3
+feb-jul	fill	s2-10-11-7-11	long	reached	0	560	400.6	371.0
+feb-jul	fill	s2-10-11-7-11	long	reached	1	1267	-277.5	-319.2
+feb-jul	fill	s2-10-11-7-11	long	send	0	656	1027.3	1003.4
+feb-jul	fill	s2-10-11-7-11	long	send	1	632	-83.4	-94.8
+feb-jul	fill	s2-10-11-7-11	long	unreached	0	172	216.6	197.7
+feb-jul	fill	s2-10-11-7-11	long	unreached	1	152	-93.4	-131.5
+feb-jul	fill	s2-10-11-7-11	short	reached	0	531	502.5	495.8
+feb-jul	fill	s2-10-11-7-11	short	reached	1	806	-198.9	-235.9
+feb-jul	fill	s2-10-11-7-11	short	send	0	436	471.8	498.5
+feb-jul	fill	s2-10-11-7-11	short	send	1	320	60.1	9.1
+feb-jul	fill	s2-10-11-7-11	short	unreached	0	196	198.3	167.1
+feb-jul	fill	s2-10-11-7-11	short	unreached	1	132	-80.6	-99.4
+feb-jul	fill	s2-10-11-7-4	long	reached	0	492	344.3	321.1
+feb-jul	fill	s2-10-11-7-4	long	reached	1	1047	-280.8	-333.2
+feb-jul	fill	s2-10-11-7-4	long	send	0	1712	2738.1	2621.3
+feb-jul	fill	s2-10-11-7-4	long	send	1	472	33.5	30.7
+feb-jul	fill	s2-10-11-7-4	long	unreached	0	144	181.6	171.7
+feb-jul	fill	s2-10-11-7-4	long	unreached	1	132	-84.8	-123.1
+feb-jul	fill	s2-10-11-7-4	short	reached	0	483	454.7	462.0
+feb-jul	fill	s2-10-11-7-4	short	reached	1	678	-207.8	-239.2
+feb-jul	fill	s2-10-11-7-4	short	send	0	1024	1344.0	1302.9
+feb-jul	fill	s2-10-11-7-4	short	send	1	248	22.2	-42.2
+feb-jul	fill	s2-10-11-7-4	short	unreached	0	172	171.5	143.4
+feb-jul	fill	s2-10-11-7-4	short	unreached	1	100	-60.4	-80.8
+feb-jul	fill	s2-10-2-15-11	long	reached	0	884	700.2	680.2
+feb-jul	fill	s2-10-2-15-11	long	reached	1	1743	-60.3	-82.4
+feb-jul	fill	s2-10-2-15-11	long	send	0	636	954.9	930.5
+feb-jul	fill	s2-10-2-15-11	long	send	1	572	-99.6	-83.3
+feb-jul	fill	s2-10-2-15-11	long	unreached	0	492	541.2	508.7
+feb-jul	fill	s2-10-2-15-11	long	unreached	1	168	-20.0	-54.8
+feb-jul	fill	s2-10-2-15-11	short	reached	0	775	669.6	633.1
+feb-jul	fill	s2-10-2-15-11	short	reached	1	1006	-72.8	-167.6
+feb-jul	fill	s2-10-2-15-11	short	send	0	404	395.6	414.0
+feb-jul	fill	s2-10-2-15-11	short	send	1	276	64.0	5.3
+feb-jul	fill	s2-10-2-15-11	short	unreached	0	408	360.1	321.1
+feb-jul	fill	s2-10-2-15-11	short	unreached	1	100	-49.3	-76.5
+feb-jul	fill	s2-10-2-15-4	long	reached	0	824	592.2	576.7
+feb-jul	fill	s2-10-2-15-4	long	reached	1	1575	-107.1	-117.5
+feb-jul	fill	s2-10-2-15-4	long	send	0	1700	2684.0	2572.0
+feb-jul	fill	s2-10-2-15-4	long	send	1	464	21.0	20.3
+feb-jul	fill	s2-10-2-15-4	long	unreached	0	472	508.2	475.5
+feb-jul	fill	s2-10-2-15-4	long	unreached	1	156	-21.8	-53.1
+feb-jul	fill	s2-10-2-15-4	short	reached	0	719	574.0	548.0
+feb-jul	fill	s2-10-2-15-4	short	reached	1	938	-110.9	-205.4
+feb-jul	fill	s2-10-2-15-4	short	send	0	1008	1279.4	1242.6
+feb-jul	fill	s2-10-2-15-4	short	send	1	244	13.6	-48.8
+feb-jul	fill	s2-10-2-15-4	short	unreached	0	392	333.7	305.5
+feb-jul	fill	s2-10-2-15-4	short	unreached	1	96	-48.5	-77.3
+feb-jul	fill	s2-10-2-7-11	long	reached	0	880	705.3	678.9
+feb-jul	fill	s2-10-2-7-11	long	reached	1	1659	-62.8	-106.0
+feb-jul	fill	s2-10-2-7-11	long	send	0	620	955.6	931.1
+feb-jul	fill	s2-10-2-7-11	long	send	1	556	-86.4	-68.7
+feb-jul	fill	s2-10-2-7-11	long	unreached	0	408	436.4	403.2
+feb-jul	fill	s2-10-2-7-11	long	unreached	1	144	2.7	-33.6
+feb-jul	fill	s2-10-2-7-11	short	reached	0	783	686.6	646.4
+feb-jul	fill	s2-10-2-7-11	short	reached	1	966	-81.5	-168.4
+feb-jul	fill	s2-10-2-7-11	short	send	0	392	405.1	423.7
+feb-jul	fill	s2-10-2-7-11	short	send	1	272	65.3	6.4
+feb-jul	fill	s2-10-2-7-11	short	unreached	0	320	282.6	256.5
+feb-jul	fill	s2-10-2-7-11	short	unreached	1	68	-30.7	-55.8
+feb-jul	fill	s2-10-2-7-4	long	reached	0	812	586.9	568.0
+feb-jul	fill	s2-10-2-7-4	long	reached	1	1491	-109.5	-141.1
+feb-jul	fill	s2-10-2-7-4	long	send	0	1688	2684.3	2572.3
+feb-jul	fill	s2-10-2-7-4	long	send	1	460	28.6	27.8
+feb-jul	fill	s2-10-2-7-4	long	unreached	0	392	411.8	378.3
+feb-jul	fill	s2-10-2-7-4	long	unreached	1	132	0.8	-31.9
+feb-jul	fill	s2-10-2-7-4	short	reached	0	731	587.6	557.9
+feb-jul	fill	s2-10-2-7-4	short	reached	1	898	-111.8	-199.6
+feb-jul	fill	s2-10-2-7-4	short	send	0	1000	1285.0	1249.0
+feb-jul	fill	s2-10-2-7-4	short	send	1	244	13.6	-48.8
+feb-jul	fill	s2-10-2-7-4	short	unreached	0	300	266.9	244.3
+feb-jul	fill	s2-10-2-7-4	short	unreached	1	64	-29.9	-56.6
+feb-jul	fill	s2-19-0-15-11	long	reached	0	1136	1028.4	996.5
+feb-jul	fill	s2-19-0-15-11	long	reached	1	1923	98.1	58.9
+feb-jul	fill	s2-19-0-15-11	long	send	0	528	736.1	712.5
+feb-jul	fill	s2-19-0-15-11	long	send	1	444	-54.2	-50.2
+feb-jul	fill	s2-19-0-15-11	long	unreached	0	1444	1243.6	1093.2
+feb-jul	fill	s2-19-0-15-11	long	unreached	1	324	-83.5	-130.2
+feb-jul	fill	s2-19-0-15-11	short	reached	0	855	679.1	666.6
+feb-jul	fill	s2-19-0-15-11	short	reached	1	1026	-38.7	-92.4
+feb-jul	fill	s2-19-0-15-11	short	send	0	352	316.3	328.7
+feb-jul	fill	s2-19-0-15-11	short	send	1	212	-28.9	-54.0
+feb-jul	fill	s2-19-0-15-11	short	unreached	0	1064	782.6	632.2
+feb-jul	fill	s2-19-0-15-11	short	unreached	1	228	-114.6	-190.8
+feb-jul	fill	s2-19-0-15-4	long	reached	0	1080	848.5	817.5
+feb-jul	fill	s2-19-0-15-4	long	reached	1	1731	-8.6	-38.4
+feb-jul	fill	s2-19-0-15-4	long	send	0	1552	2306.2	2221.9
+feb-jul	fill	s2-19-0-15-4	long	send	1	384	97.3	83.7
+feb-jul	fill	s2-19-0-15-4	long	unreached	0	1388	1139.3	994.8
+feb-jul	fill	s2-19-0-15-4	long	unreached	1	316	-97.0	-139.5
+feb-jul	fill	s2-19-0-15-4	short	reached	0	819	586.1	577.7
+feb-jul	fill	s2-19-0-15-4	short	reached	1	942	-58.1	-111.3
+feb-jul	fill	s2-19-0-15-4	short	send	0	892	1098.5	1073.7
+feb-jul	fill	s2-19-0-15-4	short	send	1	216	-35.7	-93.6
+feb-jul	fill	s2-19-0-15-4	short	unreached	0	1024	707.2	562.5
+feb-jul	fill	s2-19-0-15-4	short	unreached	1	232	-119.3	-196.4
+feb-jul	fill	s2-19-0-7-11	long	reached	0	1196	1124.9	1084.5
+feb-jul	fill	s2-19-0-7-11	long	reached	1	1879	137.3	78.9
+feb-jul	fill	s2-19-0-7-11	long	send	0	512	757.0	733.4
+feb-jul	fill	s2-19-0-7-11	long	send	1	404	-53.9	-47.6
+feb-jul	fill	s2-19-0-7-11	long	unreached	0	1148	976.6	818.2
+feb-jul	fill	s2-19-0-7-11	long	unreached	1	192	-5.8	-41.9
+feb-jul	fill	s2-19-0-7-11	short	reached	0	907	714.5	714.9
+feb-jul	fill	s2-19-0-7-11	short	reached	1	998	-1.1	-77.7
+feb-jul	fill	s2-19-0-7-11	short	send	0	288	287.6	292.6
+feb-jul	fill	s2-19-0-7-11	short	send	1	212	-32.5	-54.5
+feb-jul	fill	s2-19-0-7-11	short	unreached	0	804	644.8	498.9
+feb-jul	fill	s2-19-0-7-11	short	unreached	1	132	-65.8	-112.6
+feb-jul	fill	s2-19-0-7-4	long	reached	0	1140	939.1	899.5
+feb-jul	fill	s2-19-0-7-4	long	reached	1	1683	24.1	-21.5
+feb-jul	fill	s2-19-0-7-4	long	send	0	1544	2334.4	2250.1
+feb-jul	fill	s2-19-0-7-4	long	send	1	376	90.5	76.9
+feb-jul	fill	s2-19-0-7-4	long	unreached	0	1104	887.6	735.1
+feb-jul	fill	s2-19-0-7-4	long	unreached	1	184	-19.3	-51.2
+feb-jul	fill	s2-19-0-7-4	short	reached	0	871	621.4	626.0
+feb-jul	fill	s2-19-0-7-4	short	reached	1	914	-20.5	-96.5
+feb-jul	fill	s2-19-0-7-4	short	send	0	872	1102.4	1077.4
+feb-jul	fill	s2-19-0-7-4	short	send	1	224	-34.9	-92.8
+feb-jul	fill	s2-19-0-7-4	short	unreached	0	772	573.5	429.6
+feb-jul	fill	s2-19-0-7-4	short	unreached	1	132	-74.6	-121.3
+feb-jul	fill	s2-19-11-15-11	long	reached	0	492	351.1	337.6
+feb-jul	fill	s2-19-11-15-11	long	reached	1	1435	-302.9	-338.5
+feb-jul	fill	s2-19-11-15-11	long	send	0	616	911.7	885.5
+feb-jul	fill	s2-19-11-15-11	long	send	1	568	-51.6	-47.4
+feb-jul	fill	s2-19-11-15-11	long	unreached	0	728	897.2	880.4
+feb-jul	fill	s2-19-11-15-11	long	unreached	1	560	-315.8	-374.8
+feb-jul	fill	s2-19-11-15-11	short	reached	0	471	434.4	438.5
+feb-jul	fill	s2-19-11-15-11	short	reached	1	778	-172.2	-190.8
+feb-jul	fill	s2-19-11-15-11	short	send	0	388	413.5	430.0
+feb-jul	fill	s2-19-11-15-11	short	send	1	300	3.3	-34.4
+feb-jul	fill	s2-19-11-15-11	short	unreached	0	620	419.2	370.8
+feb-jul	fill	s2-19-11-15-11	short	unreached	1	408	-189.9	-247.2
+feb-jul	fill	s2-19-11-15-4	long	reached	0	464	323.1	310.7
+feb-jul	fill	s2-19-11-15-4	long	reached	1	1331	-277.0	-303.4
+feb-jul	fill	s2-19-11-15-4	long	send	0	1660	2498.8	2379.7
+feb-jul	fill	s2-19-11-15-4	long	send	1	424	101.3	87.0
+feb-jul	fill	s2-19-11-15-4	long	unreached	0	704	866.2	856.9
+feb-jul	fill	s2-19-11-15-4	long	unreached	1	536	-290.7	-354.0
+feb-jul	fill	s2-19-11-15-4	short	reached	0	435	391.3	395.4
+feb-jul	fill	s2-19-11-15-4	short	reached	1	734	-176.1	-193.8
+feb-jul	fill	s2-19-11-15-4	short	send	0	952	1249.1	1217.9
+feb-jul	fill	s2-19-11-15-4	short	send	1	224	-23.0	-81.0
+feb-jul	fill	s2-19-11-15-4	short	unreached	0	612	390.9	349.7
+feb-jul	fill	s2-19-11-15-4	short	unreached	1	412	-185.8	-244.4
+feb-jul	fill	s2-19-11-7-11	long	reached	0	504	366.3	353.0
+feb-jul	fill	s2-19-11-7-11	long	reached	1	1355	-249.1	-276.7
+feb-jul	fill	s2-19-11-7-11	long	send	0	608	903.9	877.6
+feb-jul	fill	s2-19-11-7-11	long	send	1	552	-53.2	-48.0
+feb-jul	fill	s2-19-11-7-11	long	unreached	0	572	670.4	658.1
+feb-jul	fill	s2-19-11-7-11	long	unreached	1	464	-260.3	-296.4
+feb-jul	fill	s2-19-11-7-11	short	reached	0	475	464.3	462.4
+feb-jul	fill	s2-19-11-7-11	short	reached	1	750	-226.8	-248.9
+feb-jul	fill	s2-19-11-7-11	short	send	0	380	415.4	432.1
+feb-jul	fill	s2-19-11-7-11	short	send	1	304	1.6	-36.1
+feb-jul	fill	s2-19-11-7-11	short	unreached	0	476	353.1	317.7
+feb-jul	fill	s2-19-11-7-11	short	unreached	1	340	-150.1	-196.6
+feb-jul	fill	s2-19-11-7-4	long	reached	0	472	335.9	323.7
+feb-jul	fill	s2-19-11-7-4	long	reached	1	1163	-251.7	-272.8
+feb-jul	fill	s2-19-11-7-4	long	send	0	1648	2502.6	2383.4
+feb-jul	fill	s2-19-11-7-4	long	send	1	412	102.4	89.0
+feb-jul	fill	s2-19-11-7-4	long	unreached	0	536	622.2	615.0
+feb-jul	fill	s2-19-11-7-4	long	unreached	1	424	-247.2	-289.3
+feb-jul	fill	s2-19-11-7-4	short	reached	0	423	404.2	402.2
+feb-jul	fill	s2-19-11-7-4	short	reached	1	630	-222.6	-241.0
+feb-jul	fill	s2-19-11-7-4	short	send	0	948	1253.3	1222.9
+feb-jul	fill	s2-19-11-7-4	short	send	1	228	-24.8	-82.8
+feb-jul	fill	s2-19-11-7-4	short	unreached	0	456	312.7	281.0
+feb-jul	fill	s2-19-11-7-4	short	unreached	1	324	-141.9	-190.1
+feb-jul	fill	s2-19-2-15-11	long	reached	0	872	749.0	732.8
+feb-jul	fill	s2-19-2-15-11	long	reached	1	1739	-82.7	-86.1
+feb-jul	fill	s2-19-2-15-11	long	send	0	580	789.8	763.0
+feb-jul	fill	s2-19-2-15-11	long	send	1	504	-53.8	-50.2
+feb-jul	fill	s2-19-2-15-11	long	unreached	0	1224	1150.1	1054.9
+feb-jul	fill	s2-19-2-15-11	long	unreached	1	412	-137.8	-200.7
+feb-jul	fill	s2-19-2-15-11	short	reached	0	663	587.2	581.4
+feb-jul	fill	s2-19-2-15-11	short	reached	1	1002	-98.6	-173.2
+feb-jul	fill	s2-19-2-15-11	short	send	0	360	335.8	348.7
+feb-jul	fill	s2-19-2-15-11	short	send	1	240	28.0	-6.9
+feb-jul	fill	s2-19-2-15-11	short	unreached	0	944	677.9	561.9
+feb-jul	fill	s2-19-2-15-11	short	unreached	1	276	-125.1	-196.9
+feb-jul	fill	s2-19-2-15-4	long	reached	0	820	654.1	640.5
+feb-jul	fill	s2-19-2-15-4	long	reached	1	1623	-153.7	-126.9
+feb-jul	fill	s2-19-2-15-4	long	send	0	1596	2365.2	2272.7
+feb-jul	fill	s2-19-2-15-4	long	send	1	416	78.9	62.1
+feb-jul	fill	s2-19-2-15-4	long	unreached	0	1184	1101.6	1011.7
+feb-jul	fill	s2-19-2-15-4	long	unreached	1	400	-152.9	-212.5
+feb-jul	fill	s2-19-2-15-4	short	reached	0	607	495.2	490.8
+feb-jul	fill	s2-19-2-15-4	short	reached	1	918	-132.8	-192.9
+feb-jul	fill	s2-19-2-15-4	short	send	0	928	1171.8	1143.5
+feb-jul	fill	s2-19-2-15-4	short	send	1	224	-31.1	-89.9
+feb-jul	fill	s2-19-2-15-4	short	unreached	0	912	627.8	514.5
+feb-jul	fill	s2-19-2-15-4	short	unreached	1	276	-120.0	-193.2
+feb-jul	fill	s2-19-2-7-11	long	reached	0	932	805.0	782.8
+feb-jul	fill	s2-19-2-7-11	long	reached	1	1647	-66.4	-91.2
+feb-jul	fill	s2-19-2-7-11	long	send	0	560	824.5	798.9
+feb-jul	fill	s2-19-2-7-11	long	send	1	492	-60.1	-54.9
+feb-jul	fill	s2-19-2-7-11	long	unreached	0	940	902.8	802.2
+feb-jul	fill	s2-19-2-7-11	long	unreached	1	256	-28.9	-89.0
+feb-jul	fill	s2-19-2-7-11	short	reached	0	719	631.6	608.4
+feb-jul	fill	s2-19-2-7-11	short	reached	1	994	-97.8	-173.9
+feb-jul	fill	s2-19-2-7-11	short	send	0	316	329.6	334.0
+feb-jul	fill	s2-19-2-7-11	short	send	1	228	29.6	-1.9
+feb-jul	fill	s2-19-2-7-11	short	unreached	0	716	539.0	446.4
+feb-jul	fill	s2-19-2-7-11	short	unreached	1	184	-97.8	-151.7
+feb-jul	fill	s2-19-2-7-4	long	reached	0	876	700.4	680.9
+feb-jul	fill	s2-19-2-7-4	long	reached	1	1531	-137.3	-132.0
+feb-jul	fill	s2-19-2-7-4	long	send	0	1596	2402.0	2309.3
+feb-jul	fill	s2-19-2-7-4	long	send	1	408	75.1	58.3
+feb-jul	fill	s2-19-2-7-4	long	unreached	0	916	875.2	779.8
+feb-jul	fill	s2-19-2-7-4	long	unreached	1	244	-44.1	-100.8
+feb-jul	fill	s2-19-2-7-4	short	reached	0	663	538.3	516.6
+feb-jul	fill	s2-19-2-7-4	short	reached	1	914	-132.0	-195.2
+feb-jul	fill	s2-19-2-7-4	short	send	0	916	1181.8	1152.7
+feb-jul	fill	s2-19-2-7-4	short	send	1	224	-26.8	-85.6
+feb-jul	fill	s2-19-2-7-4	short	unreached	0	680	492.4	400.5
+feb-jul	fill	s2-19-2-7-4	short	unreached	1	180	-96.7	-151.1
+feb-jul	stick	long	no bounce	12	0.0	0.0
+feb-jul	stick	long	seen	2177	0.0	0.0
+feb-jul	stick	short	no bounce	6	0.0	0.0
+feb-jul	stick	short	seen	1394	0.0	0.0
+late-dec	fill	s2-10-0-15-11	long	reached	0	24	37.5	32.6
+late-dec	fill	s2-10-0-15-11	long	reached	1	104	-12.0	-40.2
+late-dec	fill	s2-10-0-15-11	long	send	0	16	10.6	14.1
+late-dec	fill	s2-10-0-15-11	long	send	1	28	14.1	13.3
+late-dec	fill	s2-10-0-15-11	long	unreached	0	20	21.1	21.4
+late-dec	fill	s2-10-0-15-11	short	reached	0	32	43.1	36.9
+late-dec	fill	s2-10-0-15-11	short	reached	1	24	-22.2	-21.9
+late-dec	fill	s2-10-0-15-11	short	send	0	8	30.5	30.4
+late-dec	fill	s2-10-0-15-11	short	send	1	8	-2.2	-2.3
+late-dec	fill	s2-10-0-15-11	short	unreached	0	40	26.3	10.9
+late-dec	fill	s2-10-0-15-4	long	reached	0	24	27.1	22.2
+late-dec	fill	s2-10-0-15-4	long	reached	1	104	8.1	-19.9
+late-dec	fill	s2-10-0-15-4	long	send	0	44	56.3	70.0
+late-dec	fill	s2-10-0-15-4	long	send	1	16	-9.8	-14.4
+late-dec	fill	s2-10-0-15-4	long	unreached	0	20	21.1	21.4
+late-dec	fill	s2-10-0-15-4	short	reached	0	28	34.1	27.9
+late-dec	fill	s2-10-0-15-4	short	reached	1	24	-22.2	-21.9
+late-dec	fill	s2-10-0-15-4	short	send	0	20	29.4	32.7
+late-dec	fill	s2-10-0-15-4	short	send	1	12	-3.8	-1.9
+late-dec	fill	s2-10-0-15-4	short	unreached	0	40	24.6	13.8
+late-dec	fill	s2-10-0-7-11	long	reached	0	24	37.5	32.6
+late-dec	fill	s2-10-0-7-11	long	reached	1	104	-12.0	-40.2
+late-dec	fill	s2-10-0-7-11	long	send	0	16	10.6	14.1
+late-dec	fill	s2-10-0-7-11	long	send	1	32	10.3	9.5
+late-dec	fill	s2-10-0-7-11	long	unreached	0	16	25.6	25.9
+late-dec	fill	s2-10-0-7-11	short	reached	0	36	54.4	48.2
+late-dec	fill	s2-10-0-7-11	short	reached	1	24	-22.2	-21.9
+late-dec	fill	s2-10-0-7-11	short	send	0	8	30.5	30.4
+late-dec	fill	s2-10-0-7-11	short	send	1	8	-2.2	-2.3
+late-dec	fill	s2-10-0-7-11	short	unreached	0	28	16.4	9.1
+late-dec	fill	s2-10-0-7-4	long	reached	0	24	27.1	22.2
+late-dec	fill	s2-10-0-7-4	long	reached	1	104	8.1	-19.9
+late-dec	fill	s2-10-0-7-4	long	send	0	44	54.1	67.8
+late-dec	fill	s2-10-0-7-4	long	send	1	16	-9.8	-14.4
+late-dec	fill	s2-10-0-7-4	long	unreached	0	16	25.6	25.9
+late-dec	fill	s2-10-0-7-4	short	reached	0	32	45.4	39.2
+late-dec	fill	s2-10-0-7-4	short	reached	1	24	-22.2	-21.9
+late-dec	fill	s2-10-0-7-4	short	send	0	20	35.7	38.9
+late-dec	fill	s2-10-0-7-4	short	send	1	12	-3.8	-1.9
+late-dec	fill	s2-10-0-7-4	short	unreached	0	28	16.4	9.1
+late-dec	fill	s2-10-11-15-11	long	reached	0	12	10.4	9.6
+late-dec	fill	s2-10-11-15-11	long	reached	1	76	-55.2	-55.3
+late-dec	fill	s2-10-11-15-11	long	send	0	16	21.4	25.0
+late-dec	fill	s2-10-11-15-11	long	send	1	32	12.7	12.0
+late-dec	fill	s2-10-11-15-11	long	unreached	0	16	1.7	2.1
+late-dec	fill	s2-10-11-15-11	short	reached	0	32	26.1	34.6
+late-dec	fill	s2-10-11-15-11	short	reached	1	36	-16.0	-15.2
+late-dec	fill	s2-10-11-15-11	short	send	0	8	30.5	30.4
+late-dec	fill	s2-10-11-15-11	short	send	1	8	-2.2	-2.3
+late-dec	fill	s2-10-11-15-11	short	unreached	0	24	25.6	25.1
+late-dec	fill	s2-10-11-15-11	short	unreached	1	4	-4.9	-5.1
+late-dec	fill	s2-10-11-15-4	long	reached	0	16	8.6	8.0
+late-dec	fill	s2-10-11-15-4	long	reached	1	80	-51.4	-51.5
+late-dec	fill	s2-10-11-15-4	long	send	0	40	68.5	82.2
+late-dec	fill	s2-10-11-15-4	long	send	1	16	-9.8	-14.4
+late-dec	fill	s2-10-11-15-4	long	unreached	0	16	4.9	5.1
+late-dec	fill	s2-10-11-15-4	short	reached	0	32	26.1	34.6
+late-dec	fill	s2-10-11-15-4	short	reached	1	36	-16.0	-15.2
+late-dec	fill	s2-10-11-15-4	short	send	0	20	36.1	39.4
+late-dec	fill	s2-10-11-15-4	short	send	1	12	-3.8	-1.9
+late-dec	fill	s2-10-11-15-4	short	unreached	0	24	19.3	18.8
+late-dec	fill	s2-10-11-15-4	short	unreached	1	4	-4.9	-5.1
+late-dec	fill	s2-10-11-7-11	long	reached	0	8	11.1	10.2
+late-dec	fill	s2-10-11-7-11	long	reached	1	72	-50.2	-51.8
+late-dec	fill	s2-10-11-7-11	long	send	0	16	21.4	25.0
+late-dec	fill	s2-10-11-7-11	long	send	1	32	12.7	12.0
+late-dec	fill	s2-10-11-7-11	long	unreached	0	16	1.7	2.1
+late-dec	fill	s2-10-11-7-11	short	reached	0	32	26.1	34.6
+late-dec	fill	s2-10-11-7-11	short	reached	1	36	-16.0	-15.2
+late-dec	fill	s2-10-11-7-11	short	send	0	8	30.5	30.4
+late-dec	fill	s2-10-11-7-11	short	send	1	8	-2.2	-2.3
+late-dec	fill	s2-10-11-7-11	short	unreached	0	16	12.9	12.4
+late-dec	fill	s2-10-11-7-11	short	unreached	1	4	-4.9	-5.1
+late-dec	fill	s2-10-11-7-4	long	reached	0	12	9.3	8.7
+late-dec	fill	s2-10-11-7-4	long	reached	1	76	-46.5	-48.1
+late-dec	fill	s2-10-11-7-4	long	send	0	40	68.5	82.2
+late-dec	fill	s2-10-11-7-4	long	send	1	16	-9.8	-14.4
+late-dec	fill	s2-10-11-7-4	long	unreached	0	16	4.9	5.1
+late-dec	fill	s2-10-11-7-4	short	reached	0	32	26.1	34.6
+late-dec	fill	s2-10-11-7-4	short	reached	1	36	-16.0	-15.2
+late-dec	fill	s2-10-11-7-4	short	send	0	20	42.4	45.6
+late-dec	fill	s2-10-11-7-4	short	send	1	12	-3.8	-1.9
+late-dec	fill	s2-10-11-7-4	short	unreached	0	12	2.8	2.4
+late-dec	fill	s2-10-11-7-4	short	unreached	1	4	-4.9	-5.1
+late-dec	fill	s2-10-2-15-11	long	reached	0	24	55.0	50.1
+late-dec	fill	s2-10-2-15-11	long	reached	1	76	-17.3	-36.6
+late-dec	fill	s2-10-2-15-11	long	send	0	16	21.4	25.0
+late-dec	fill	s2-10-2-15-11	long	send	1	28	1.0	-0.6
+late-dec	fill	s2-10-2-15-11	long	unreached	0	32	47.3	47.6
+late-dec	fill	s2-10-2-15-11	short	reached	0	40	64.0	54.7
+late-dec	fill	s2-10-2-15-11	short	reached	1	28	-23.8	-23.9
+late-dec	fill	s2-10-2-15-11	short	send	0	8	30.5	30.4
+late-dec	fill	s2-10-2-15-11	short	send	1	8	-2.2	-2.3
+late-dec	fill	s2-10-2-15-11	short	unreached	0	44	14.2	14.5
+late-dec	fill	s2-10-2-15-4	long	reached	0	24	42.2	37.3
+late-dec	fill	s2-10-2-15-4	long	reached	1	76	-10.3	-29.5
+late-dec	fill	s2-10-2-15-4	long	send	0	44	56.3	70.0
+late-dec	fill	s2-10-2-15-4	long	send	1	16	-9.8	-14.4
+late-dec	fill	s2-10-2-15-4	long	unreached	0	28	42.2	42.5
+late-dec	fill	s2-10-2-15-4	short	reached	0	40	61.4	52.2
+late-dec	fill	s2-10-2-15-4	short	reached	1	28	-23.8	-23.9
+late-dec	fill	s2-10-2-15-4	short	send	0	20	39.2	38.5
+late-dec	fill	s2-10-2-15-4	short	send	1	12	-3.8	-1.9
+late-dec	fill	s2-10-2-15-4	short	unreached	0	40	7.1	10.0
+late-dec	fill	s2-10-2-7-11	long	reached	0	24	55.0	50.1
+late-dec	fill	s2-10-2-7-11	long	reached	1	76	-17.3	-36.6
+late-dec	fill	s2-10-2-7-11	long	send	0	16	21.4	25.0
+late-dec	fill	s2-10-2-7-11	long	send	1	28	1.0	-0.6
+late-dec	fill	s2-10-2-7-11	long	unreached	0	32	47.3	47.6
+late-dec	fill	s2-10-2-7-11	short	reached	0	40	64.0	54.7
+late-dec	fill	s2-10-2-7-11	short	reached	1	28	-23.8	-23.9
+late-dec	fill	s2-10-2-7-11	short	send	0	8	30.5	30.4
+late-dec	fill	s2-10-2-7-11	short	send	1	8	-2.2	-2.3
+late-dec	fill	s2-10-2-7-11	short	unreached	0	36	6.0	6.7
+late-dec	fill	s2-10-2-7-4	long	reached	0	24	42.2	37.3
+late-dec	fill	s2-10-2-7-4	long	reached	1	76	-10.3	-29.5
+late-dec	fill	s2-10-2-7-4	long	send	0	44	56.3	70.0
+late-dec	fill	s2-10-2-7-4	long	send	1	16	-9.8	-14.4
+late-dec	fill	s2-10-2-7-4	long	unreached	0	28	42.2	42.5
+late-dec	fill	s2-10-2-7-4	short	reached	0	40	61.4	52.2
+late-dec	fill	s2-10-2-7-4	short	reached	1	28	-23.8	-23.9
+late-dec	fill	s2-10-2-7-4	short	send	0	20	39.2	38.5
+late-dec	fill	s2-10-2-7-4	short	send	1	12	-3.8	-1.9
+late-dec	fill	s2-10-2-7-4	short	unreached	0	32	5.1	8.4
+late-dec	fill	s2-19-0-15-11	long	reached	0	28	26.4	26.1
+late-dec	fill	s2-19-0-15-11	long	reached	1	112	25.9	-5.7
+late-dec	fill	s2-19-0-15-11	long	send	0	16	10.9	14.4
+late-dec	fill	s2-19-0-15-11	long	send	1	12	11.4	11.4
+late-dec	fill	s2-19-0-15-11	long	unreached	0	60	87.9	89.7
+late-dec	fill	s2-19-0-15-11	short	reached	0	16	29.8	24.9
+late-dec	fill	s2-19-0-15-11	short	reached	1	16	-4.3	-4.3
+late-dec	fill	s2-19-0-15-11	short	send	0	4	16.6	16.4
+late-dec	fill	s2-19-0-15-11	short	send	1	8	1.7	1.6
+late-dec	fill	s2-19-0-15-11	short	unreached	0	84	72.6	49.1
+late-dec	fill	s2-19-0-15-11	short	unreached	1	8	-8.1	-7.4
+late-dec	fill	s2-19-0-15-4	long	reached	0	28	26.4	26.1
+late-dec	fill	s2-19-0-15-4	long	reached	1	108	31.4	-0.1
+late-dec	fill	s2-19-0-15-4	long	send	0	40	47.6	61.3
+late-dec	fill	s2-19-0-15-4	long	send	1	12	-4.9	-9.5
+late-dec	fill	s2-19-0-15-4	long	unreached	0	60	87.9	89.7
+late-dec	fill	s2-19-0-15-4	short	reached	0	16	24.4	19.5
+late-dec	fill	s2-19-0-15-4	short	reached	1	16	-4.3	-4.3
+late-dec	fill	s2-19-0-15-4	short	send	0	16	30.9	31.9
+late-dec	fill	s2-19-0-15-4	short	send	1	12	0.1	2.1
+late-dec	fill	s2-19-0-15-4	short	unreached	0	84	72.6	49.1
+late-dec	fill	s2-19-0-15-4	short	unreached	1	8	-8.1	-7.4
+late-dec	fill	s2-19-0-7-11	long	reached	0	32	43.6	43.3
+late-dec	fill	s2-19-0-7-11	long	reached	1	112	25.9	-5.7
+late-dec	fill	s2-19-0-7-11	long	send	0	12	6.9	10.5
+late-dec	fill	s2-19-0-7-11	long	send	1	12	11.4	11.4
+late-dec	fill	s2-19-0-7-11	long	unreached	0	52	66.4	68.2
+late-dec	fill	s2-19-0-7-11	short	reached	0	20	38.4	33.5
+late-dec	fill	s2-19-0-7-11	short	reached	1	16	-4.3	-4.3
+late-dec	fill	s2-19-0-7-11	short	send	0	4	16.6	16.4
+late-dec	fill	s2-19-0-7-11	short	send	1	8	1.7	1.6
+late-dec	fill	s2-19-0-7-11	short	unreached	0	76	55.0	31.3
+late-dec	fill	s2-19-0-7-11	short	unreached	1	8	-8.1	-7.4
+late-dec	fill	s2-19-0-7-4	long	reached	0	32	43.6	43.3
+late-dec	fill	s2-19-0-7-4	long	reached	1	104	34.1	2.6
+late-dec	fill	s2-19-0-7-4	long	send	0	40	47.6	61.3
+late-dec	fill	s2-19-0-7-4	long	send	1	12	-4.9	-9.5
+late-dec	fill	s2-19-0-7-4	long	unreached	0	52	66.4	68.2
+late-dec	fill	s2-19-0-7-4	short	reached	0	20	31.8	26.9
+late-dec	fill	s2-19-0-7-4	short	reached	1	16	-4.3	-4.3
+late-dec	fill	s2-19-0-7-4	short	send	0	12	27.2	26.5
+late-dec	fill	s2-19-0-7-4	short	send	1	12	0.1	2.1
+late-dec	fill	s2-19-0-7-4	short	unreached	0	76	55.0	31.3
+late-dec	fill	s2-19-0-7-4	short	unreached	1	8	-8.1	-7.4
+late-dec	fill	s2-19-11-15-11	long	reached	0	24	14.5	13.4
+late-dec	fill	s2-19-11-15-11	long	reached	1	80	-42.1	-37.5
+late-dec	fill	s2-19-11-15-11	long	send	0	16	10.9	14.4
+late-dec	fill	s2-19-11-15-11	long	send	1	20	5.3	5.2
+late-dec	fill	s2-19-11-15-11	long	unreached	0	40	55.2	55.1
+late-dec	fill	s2-19-11-15-11	long	unreached	1	16	23.1	18.8
+late-dec	fill	s2-19-11-15-11	short	reached	0	12	22.6	22.6
+late-dec	fill	s2-19-11-15-11	short	reached	1	20	-12.5	-14.7
+late-dec	fill	s2-19-11-15-11	short	send	0	8	30.5	30.4
+late-dec	fill	s2-19-11-15-11	short	send	1	8	1.7	1.6
+late-dec	fill	s2-19-11-15-11	short	unreached	0	56	72.7	59.8
+late-dec	fill	s2-19-11-15-11	short	unreached	1	20	-5.7	-6.2
+late-dec	fill	s2-19-11-15-4	long	reached	0	24	14.5	13.4
+late-dec	fill	s2-19-11-15-4	long	reached	1	84	-44.1	-39.6
+late-dec	fill	s2-19-11-15-4	long	send	0	40	68.5	82.2
+late-dec	fill	s2-19-11-15-4	long	send	1	12	-4.9	-9.5
+late-dec	fill	s2-19-11-15-4	long	unreached	0	40	45.4	45.3
+late-dec	fill	s2-19-11-15-4	long	unreached	1	16	17.0	12.6
+late-dec	fill	s2-19-11-15-4	short	reached	0	12	22.6	22.6
+late-dec	fill	s2-19-11-15-4	short	reached	1	20	-12.5	-14.7
+late-dec	fill	s2-19-11-15-4	short	send	0	28	35.1	39.6
+late-dec	fill	s2-19-11-15-4	short	send	1	12	0.1	2.1
+late-dec	fill	s2-19-11-15-4	short	unreached	0	48	58.7	51.3
+late-dec	fill	s2-19-11-15-4	short	unreached	1	20	-5.7	-6.2
+late-dec	fill	s2-19-11-7-11	long	reached	0	20	15.1	14.1
+late-dec	fill	s2-19-11-7-11	long	reached	1	80	-42.1	-37.5
+late-dec	fill	s2-19-11-7-11	long	send	0	16	10.9	14.4
+late-dec	fill	s2-19-11-7-11	long	send	1	20	5.3	5.2
+late-dec	fill	s2-19-11-7-11	long	unreached	0	36	47.9	47.8
+late-dec	fill	s2-19-11-7-11	long	unreached	1	16	23.1	18.8
+late-dec	fill	s2-19-11-7-11	short	reached	0	12	22.6	22.6
+late-dec	fill	s2-19-11-7-11	short	reached	1	20	-12.5	-14.7
+late-dec	fill	s2-19-11-7-11	short	send	0	8	30.5	30.4
+late-dec	fill	s2-19-11-7-11	short	send	1	8	1.7	1.6
+late-dec	fill	s2-19-11-7-11	short	unreached	0	44	74.5	58.4
+late-dec	fill	s2-19-11-7-11	short	unreached	1	16	-0.7	-1.3
+late-dec	fill	s2-19-11-7-4	long	reached	0	20	15.1	14.1
+late-dec	fill	s2-19-11-7-4	long	reached	1	76	-37.3	-32.8
+late-dec	fill	s2-19-11-7-4	long	send	0	40	68.5	82.2
+late-dec	fill	s2-19-11-7-4	long	send	1	12	-4.9	-9.5
+late-dec	fill	s2-19-11-7-4	long	unreached	0	36	38.1	38.0
+late-dec	fill	s2-19-11-7-4	long	unreached	1	16	17.0	12.6
+late-dec	fill	s2-19-11-7-4	short	reached	0	12	22.6	22.6
+late-dec	fill	s2-19-11-7-4	short	reached	1	20	-12.5	-14.7
+late-dec	fill	s2-19-11-7-4	short	send	0	28	37.7	43.9
+late-dec	fill	s2-19-11-7-4	short	send	1	12	0.1	2.1
+late-dec	fill	s2-19-11-7-4	short	unreached	0	44	64.0	53.2
+late-dec	fill	s2-19-11-7-4	short	unreached	1	16	-0.7	-1.3
+late-dec	fill	s2-19-2-15-11	long	reached	0	8	4.7	3.9
+late-dec	fill	s2-19-2-15-11	long	reached	1	92	-3.8	-21.7
+late-dec	fill	s2-19-2-15-11	long	send	0	16	10.9	14.4
+late-dec	fill	s2-19-2-15-11	long	send	1	16	2.3	2.2
+late-dec	fill	s2-19-2-15-11	long	unreached	0	68	138.2	133.0
+late-dec	fill	s2-19-2-15-11	short	reached	0	16	22.5	17.7
+late-dec	fill	s2-19-2-15-11	short	reached	1	20	-15.0	-15.9
+late-dec	fill	s2-19-2-15-11	short	send	0	8	20.9	20.8
+late-dec	fill	s2-19-2-15-11	short	send	1	8	1.7	1.6
+late-dec	fill	s2-19-2-15-11	short	unreached	0	76	79.4	76.7
+late-dec	fill	s2-19-2-15-4	long	reached	0	8	4.7	3.9
+late-dec	fill	s2-19-2-15-4	long	reached	1	84	7.1	-10.8
+late-dec	fill	s2-19-2-15-4	long	send	0	40	41.2	55.0
+late-dec	fill	s2-19-2-15-4	long	send	1	12	-4.9	-9.5
+late-dec	fill	s2-19-2-15-4	long	unreached	0	68	138.2	133.0
+late-dec	fill	s2-19-2-15-4	short	reached	0	16	22.5	17.7
+late-dec	fill	s2-19-2-15-4	short	reached	1	20	-15.0	-15.9
+late-dec	fill	s2-19-2-15-4	short	send	0	20	33.5	34.6
+late-dec	fill	s2-19-2-15-4	short	send	1	12	0.1	2.1
+late-dec	fill	s2-19-2-15-4	short	unreached	0	72	76.2	73.5
+late-dec	fill	s2-19-2-7-11	long	reached	0	8	11.1	10.2
+late-dec	fill	s2-19-2-7-11	long	reached	1	88	-0.2	-18.2
+late-dec	fill	s2-19-2-7-11	long	send	0	12	6.9	10.5
+late-dec	fill	s2-19-2-7-11	long	send	1	12	-0.5	-0.6
+late-dec	fill	s2-19-2-7-11	long	unreached	0	64	127.5	122.3
+late-dec	fill	s2-19-2-7-11	short	reached	0	20	31.5	26.6
+late-dec	fill	s2-19-2-7-11	short	reached	1	24	-14.8	-15.9
+late-dec	fill	s2-19-2-7-11	short	send	0	4	16.6	16.4
+late-dec	fill	s2-19-2-7-11	short	send	1	8	1.7	1.6
+late-dec	fill	s2-19-2-7-11	short	unreached	0	52	56.0	53.5
+late-dec	fill	s2-19-2-7-4	long	reached	0	8	11.1	10.2
+late-dec	fill	s2-19-2-7-4	long	reached	1	84	7.1	-10.8
+late-dec	fill	s2-19-2-7-4	long	send	0	40	41.2	55.0
+late-dec	fill	s2-19-2-7-4	long	send	1	12	-4.9	-9.5
+late-dec	fill	s2-19-2-7-4	long	unreached	0	64	127.5	122.3
+late-dec	fill	s2-19-2-7-4	short	reached	0	20	31.5	26.6
+late-dec	fill	s2-19-2-7-4	short	reached	1	24	-14.8	-15.9
+late-dec	fill	s2-19-2-7-4	short	send	0	16	36.1	35.4
+late-dec	fill	s2-19-2-7-4	short	send	1	12	0.1	2.1
+late-dec	fill	s2-19-2-7-4	short	unreached	0	52	56.0	53.5
+late-dec	stick	long	no bounce	3	0.0	0.0
+late-dec	stick	long	seen	104	0.0	0.0
+late-dec	stick	short	seen	58	0.0	0.0
+oct-18dec	fill	s2-10-0-15-11	long	reached	0	388	588.9	592.9
+oct-18dec	fill	s2-10-0-15-11	long	reached	1	680	3.3	-15.1
+oct-18dec	fill	s2-10-0-15-11	long	send	0	128	225.9	227.5
+oct-18dec	fill	s2-10-0-15-11	long	send	1	148	-27.6	-59.2
+oct-18dec	fill	s2-10-0-15-11	long	unreached	0	132	114.9	109.7
+oct-18dec	fill	s2-10-0-15-11	long	unreached	1	56	21.2	30.7
+oct-18dec	fill	s2-10-0-15-11	short	reached	0	412	450.3	451.6
+oct-18dec	fill	s2-10-0-15-11	short	reached	1	464	-39.3	-108.9
+oct-18dec	fill	s2-10-0-15-11	short	send	0	116	127.3	119.7
+oct-18dec	fill	s2-10-0-15-11	short	send	1	132	-17.9	-32.7
+oct-18dec	fill	s2-10-0-15-11	short	unreached	0	216	205.8	155.0
+oct-18dec	fill	s2-10-0-15-11	short	unreached	1	12	-11.0	-9.5
+oct-18dec	fill	s2-10-0-15-4	long	reached	0	380	546.3	549.5
+oct-18dec	fill	s2-10-0-15-4	long	reached	1	660	17.2	10.4
+oct-18dec	fill	s2-10-0-15-4	long	send	0	280	461.2	445.5
+oct-18dec	fill	s2-10-0-15-4	long	send	1	140	16.3	8.9
+oct-18dec	fill	s2-10-0-15-4	long	unreached	0	128	102.3	99.0
+oct-18dec	fill	s2-10-0-15-4	long	unreached	1	56	21.2	30.7
+oct-18dec	fill	s2-10-0-15-4	short	reached	0	388	407.0	408.2
+oct-18dec	fill	s2-10-0-15-4	short	reached	1	432	-55.9	-124.6
+oct-18dec	fill	s2-10-0-15-4	short	send	0	260	313.9	278.1
+oct-18dec	fill	s2-10-0-15-4	short	send	1	104	-22.8	-46.2
+oct-18dec	fill	s2-10-0-15-4	short	unreached	0	208	194.4	147.2
+oct-18dec	fill	s2-10-0-15-4	short	unreached	1	12	-11.0	-9.5
+oct-18dec	fill	s2-10-0-7-11	long	reached	0	396	596.9	600.9
+oct-18dec	fill	s2-10-0-7-11	long	reached	1	636	-21.4	-40.5
+oct-18dec	fill	s2-10-0-7-11	long	send	0	128	227.7	229.3
+oct-18dec	fill	s2-10-0-7-11	long	send	1	148	-19.3	-51.0
+oct-18dec	fill	s2-10-0-7-11	long	unreached	0	104	97.7	94.2
+oct-18dec	fill	s2-10-0-7-11	long	unreached	1	52	24.6	34.0
+oct-18dec	fill	s2-10-0-7-11	short	reached	0	412	448.4	450.1
+oct-18dec	fill	s2-10-0-7-11	short	reached	1	456	-50.3	-119.9
+oct-18dec	fill	s2-10-0-7-11	short	send	0	108	123.9	116.4
+oct-18dec	fill	s2-10-0-7-11	short	send	1	124	-18.0	-32.7
+oct-18dec	fill	s2-10-0-7-11	short	unreached	0	200	198.5	161.2
+oct-18dec	fill	s2-10-0-7-11	short	unreached	1	8	-8.1	-9.8
+oct-18dec	fill	s2-10-0-7-4	long	reached	0	380	552.9	556.1
+oct-18dec	fill	s2-10-0-7-4	long	reached	1	608	-11.9	-19.5
+oct-18dec	fill	s2-10-0-7-4	long	send	0	280	461.2	445.5
+oct-18dec	fill	s2-10-0-7-4	long	send	1	140	16.3	8.9
+oct-18dec	fill	s2-10-0-7-4	long	unreached	0	104	89.8	88.1
+oct-18dec	fill	s2-10-0-7-4	long	unreached	1	52	24.6	34.0
+oct-18dec	fill	s2-10-0-7-4	short	reached	0	388	405.1	406.7
+oct-18dec	fill	s2-10-0-7-4	short	reached	1	424	-67.0	-135.7
+oct-18dec	fill	s2-10-0-7-4	short	send	0	260	313.9	278.1
+oct-18dec	fill	s2-10-0-7-4	short	send	1	104	-22.8	-46.2
+oct-18dec	fill	s2-10-0-7-4	short	unreached	0	192	187.1	153.4
+oct-18dec	fill	s2-10-0-7-4	short	unreached	1	8	-8.1	-9.8
+oct-18dec	fill	s2-10-11-15-11	long	reached	0	204	344.9	350.9
+oct-18dec	fill	s2-10-11-15-11	long	reached	1	492	57.8	51.0
+oct-18dec	fill	s2-10-11-15-11	long	send	0	136	264.1	265.7
+oct-18dec	fill	s2-10-11-15-11	long	send	1	192	-9.1	-41.2
+oct-18dec	fill	s2-10-11-15-11	long	unreached	0	52	122.9	122.7
+oct-18dec	fill	s2-10-11-15-11	long	unreached	1	36	11.3	11.0
+oct-18dec	fill	s2-10-11-15-11	short	reached	0	172	227.7	216.9
+oct-18dec	fill	s2-10-11-15-11	short	reached	1	408	-35.7	-65.4
+oct-18dec	fill	s2-10-11-15-11	short	send	0	148	153.9	140.3
+oct-18dec	fill	s2-10-11-15-11	short	send	1	180	7.3	-0.2
+oct-18dec	fill	s2-10-11-15-11	short	unreached	0	64	57.0	51.8
+oct-18dec	fill	s2-10-11-15-11	short	unreached	1	48	-15.4	-26.1
+oct-18dec	fill	s2-10-11-15-4	long	reached	0	208	336.9	342.9
+oct-18dec	fill	s2-10-11-15-4	long	reached	1	480	61.4	57.4
+oct-18dec	fill	s2-10-11-15-4	long	send	0	284	469.9	454.2
+oct-18dec	fill	s2-10-11-15-4	long	send	1	148	12.7	5.2
+oct-18dec	fill	s2-10-11-15-4	long	unreached	0	52	122.9	122.7
+oct-18dec	fill	s2-10-11-15-4	long	unreached	1	36	11.3	11.0
+oct-18dec	fill	s2-10-11-15-4	short	reached	0	164	228.3	217.4
+oct-18dec	fill	s2-10-11-15-4	short	reached	1	432	-1.5	-37.8
+oct-18dec	fill	s2-10-11-15-4	short	send	0	304	377.5	338.8
+oct-18dec	fill	s2-10-11-15-4	short	send	1	112	-23.1	-45.8
+oct-18dec	fill	s2-10-11-15-4	short	unreached	0	64	39.2	31.6
+oct-18dec	fill	s2-10-11-15-4	short	unreached	1	48	-7.1	-17.0
+oct-18dec	fill	s2-10-11-7-11	long	reached	0	208	360.8	366.8
+oct-18dec	fill	s2-10-11-7-11	long	reached	1	460	47.9	41.2
+oct-18dec	fill	s2-10-11-7-11	long	send	0	132	263.4	264.9
+oct-18dec	fill	s2-10-11-7-11	long	send	1	192	-9.1	-41.2
+oct-18dec	fill	s2-10-11-7-11	long	unreached	0	36	61.0	60.8
+oct-18dec	fill	s2-10-11-7-11	long	unreached	1	36	11.3	11.0
+oct-18dec	fill	s2-10-11-7-11	short	reached	0	172	227.7	216.9
+oct-18dec	fill	s2-10-11-7-11	short	reached	1	388	-14.4	-42.7
+oct-18dec	fill	s2-10-11-7-11	short	send	0	144	146.6	133.2
+oct-18dec	fill	s2-10-11-7-11	short	send	1	180	7.3	-0.2
+oct-18dec	fill	s2-10-11-7-11	short	unreached	0	60	61.9	56.7
+oct-18dec	fill	s2-10-11-7-11	short	unreached	1	44	-19.3	-30.0
+oct-18dec	fill	s2-10-11-7-4	long	reached	0	204	348.2	352.4
+oct-18dec	fill	s2-10-11-7-4	long	reached	1	412	46.3	50.7
+oct-18dec	fill	s2-10-11-7-4	long	send	0	284	469.9	454.2
+oct-18dec	fill	s2-10-11-7-4	long	send	1	148	12.7	5.2
+oct-18dec	fill	s2-10-11-7-4	long	unreached	0	36	61.0	60.8
+oct-18dec	fill	s2-10-11-7-4	long	unreached	1	36	11.3	11.0
+oct-18dec	fill	s2-10-11-7-4	short	reached	0	164	228.3	217.4
+oct-18dec	fill	s2-10-11-7-4	short	reached	1	380	11.9	-21.8
+oct-18dec	fill	s2-10-11-7-4	short	send	0	304	375.4	336.9
+oct-18dec	fill	s2-10-11-7-4	short	send	1	112	-23.1	-45.8
+oct-18dec	fill	s2-10-11-7-4	short	unreached	0	60	44.1	36.5
+oct-18dec	fill	s2-10-11-7-4	short	unreached	1	44	-11.0	-20.9
+oct-18dec	fill	s2-10-2-15-11	long	reached	0	304	500.8	486.1
+oct-18dec	fill	s2-10-2-15-11	long	reached	1	720	-55.4	-133.2
+oct-18dec	fill	s2-10-2-15-11	long	send	0	128	224.4	226.0
+oct-18dec	fill	s2-10-2-15-11	long	send	1	136	-7.0	-40.6
+oct-18dec	fill	s2-10-2-15-11	long	unreached	0	108	114.8	115.1
+oct-18dec	fill	s2-10-2-15-11	long	unreached	1	52	17.4	15.3
+oct-18dec	fill	s2-10-2-15-11	short	reached	0	324	403.0	385.2
+oct-18dec	fill	s2-10-2-15-11	short	reached	1	512	-69.4	-136.8
+oct-18dec	fill	s2-10-2-15-11	short	send	0	120	121.8	110.6
+oct-18dec	fill	s2-10-2-15-11	short	send	1	132	-11.4	-29.7
+oct-18dec	fill	s2-10-2-15-11	short	unreached	0	160	160.3	110.6
+oct-18dec	fill	s2-10-2-15-11	short	unreached	1	12	-9.2	-8.0
+oct-18dec	fill	s2-10-2-15-4	long	reached	0	296	472.2	461.7
+oct-18dec	fill	s2-10-2-15-4	long	reached	1	692	-29.2	-96.9
+oct-18dec	fill	s2-10-2-15-4	long	send	0	284	461.1	445.4
+oct-18dec	fill	s2-10-2-15-4	long	send	1	140	16.3	8.9
+oct-18dec	fill	s2-10-2-15-4	long	unreached	0	100	106.2	106.5
+oct-18dec	fill	s2-10-2-15-4	long	unreached	1	48	15.8	18.9
+oct-18dec	fill	s2-10-2-15-4	short	reached	0	308	358.9	341.0
+oct-18dec	fill	s2-10-2-15-4	short	reached	1	468	-51.8	-123.3
+oct-18dec	fill	s2-10-2-15-4	short	send	0	300	366.7	331.8
+oct-18dec	fill	s2-10-2-15-4	short	send	1	108	-26.4	-49.1
+oct-18dec	fill	s2-10-2-15-4	short	unreached	0	152	142.9	93.2
+oct-18dec	fill	s2-10-2-15-4	short	unreached	1	12	-9.2	-8.0
+oct-18dec	fill	s2-10-2-7-11	long	reached	0	312	504.0	489.4
+oct-18dec	fill	s2-10-2-7-11	long	reached	1	688	-63.9	-141.8
+oct-18dec	fill	s2-10-2-7-11	long	send	0	128	226.2	227.8
+oct-18dec	fill	s2-10-2-7-11	long	send	1	136	-7.0	-40.6
+oct-18dec	fill	s2-10-2-7-11	long	unreached	0	84	75.4	75.6
+oct-18dec	fill	s2-10-2-7-11	long	unreached	1	48	20.7	18.6
+oct-18dec	fill	s2-10-2-7-11	short	reached	0	328	399.3	381.9
+oct-18dec	fill	s2-10-2-7-11	short	reached	1	508	-71.7	-139.1
+oct-18dec	fill	s2-10-2-7-11	short	send	0	112	118.4	107.2
+oct-18dec	fill	s2-10-2-7-11	short	send	1	120	-8.2	-28.1
+oct-18dec	fill	s2-10-2-7-11	short	unreached	0	152	161.6	111.3
+oct-18dec	fill	s2-10-2-7-11	short	unreached	1	12	-9.2	-8.0
+oct-18dec	fill	s2-10-2-7-4	long	reached	0	296	474.0	463.5
+oct-18dec	fill	s2-10-2-7-4	long	reached	1	660	-37.0	-104.8
+oct-18dec	fill	s2-10-2-7-4	long	send	0	284	461.1	445.4
+oct-18dec	fill	s2-10-2-7-4	long	send	1	140	16.3	8.9
+oct-18dec	fill	s2-10-2-7-4	long	unreached	0	76	66.8	67.0
+oct-18dec	fill	s2-10-2-7-4	long	unreached	1	44	19.1	22.2
+oct-18dec	fill	s2-10-2-7-4	short	reached	0	312	355.2	337.7
+oct-18dec	fill	s2-10-2-7-4	short	reached	1	464	-54.1	-125.6
+oct-18dec	fill	s2-10-2-7-4	short	send	0	300	366.7	331.8
+oct-18dec	fill	s2-10-2-7-4	short	send	1	108	-26.4	-49.1
+oct-18dec	fill	s2-10-2-7-4	short	unreached	0	144	144.2	94.0
+oct-18dec	fill	s2-10-2-7-4	short	unreached	1	12	-9.2	-8.0
+oct-18dec	fill	s2-19-0-15-11	long	reached	0	400	520.4	513.8
+oct-18dec	fill	s2-19-0-15-11	long	reached	1	720	93.1	98.9
+oct-18dec	fill	s2-19-0-15-11	long	send	0	112	223.5	225.1
+oct-18dec	fill	s2-19-0-15-11	long	send	1	128	-33.5	-67.8
+oct-18dec	fill	s2-19-0-15-11	long	unreached	0	336	337.5	324.7
+oct-18dec	fill	s2-19-0-15-11	long	unreached	1	104	-43.5	-35.3
+oct-18dec	fill	s2-19-0-15-11	short	reached	0	352	386.3	364.0
+oct-18dec	fill	s2-19-0-15-11	short	reached	1	428	1.3	-119.0
+oct-18dec	fill	s2-19-0-15-11	short	send	0	92	68.5	60.7
+oct-18dec	fill	s2-19-0-15-11	short	send	1	80	-17.4	-32.5
+oct-18dec	fill	s2-19-0-15-11	short	unreached	0	668	621.5	549.2
+oct-18dec	fill	s2-19-0-15-11	short	unreached	1	44	-39.5	-39.8
+oct-18dec	fill	s2-19-0-15-4	long	reached	0	392	483.1	474.7
+oct-18dec	fill	s2-19-0-15-4	long	reached	1	688	99.8	114.9
+oct-18dec	fill	s2-19-0-15-4	long	send	0	240	394.7	381.1
+oct-18dec	fill	s2-19-0-15-4	long	send	1	132	8.3	0.9
+oct-18dec	fill	s2-19-0-15-4	long	unreached	0	324	329.0	314.1
+oct-18dec	fill	s2-19-0-15-4	long	unreached	1	104	-43.5	-35.3
+oct-18dec	fill	s2-19-0-15-4	short	reached	0	332	350.8	328.4
+oct-18dec	fill	s2-19-0-15-4	short	reached	1	404	11.6	-103.0
+oct-18dec	fill	s2-19-0-15-4	short	send	0	260	281.1	247.7
+oct-18dec	fill	s2-19-0-15-4	short	send	1	80	-11.7	-31.9
+oct-18dec	fill	s2-19-0-15-4	short	unreached	0	644	593.8	522.2
+oct-18dec	fill	s2-19-0-15-4	short	unreached	1	44	-39.5	-39.8
+oct-18dec	fill	s2-19-0-7-11	long	reached	0	408	555.5	549.0
+oct-18dec	fill	s2-19-0-7-11	long	reached	1	668	65.2	70.5
+oct-18dec	fill	s2-19-0-7-11	long	send	0	116	226.6	228.2
+oct-18dec	fill	s2-19-0-7-11	long	send	1	116	-35.1	-69.5
+oct-18dec	fill	s2-19-0-7-11	long	unreached	0	296	309.4	299.3
+oct-18dec	fill	s2-19-0-7-11	long	unreached	1	92	-10.9	-2.7
+oct-18dec	fill	s2-19-0-7-11	short	reached	0	368	410.7	387.2
+oct-18dec	fill	s2-19-0-7-11	short	reached	1	420	-3.2	-123.5
+oct-18dec	fill	s2-19-0-7-11	short	send	0	84	68.1	60.3
+oct-18dec	fill	s2-19-0-7-11	short	send	1	88	-21.5	-35.9
+oct-18dec	fill	s2-19-0-7-11	short	unreached	0	572	556.0	509.1
+oct-18dec	fill	s2-19-0-7-11	short	unreached	1	32	-24.0	-31.5
+oct-18dec	fill	s2-19-0-7-4	long	reached	0	400	518.2	509.9
+oct-18dec	fill	s2-19-0-7-4	long	reached	1	632	62.8	77.3
+oct-18dec	fill	s2-19-0-7-4	long	send	0	244	397.8	384.2
+oct-18dec	fill	s2-19-0-7-4	long	send	1	128	4.4	-3.0
+oct-18dec	fill	s2-19-0-7-4	long	unreached	0	284	300.9	288.7
+oct-18dec	fill	s2-19-0-7-4	long	unreached	1	92	-10.9	-2.7
+oct-18dec	fill	s2-19-0-7-4	short	reached	0	356	370.3	351.2
+oct-18dec	fill	s2-19-0-7-4	short	reached	1	396	7.1	-107.5
+oct-18dec	fill	s2-19-0-7-4	short	send	0	268	284.2	245.5
+oct-18dec	fill	s2-19-0-7-4	short	send	1	84	-14.5	-34.6
+oct-18dec	fill	s2-19-0-7-4	short	unreached	0	548	535.9	491.2
+oct-18dec	fill	s2-19-0-7-4	short	unreached	1	32	-24.0	-31.5
+oct-18dec	fill	s2-19-11-15-11	long	reached	0	220	324.9	331.8
+oct-18dec	fill	s2-19-11-15-11	long	reached	1	456	109.9	107.4
+oct-18dec	fill	s2-19-11-15-11	long	send	0	120	240.1	241.8
+oct-18dec	fill	s2-19-11-15-11	long	send	1	160	-28.8	-56.3
+oct-18dec	fill	s2-19-11-15-11	long	unreached	0	120	145.8	143.5
+oct-18dec	fill	s2-19-11-15-11	long	unreached	1	132	-27.5	-29.8
+oct-18dec	fill	s2-19-11-15-11	short	reached	0	124	175.6	175.4
+oct-18dec	fill	s2-19-11-15-11	short	reached	1	360	-14.8	-38.6
+oct-18dec	fill	s2-19-11-15-11	short	send	0	124	123.3	108.9
+oct-18dec	fill	s2-19-11-15-11	short	send	1	144	2.8	-3.0
+oct-18dec	fill	s2-19-11-15-11	short	unreached	0	324	294.2	253.3
+oct-18dec	fill	s2-19-11-15-11	short	unreached	1	152	-2.3	-41.1
+oct-18dec	fill	s2-19-11-15-4	long	reached	0	216	319.0	325.9
+oct-18dec	fill	s2-19-11-15-4	long	reached	1	460	83.4	79.8
+oct-18dec	fill	s2-19-11-15-4	long	send	0	264	468.6	453.0
+oct-18dec	fill	s2-19-11-15-4	long	send	1	136	4.3	-3.1
+oct-18dec	fill	s2-19-11-15-4	long	unreached	0	116	134.3	131.9
+oct-18dec	fill	s2-19-11-15-4	long	unreached	1	136	-31.0	-31.9
+oct-18dec	fill	s2-19-11-15-4	short	reached	0	120	170.3	170.1
+oct-18dec	fill	s2-19-11-15-4	short	reached	1	360	26.1	2.1
+oct-18dec	fill	s2-19-11-15-4	short	send	0	312	392.4	351.0
+oct-18dec	fill	s2-19-11-15-4	short	send	1	92	-12.7	-35.9
+oct-18dec	fill	s2-19-11-15-4	short	unreached	0	304	249.9	209.7
+oct-18dec	fill	s2-19-11-15-4	short	unreached	1	152	-7.9	-44.7
+oct-18dec	fill	s2-19-11-7-11	long	reached	0	224	340.7	347.7
+oct-18dec	fill	s2-19-11-7-11	long	reached	1	436	87.6	85.1
+oct-18dec	fill	s2-19-11-7-11	long	send	0	120	240.1	241.8
+oct-18dec	fill	s2-19-11-7-11	long	send	1	160	-31.7	-59.2
+oct-18dec	fill	s2-19-11-7-11	long	unreached	0	84	110.9	109.2
+oct-18dec	fill	s2-19-11-7-11	long	unreached	1	112	-10.1	-12.4
+oct-18dec	fill	s2-19-11-7-11	short	reached	0	128	186.8	186.6
+oct-18dec	fill	s2-19-11-7-11	short	reached	1	348	-12.2	-38.2
+oct-18dec	fill	s2-19-11-7-11	short	send	0	116	114.1	99.7
+oct-18dec	fill	s2-19-11-7-11	short	send	1	144	2.8	-3.0
+oct-18dec	fill	s2-19-11-7-11	short	unreached	0	292	291.8	260.3
+oct-18dec	fill	s2-19-11-7-11	short	unreached	1	136	6.4	-30.5
+oct-18dec	fill	s2-19-11-7-4	long	reached	0	212	330.3	335.4
+oct-18dec	fill	s2-19-11-7-4	long	reached	1	412	47.7	48.6
+oct-18dec	fill	s2-19-11-7-4	long	send	0	264	468.6	453.0
+oct-18dec	fill	s2-19-11-7-4	long	send	1	136	4.3	-3.1
+oct-18dec	fill	s2-19-11-7-4	long	unreached	0	80	99.4	97.7
+oct-18dec	fill	s2-19-11-7-4	long	unreached	1	108	-17.2	-16.4
+oct-18dec	fill	s2-19-11-7-4	short	reached	0	124	181.5	181.3
+oct-18dec	fill	s2-19-11-7-4	short	reached	1	332	27.4	1.2
+oct-18dec	fill	s2-19-11-7-4	short	send	0	308	388.4	347.0
+oct-18dec	fill	s2-19-11-7-4	short	send	1	92	-12.7	-35.9
+oct-18dec	fill	s2-19-11-7-4	short	unreached	0	268	240.6	209.8
+oct-18dec	fill	s2-19-11-7-4	short	unreached	1	136	0.8	-34.1
+oct-18dec	fill	s2-19-2-15-11	long	reached	0	320	409.7	391.2
+oct-18dec	fill	s2-19-2-15-11	long	reached	1	720	12.5	-68.9
+oct-18dec	fill	s2-19-2-15-11	long	send	0	116	234.4	236.0
+oct-18dec	fill	s2-19-2-15-11	long	send	1	112	-22.6	-55.3
+oct-18dec	fill	s2-19-2-15-11	long	unreached	0	280	275.4	254.1
+oct-18dec	fill	s2-19-2-15-11	long	unreached	1	96	-19.0	-15.2
+oct-18dec	fill	s2-19-2-15-11	short	reached	0	264	285.5	266.6
+oct-18dec	fill	s2-19-2-15-11	short	reached	1	480	-87.9	-148.0
+oct-18dec	fill	s2-19-2-15-11	short	send	0	96	85.9	78.0
+oct-18dec	fill	s2-19-2-15-11	short	send	1	88	-25.0	-40.6
+oct-18dec	fill	s2-19-2-15-11	short	unreached	0	636	607.6	503.1
+oct-18dec	fill	s2-19-2-15-11	short	unreached	1	60	-37.5	-40.5
+oct-18dec	fill	s2-19-2-15-4	long	reached	0	312	402.2	382.0
+oct-18dec	fill	s2-19-2-15-4	long	reached	1	688	14.1	-60.6
+oct-18dec	fill	s2-19-2-15-4	long	send	0	248	410.9	397.7
+oct-18dec	fill	s2-19-2-15-4	long	send	1	132	8.3	0.9
+oct-18dec	fill	s2-19-2-15-4	long	unreached	0	268	266.4	257.3
+oct-18dec	fill	s2-19-2-15-4	long	unreached	1	92	-17.3	-13.6
+oct-18dec	fill	s2-19-2-15-4	short	reached	0	244	253.3	241.8
+oct-18dec	fill	s2-19-2-15-4	short	reached	1	456	-73.6	-133.0
+oct-18dec	fill	s2-19-2-15-4	short	send	0	276	286.6	250.7
+oct-18dec	fill	s2-19-2-15-4	short	send	1	88	-15.1	-38.3
+oct-18dec	fill	s2-19-2-15-4	short	unreached	0	596	569.0	465.0
+oct-18dec	fill	s2-19-2-15-4	short	unreached	1	60	-37.5	-40.5
+oct-18dec	fill	s2-19-2-7-11	long	reached	0	324	417.1	398.7
+oct-18dec	fill	s2-19-2-7-11	long	reached	1	692	5.5	-75.8
+oct-18dec	fill	s2-19-2-7-11	long	send	0	116	234.4	236.0
+oct-18dec	fill	s2-19-2-7-11	long	send	1	108	-20.6	-53.2
+oct-18dec	fill	s2-19-2-7-11	long	unreached	0	256	220.6	199.1
+oct-18dec	fill	s2-19-2-7-11	long	unreached	1	88	1.8	5.5
+oct-18dec	fill	s2-19-2-7-11	short	reached	0	272	275.7	256.8
+oct-18dec	fill	s2-19-2-7-11	short	reached	1	472	-92.4	-152.5
+oct-18dec	fill	s2-19-2-7-11	short	send	0	92	89.2	81.1
+oct-18dec	fill	s2-19-2-7-11	short	send	1	88	-23.5	-39.9
+oct-18dec	fill	s2-19-2-7-11	short	unreached	0	560	569.2	471.3
+oct-18dec	fill	s2-19-2-7-11	short	unreached	1	52	-25.6	-37.3
+oct-18dec	fill	s2-19-2-7-4	long	reached	0	316	409.7	389.5
+oct-18dec	fill	s2-19-2-7-4	long	reached	1	660	6.5	-68.2
+oct-18dec	fill	s2-19-2-7-4	long	send	0	248	410.9	397.7
+oct-18dec	fill	s2-19-2-7-4	long	send	1	132	8.3	0.9
+oct-18dec	fill	s2-19-2-7-4	long	unreached	0	244	211.6	202.3
+oct-18dec	fill	s2-19-2-7-4	long	unreached	1	84	3.4	7.1
+oct-18dec	fill	s2-19-2-7-4	short	reached	0	252	243.4	231.9
+oct-18dec	fill	s2-19-2-7-4	short	reached	1	448	-78.1	-137.5
+oct-18dec	fill	s2-19-2-7-4	short	send	0	284	304.5	268.6
+oct-18dec	fill	s2-19-2-7-4	short	send	1	92	-17.8	-41.0
+oct-18dec	fill	s2-19-2-7-4	short	unreached	0	528	527.8	432.2
+oct-18dec	fill	s2-19-2-7-4	short	unreached	1	52	-25.6	-37.3
+oct-18dec	stick	long	no bounce	6	0.0	0.0
+oct-18dec	stick	long	seen	822	0.0	0.0
+oct-18dec	stick	short	seen	538	0.0	0.0

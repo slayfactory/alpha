@@ -1,0 +1,2 @@
+V 16,16 fills8: v4 road=8 first=8
+C 16,16 fills8: d4 life=40 caps=300 room=500 road=8 first=8
