@@ -18,7 +18,7 @@ use alpha_bot_live::address::Address;
 use alpha_bot_live::away;
 use alpha_bot_live::clock::{now_ns, process_cpu_ns, DAY_MS};
 use alpha_bot_live::core::{Dry, LiveCore, NoCore, BAR_CLOSE_MS};
-use alpha_bot_live::disk::{dummies_sent, triggers_sent, Disk, Word};
+use alpha_bot_live::disk::{crowd_sent, dummies_sent, triggers_sent, Disk, Word};
 use alpha_bot_live::drill::probe::Probe;
 use alpha_bot_live::drill::{Clock, Drill, Plan, Real, Record, Tap, ENTRY_USD, MAX_OUT_USD};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
@@ -445,6 +445,14 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     if settings.dummies > 0 {
         let day = i64::try_from(now_ms)? / DAY_MS;
         hands.dummies(settings.dummies, dummies_sent(&o.dir, day));
+    }
+    if settings.crowd_dummies > 0 {
+        let day = i64::try_from(now_ms)? / DAY_MS;
+        let earlier: Vec<_> = crowd_sent(&o.dir, day)
+            .into_iter()
+            .map(|(name, n, filled)| (coins.find(name.as_bytes()), n, filled))
+            .collect();
+        hands.crowd_dummies(settings.crowd_dummies, &earlier);
     }
     hands.own_stop(settings.own_stop);
     if settings.trigger_dummies > 0 {

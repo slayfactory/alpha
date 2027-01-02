@@ -54,6 +54,28 @@ pub fn triggers<C: Driven, M: Maker, P: Pulse>(
     }
 }
 
+/// A print counted for the crowd dummies, before [`dummies`] reads the count.
+pub fn crowd_counts<M: Maker, P: Pulse>(hands: &mut Hands<M, P>, ev: &Event) {
+    if let Event::Print(p) = ev {
+        hands.crowd_print(p.coin, p.t_ms, p.px, p.taker_buy);
+    }
+}
+
+/// The crowd dummy of one print, after the notes' dummies: a stick's and a real order go first.
+pub fn crowds<C: Driven, M: Maker, P: Pulse>(
+    hands: &mut Hands<M, P>,
+    core: &C,
+    ev: &Event,
+    now: Tick,
+) {
+    let Event::Print(p) = ev else {
+        return;
+    };
+    if hands.crowd_due(p.coin, now) {
+        hands.crowd_dummy(p.coin, core.dummy_view(p.coin), now);
+    }
+}
+
 /// The dummies of one event's notes, once its acts have left: every 3 - 5 % stick, and every bounce with no entry.
 pub fn dummies<C: Driven, M: Maker, P: Pulse>(
     hands: &mut Hands<M, P>,
@@ -175,7 +197,9 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
         if self.out.spilt {
             record.alarm(Trouble::Spilt, t.at);
         }
+        crowd_counts(&mut self.hands, &t.ev);
         dummies(&mut self.hands, &self.core, &self.out, now);
+        crowds(&mut self.hands, &self.core, &t.ev, now);
         triggers(&mut self.hands, &self.core, &t.ev, now);
     }
 

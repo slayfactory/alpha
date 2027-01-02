@@ -135,9 +135,33 @@ pub fn triggers_sent(dir: &Path, day: i64) -> u32 {
 }
 
 fn sent_lines(path: &Path) -> u32 {
+    count_sent(path, |l| l.split('\t').nth(2) != Some("crowd"))
+}
+
+fn count_sent(path: &Path, counted: impl Fn(&str) -> bool) -> u32 {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let sent = text.lines().filter(|l| l.split('\t').nth(3) == Some("-"));
-    u32::try_from(sent.count()).unwrap_or(u32::MAX)
+    u32::try_from(sent.filter(|l| counted(l)).count()).unwrap_or(u32::MAX)
+}
+
+/// The crowd dummies the day's record says were sent: the coin's name, the count in the line's last column, whether it filled.
+pub fn crowd_sent(dir: &Path, day: i64) -> Vec<(String, u32, bool)> {
+    let path = dir.join(format!("dummies-{}.tsv", date_of_day(day)));
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    text.lines()
+        .filter_map(|l| {
+            let c: Vec<&str> = l.split('\t').collect();
+            let sent = c.get(2) == Some(&"crowd") && c.get(3) == Some(&"-");
+            let n = c.last()?.parse().ok()?;
+            sent.then(|| {
+                (
+                    c.first().map_or_else(String::new, |n| n.to_string()),
+                    n,
+                    c.get(11) == Some(&"filled"),
+                )
+            })
+        })
+        .collect()
 }
 
 /// How many dummies the record of the exchange's day `day` says were sent.
@@ -620,6 +644,11 @@ impl Disk {
         let moment = match s.moment {
             Moment::Stick => "stick",
             Moment::Bounce => "bounce",
+            Moment::Crowd => "crowd",
+        };
+        let (head, tail) = match s.aggs_10ms {
+            Some(n) => ("\taggs_10ms", format!("\t{n}")),
+            None => ("", String::new()),
         };
         let side = match s.side {
             Side::Long => "LONG",
@@ -633,13 +662,17 @@ impl Disk {
         let date = date_of_day(day.day);
         if day.dummies.is_none() {
             let name = format!("dummies-{date}.tsv");
-            day.dummies = Some(Counted::open(&dir, &name, DUMMIES_HEAD)?);
+            day.dummies = Some(Counted::open(
+                &dir,
+                &name,
+                &format!("{DUMMIES_HEAD}{head}"),
+            )?);
         }
         let Some(file) = day.dummies.as_mut() else {
             return Ok(());
         };
         file.line(format_args!(
-            "{name}\t{side}\t{moment}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{name}\t{side}\t{moment}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}{tail}",
             dash(s.why),
             s.sig_ms,
             s.sent_ns,
