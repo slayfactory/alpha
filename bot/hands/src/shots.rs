@@ -40,14 +40,15 @@ pub struct OrderShot {
 }
 
 pub(crate) struct Shots {
-    rows: [Option<OrderShot>; ROWS],
+    /// On the heap: inline they would weigh the hands down by 5 KB of every stack they cross.
+    rows: Box<[Option<OrderShot>]>,
     next: usize,
 }
 
 impl Default for Shots {
     fn default() -> Shots {
         Shots {
-            rows: [None; ROWS],
+            rows: vec![None; ROWS].into_boxed_slice(),
             next: 0,
         }
     }
