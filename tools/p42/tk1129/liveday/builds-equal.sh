@@ -7,7 +7,9 @@ shift
 E=/root/tk1129-tape/engine
 export PATH=/root/.cargo/bin:$PATH CARGO_TARGET_DIR=$W/target
 REF=$1
-bare() { sed -E 's/(ref|ext):[0-9.]+ ?//g' "$1"; }
+# Also off: why a market exit sold, which the replay says since a495ee5c9 (`market colour`, `market stop`) - on `exit` rows and these
+# two words only; the reference's replay writes a bare `market` there, so the reason itself is not compared.
+bare() { sed -E 's/(ref|ext):[0-9.]+ ?//g' "$1" | awk -F'\t' -v OFS='\t' '$4=="exit" { sub(/^market (colour|stop)$/, "market", $13) } 1'; }
 for sha in "$@"; do
   cd "$W/src/$sha"
   find . -name '*.rs' -exec touch {} +
