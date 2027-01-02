@@ -1,0 +1,254 @@
+# ==== ind.py
+# critic item 1: independent months instead of 1 220 overlapping windows; trades = mean of four grids, by entry day
+import sys,random,datetime as D
+from collections import defaultdict
+d0=D.date(2026,2,1); N=334
+def load(p):
+    day=[0.0]*N; T=[]
+    for l in open(p):
+        x=l.rstrip('\n').split('\t')
+        i=next(k for k,v in enumerate(x) if v.startswith('2026-') and len(v)==19)
+        t=D.datetime.strptime(x[i],'%Y-%m-%d %H:%M:%S'); k=(t.date()-d0).days; p_=float(x[-1]); T.append((t,k,p_))
+        if 0<=k<N: day[k]+=p_
+    T.sort(key=lambda a:a[0]); return day,T
+def win(day,s,n=30): return sum(day[s:s+n])
+def comp(T,s,lev,n=30):
+    # growth without any ceiling: every trade's $ times lev*equity/500, closed trade by trade
+    e=500.0;pk=e;f=0
+    for t,k,p in T:
+        if s<=k<s+n:
+            e+=p*lev*max(e,0)/500; pk=max(pk,e); f=max(f,(pk-e)/pk)
+    return e-500,100*f
+random.seed(1)
+q=lambda v,a:sorted(v)[min(len(v)-1,int(a*len(v)))]
+AMJ=range(59,150) # 1 Apr - 30 Jun
+for f in sys.argv[1:]:
+    day,T=load(f); nm=f.replace('\\','/').split('/')[-1]
+    print('==',nm,'year %.0f'%sum(day),'days+ %d of %d'%(sum(x>0 for x in day),N))
+    b=[0];m=[]
+    dd=d0
+    for mo in range(2,13):
+        a=(D.date(2026,mo,1)-d0).days; z=((D.date(2026,mo+1,1) if mo<12 else D.date(2027,1,1))-d0).days; m.append(sum(day[a:z]))
+    print(' calendar months',' '.join('%.0f'%x for x in m),'| median %.0f | >=250: %d >=500: %d >=1000: %d of 11'%(q(m,.5),sum(x>=250 for x in m),sum(x>=500 for x in m),sum(x>=1000 for x in m)))
+    W=[win(day,s) for s in range(N-29)]
+    inA=[s for s in range(N-29) if s+29>=59 and s<150]; out=[s for s in range(N-29) if s not in set(inA)]
+    for nme,S_ in (('all',range(N-29)),('touch Apr-Jun',inA),('outside Apr-Jun',out),('start Aug-Dec',[s for s in range(N-29) if s>=181])):
+        v=[W[s] for s in S_]; print('  %-16s n %3d median %.0f  >=250 %.0f%% >=500 %.0f%% >=1000 %.0f%%  worst %.0f'%(nme,len(v),q(v,.5),*(100*sum(x>=c for x in v)/len(v) for c in (250,500,1000)),min(v)))
+    # the year drawn again by months-long pieces (circular blocks of 30 days): error of the share and of the median
+    for B in (15,30):
+        R=[]
+        for _ in range(1500):
+            z=[]
+            while len(z)<N:
+                s=random.randrange(N); z+= [day[(s+i)%N] for i in range(B)]
+            z=z[:N]; c=[0]
+            for x in z: c.append(c[-1]+x)
+            w=[c[i+30]-c[i] for i in range(N-29)]; w.sort(); n=len(w)
+            R.append((w[n//2],sum(x>=250 for x in w)/n,sum(x>=500 for x in w)/n,sum(x>=1000 for x in w)/n))
+        print('  blocks of %d d: '%B+' | '.join('%s %.0f [%.0f..%.0f]'%(nn,mul*q([r[i] for r in R],.5),mul*q([r[i] for r in R],.05),mul*q([r[i] for r in R],.95)) for i,(nn,mul) in enumerate((('median',1),('>=250 %',100),('>=500 %',100),('>=1000 %',100)))))
+    for lev in (1,1.5,3):
+        v=[comp(T,s,lev) for s in range(0,N-29,3)]; u=[x[0] for x in v]
+        print('  growth x%s no ceiling: median %.0f >=500 %.0f%% >=1000 %.0f%% >=2500 %.0f%% >=5000 %.0f%% best %.0f | fall half %.1f max %.1f'%(lev,q(u,.5),*(100*sum(x>=c for x in u)/len(u) for c in (500,1000,2500,5000)),max(u),q([x[1] for x in v],.5),max(x[1] for x in v)))
+# ==== lot.py
+# critic item 2: taken lots of one arm with their brake, each walked at x0.25 .. x4; written as a pickle for the month walk
+import sys,glob,subprocess,bisect,pickle,datetime as D
+from collections import defaultdict
+base,arm,trf,out=sys.argv[1:5]; MAK=0.0002
+T='/dev/shm/tk1125-day31/rows/tables'
+def rows(p):
+    for l in subprocess.run(['zstdcat',p],capture_output=True,text=True).stdout.splitlines():
+        if l[0]=='#' or l.startswith('stream'): continue
+        yield l.split('\t')
+W=defaultdict(list)
+for p in glob.glob(T+'/lots-*-4ms.tsv.zst'):
+    for x in rows(p):
+        if len(x)>18 and x[17] not in('-',''): W[(x[2],x[3],x[1])].append((int(x[4]),x[0],float(x[17]),[tuple(map(float,k.split(':'))) for k in x[18].split(',')]))
+for v in W.values(): v.sort(key=lambda a:a[0])
+KK={k:[a[0] for a in v] for k,v in W.items()}
+def per(k,s):
+    i=bisect.bisect_left([a[0] for a in k],s)
+    if i==0: return k[0][1]
+    if i==len(k): return k[-1][1]
+    a,b=k[i-1],k[i]; return a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]) if b[0]>a[0] else b[1]
+def near(key,t,st):
+    if key not in W: return None
+    v=W[key]; i=bisect.bisect_left(KK[key],t-2000); best=None
+    while i<len(v) and v[i][0]<=t+2000:
+        c=(abs(v[i][0]-t),v[i][1]!=st)
+        if best is None or c<best[0]: best=(c,v[i])
+        i+=1
+    return best
+def pnl(x,size):
+    p=float(x[9]); pr=float(x[10]); left=size*float(x[11])/p; tk=0; o=0; sd=int(x[3])
+    for q in x[16].split(','):
+        if ':' not in q or left<=0: continue
+        c=min(float(q.split(':')[1]),left); left-=c; tk+=c; o+=c*sd*(pr-p)-c*(pr+p)*MAK
+    return o+max(size-tk*p,0)*float(x[13])
+L=defaultdict(list)
+for p in glob.glob('%s/p*/%s/*.zst'%(base,arm)):
+    for x in rows(p): L[(x[2],x[3],int(x[6])//1000)].append(x)
+KS=[.25*i for i in range(1,17)]
+res=[];err=0;tot=0;bad=0
+for l in open(trf):
+    c,sd,ts,n,pn=l.rstrip('\n').split('\t'); pn=float(pn); n=int(n); tot+=pn
+    s=int((D.datetime.strptime(ts,'%Y-%m-%d %H:%M:%S')-D.datetime(1970,1,1)).total_seconds())-14400
+    by=defaultdict(dict)
+    for x in L.get((c,sd,s),[]): by['v4' if x[0]=='v4' else 'st'].setdefault(x[1],x)
+    best=None
+    for kd,g in by.items():
+        xs=list(g.values())[:max(n,1)] if n<4 else list(g.values())
+        for f in (1,.5,.25):
+            e=0;bb=[]
+            for x in xs:
+                b=min(float(x[8]),500); br=f if kd=='v4' else min(f,(300 if x[0]=='s' else 500)/b if x[0]=='s' else f)
+                bb.append(br); e+=pnl(x,b*br)/4
+            if best is None or abs(e-pn)<best[0]-1e-6: best=(abs(e-pn),kd,xs,bb,e)
+    if best[0]>.02: bad+=1; err+=best[4]-pn
+    for x,br in zip(best[2],best[3]):
+        b=min(float(x[8]),500); w=near((x[2],x[3],x[1]),int(x[4]),x[0]); a=[]
+        if w: w=w[1]
+        for k in KS:
+            g=k*br
+            def at(z): return pnl(x,z)+(z*(per(w[3],z)-per(w[3],b)) if w and z>b+1e-9 else 0)
+            z=g*b if g<=1 else max(min(g*b,w[2] if w else b),b)
+            zs=min(g*b,w[2]) if w else z
+            z0=min(g*b,b)
+            a.append((z,at(z),zs,at(zs),z0,pnl(x,z0)))
+        res.append((x[0],x[1],c,int(x[4]),int(x[6]),int(x[12]),b,br,bool(w),w[2] if w else None,a))
+pickle.dump((KS,res),open(out,'wb'))
+print(arm,'trades $ %.0f, own rebuild off by %.1f $ in %d trades'%(tot,err,bad))
+for kd,f in (('v4',lambda r:r[0]=='v4'),('sticks, borrowed walk',lambda r:r[0]!='v4' and r[8]),('sticks, none',lambda r:r[0]!='v4' and not r[8])):
+    R=[r for r in res if f(r)]
+    if R: print('  %-22s lots %.0f'%(kd,len(R)/4),' '.join('x%g %.0f$ (order %.0f)'%(KS[i],sum(r[10][i][1] for r in R)/4,sum(r[10][i][0] for r in R)/len(R)) for i in (3,5,7,11,15)),'| strict fill',' '.join('x%g %.0f'%(KS[i],sum(r[10][i][3] for r in R)/4) for i in (3,7,15)))
+# ==== walk.py
+# critic items 1, 2, 4: my own month walk over the taken lots; three ways to grow a stick, the queue's share, falls with open losers
+import sys,pickle,heapq,datetime as D
+KS,res=pickle.load(open(sys.argv[1],'rb')); nm=sys.argv[2]; d0=(D.date(2026,2,1)-D.date(1970,1,1)).days; N=334
+day=lambda t:(t+14400000)//86400000-d0
+q=lambda v,a:sorted(v)[min(len(v)-1,int(a*len(v)))]
+V=[r for r in res if r[0]=='v4' and r[8]]
+rw=[];rl=[]
+for i in range(16):
+    w=sum(max(r[10][i][1],0) for r in V)/max(sum(max(r[10][3][1],0) for r in V),1); l=sum(min(r[10][i][1],0) for r in V)/min(sum(min(r[10][3][1],0) for r in V),-1)
+    rw.append(w); rl.append(l)
+print('==',nm,'version 4 by size: winners x1|2|4 %.2f %.2f %.2f, losers %.2f %.2f %.2f'%(rw[3],rw[7],rw[15],rl[3],rl[7],rl[15]))
+def curve(r,var):
+    a=r[10]
+    if r[0]=='v4' or var=='A': return [x[1] for x in a]
+    if var=='B': return [x[5] for x in a]
+    u=a[3][1]; c=[(u*(rw[i] if u>0 else rl[i])) for i in range(16)]
+    return c
+def at(c,k):
+    k=min(k,4.0)
+    if k<=0: return 0
+    i=k/.25-1
+    if i<=0: return c[0]*k/.25
+    j=int(i)
+    return c[15] if j>=15 else c[j]+(c[j+1]-c[j])*(i-j)
+G={}
+for var in ('A','B','C') if 'v4' not in nm else ('A',):
+    G[var]=[sorted(((r[3],r[4],max(r[5],r[4]+1),curve(r,var),r[6]*r[7]) for r in res if r[1]==g),key=lambda a:a[1]) for g in sorted({r[1] for r in res})]
+def run(L,mode,x,bysend=False):
+    e=pk=500.0; f=fo=0.0; out=[]; op=0.0; opmax=0.0; loss=0.0
+    for s,t,o,c,b in L:
+        lim=s if bysend else t
+        while out and out[0][0]<=lim:
+            _,p,n=heapq.heappop(out); e+=p; op-=n; loss-=min(p,0); pk=max(pk,e); f=max(f,(pk-e)/pk)
+        k=x if mode=='F' else x*max(e,0)/500
+        p=at(c,k); n=min(k,4)*b; op+=n; loss+=min(p,0); opmax=max(opmax,op/max(e,1)); fo=max(fo,(pk-e-loss)/pk)
+        heapq.heappush(out,(o,p,n))
+    while out:
+        _,p,n=heapq.heappop(out); e+=p; pk=max(pk,e); f=max(f,(pk-e)/pk)
+    return e-500,100*f,100*max(fo,f),opmax
+S=range(0,N-29,3)
+MO=[((D.date(2026,m,1)-D.date(2026,2,1)).days,((D.date(2026,m+1,1) if m<12 else D.date(2027,1,1))-D.date(2026,2,1)).days) for m in range(2,13)]
+print('var size | year | half month, >=250 500 1000 2500 % (a window = the mean of four grids) | fall half | max (closed), max with open losers, most open $ of equity | calendar months Feb..Dec')
+for var,gr in G.items():
+    for mode,x in (('F',1),('F',1.5),('F',2),('F',4),('G',1.5),('G',3)):
+        R=[];Fs=[];Fo=[];O=[]
+        for s in S:
+            z=[run([l for l in g if s<=day(l[0])<s+30],mode,x) for g in gr]
+            R.append(sum(a[0] for a in z)/4); Fs+=[a[1] for a in z]; Fo+=[a[2] for a in z]; O+=[a[3] for a in z]
+        M=[sum(run([l for l in g if a<=day(l[0])<b],mode,x)[0] for g in gr)/4 for a,b in MO]
+        Y=sum(at(l[3],x) for g in gr for l in g)/4 if mode=='F' else 0
+        print(' %s %s%-3g | %5.0f | %4.0f  %s | %.1f | %.1f %.1f %.1fx | %s'%(var,mode,x,Y,q(R,.5),' '.join('%.0f'%(100*sum(r>=c for r in R)/len(R)) for c in (250,500,1000,2500)),q(Fs,.5),max(Fs),max(Fo),max(O),' '.join('%.0f'%m for m in M)),flush=True)
+gr=G['A']; a=[];b=[]
+for s in S[::3]:
+    for g in gr:
+        L=[l for l in g if s<=day(l[0])<s+30]; a.append(run(L,'G',1.5)[0]); b.append(run(L,'G',1.5,True)[0])
+print(' G1.5 sized at the fill %.0f, at the send %.0f (mean of windows)'%(sum(a)/len(a),sum(b)/len(b)))
+# ==== share.py
+# critic item 2: version 4 by size when only a share of the prints beyond our price fills us (the page: all of them)
+import sys
+sys.argv=['x']+sys.argv[1:]
+src=open('lot.py').read().split("KS=[")[0]; exec(src)
+import datetime as D
+tab={}
+for l in open(trf):
+    c,sd,ts,n,pn=l.rstrip('\n').split('\t'); s=int((D.datetime.strptime(ts,'%Y-%m-%d %H:%M:%S')-D.datetime(1970,1,1)).total_seconds())-14400
+    g={}
+    for x in L.get((c,sd,s),[]): g.setdefault(x[1],x)
+    full=sum(pnl(x,min(float(x[8]),500)) for x in g.values())/4; pn=float(pn); br=min(max(pn/full,0),1) if abs(full)>1e-9 else 1
+    for x in g.values():
+        w=near((x[2],x[3],x[1]),int(x[4]),x[0])
+        if not w: continue
+        b=min(float(x[8]),500)
+        for sh in (1,.5,.25,.1):
+            for k in (1,2,4):
+                z=min(k*br*b,w[1][2]*sh); u=pnl(x,z)+(z*(per(w[1][3],z)-per(w[1][3],b)) if z>b else 0)
+                r=tab.setdefault((sh,k),[0,0,0]); r[0]+=u/4; r[1]+=z; r[2]+=k*br*b
+for (sh,k),r in sorted(tab.items(),key=lambda a:(-a[0][0],a[0][1])): print('share of the prints %.2f x%d: $ %.0f, filled %.0f %% of the $ asked'%(sh,k,r[0],100*r[1]/r[2]))
+# ==== dep.py
+# critic items 3, 4: the sum's own deposit at the row's own size (x1 of 500 $ = the same fall), and the last four months alone
+import sys,pickle
+src=open('walk.py').read(); cut=src.index("print('var size"); 
+exec(src[:cut])
+import random; random.seed(3)
+import datetime as D
+print('deposit D with the order x D/500 (one book): half month $, share of windows at each sum, fall half | max; Sep-Dec months mean')
+for var in (('A','C') if 'v4' not in nm else ('A',)):
+    gr=G[var]
+    for dep in (500,750,1000,1500,2000):
+        k=dep/500; R=[];F=[]
+        for s in S:
+            z=[run([l for l in g if s<=day(l[0])<s+30],'F',k) for g in gr]; R.append(sum(a[0] for a in z)/4)
+            # the fall against the sum's own deposit
+            for g in gr:
+                e=pk=dep;f=0;ev=sorted((l[2],at(l[3],k)) for l in g if s<=day(l[0])<s+30)
+                for _,p in ev: e+=p;pk=max(pk,e);f=max(f,(pk-e)/pk)
+                F.append(100*f)
+        L4=[sum(run([l for l in g if a<=day(l[0])<b],'F',k)[0] for g in gr)/4 for a,b in MO[7:]]
+        print(' %s D %5d | half %5.0f | %s | fall %.1f | %.1f | Sep-Dec %.0f a month'%(var,dep,q(R,.5),' '.join('%d:%.0f%%'%(c,100*sum(r>=c for r in R)/len(R)) for c in (250,500,1000,2500)),q(F,.5),max(F),sum(L4)/4),flush=True)
+# the chance to lose half in one month when every month of the year is as Sep - Dec: days drawn with their lots, 2-day pieces
+for var in (('A','C') if 'v4' not in nm else ('A',)):
+  for lab,(a,b) in (('whole year',(0,N)),('Sep-Dec',(212,N))):
+    for x in (1.5,3,5,10):
+        H=0;M=0;out=[];n=160
+        for i in range(n):
+            g=G[var][i%4]; by={}
+            if i<4:
+                pass
+            days=[]
+            while len(days)<30:
+                s=random.randrange(a,b-1); days+=[s,s+1]
+            e=500.0;low=False
+            byd=globals().setdefault('BD%s%d'%(var,i%4),None)
+            if byd is None:
+                byd={}
+                for l in g: byd.setdefault(day(l[0]),[]).append(l)
+                globals()['BD%s%d'%(var,i%4)]=byd
+            for d in days[:30]:
+                for l in sorted(byd.get(d,[]),key=lambda l:l[2]):
+                    e+=at(l[3],x*max(e,0)/500); low|=e<=250
+            H+=low; out.append(e-500)
+        out.sort(); print(' %s %s G%g: half %.0f, >=1000 %.0f%% >=2500 %.0f%%, half lost %.1f%%'%(var,lab,x,out[n//2],100*sum(o>=1000 for o in out)/n,100*sum(o>=2500 for o in out)/n,100*H/n))
+# ==== conc.py
+# critic item 3: what the sums need: orders a day, $ turned over, result per $ of order; deposit for a given sum
+import pickle,sys
+KS,res=pickle.load(open(sys.argv[1],'rb'))
+days={}
+for r in res: days.setdefault((r[3]+14400000)//86400000,0); days[(r[3]+14400000)//86400000]+=.25
+n=len(res)/4; v=sorted(days.values())
+t={k:sum(r[10][i][0] for r in res)/4 for k,i in (('x1',3),('x2',7),('x4',15))}
+p={k:sum(r[10][i][1] for r in res)/4 for k,i in (('x1',3),('x2',7),('x4',15))}
+print(sys.argv[2],'lots a day %.1f (median %.1f, top day %.0f)'%(n/334,v[len(v)//2],v[-1]),' '.join('%s: turned over %.0f k$ a month, %.2f %% per $ of order'%(k,t[k]/11/1000,100*p[k]/t[k]) for k in t))

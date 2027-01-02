@@ -1,0 +1,198 @@
+# ==== output s1
+stop-lim-v4 trades $ 2904, own rebuild off by 24.2 $ in 339 trades
+  v4                     lots 2170 x1 2923$ (order 202) x1.5 3782$ (order 287) x2 4537$ (order 369) x3 5523$ (order 519) x4 6123$ (order 658) | strict fill x1 2324 x2 3759 x4 5198
+# ==== output s2
+stop-lim-c trades $ 5879, own rebuild off by -229.8 $ in 991 trades
+  v4                     lots 1872 x1 2543$ (order 202) x1.5 3242$ (order 288) x2 3832$ (order 370) x3 4555$ (order 521) x4 4932$ (order 662) | strict fill x1 2007 x2 3136 x4 4122
+  sticks, borrowed walk  lots 366 x1 -695$ (order 208) x1.5 -1033$ (order 308) x2 -1362$ (order 402) x3 -2004$ (order 563) x4 -2649$ (order 715) | strict fill x1 -666 x2 -1283 x4 -2556
+  sticks, none           lots 1957 x1 3794$ (order 216) x1.5 5268$ (order 304) x2 6305$ (order 365) x3 6556$ (order 384) x4 6807$ (order 404) | strict fill x1 3794 x2 6305 x4 6807
+# ==== output s3
+stop6-lim-c trades $ 9096, own rebuild off by -318.6 $ in 1016 trades
+  v4                     lots 1928 x1 4143$ (order 245) x1.5 5405$ (order 344) x2 6526$ (order 438) x3 8074$ (order 607) x4 9120$ (order 763) | strict fill x1 3361 x2 5583 x4 8120
+  sticks, borrowed walk  lots 360 x1 -620$ (order 252) x1.5 -927$ (order 371) x2 -1236$ (order 482) x3 -1855$ (order 672) x4 -2485$ (order 846) | strict fill x1 -595 x2 -1165 x4 -2404
+  sticks, none           lots 2342 x1 5243$ (order 243) x1.5 7312$ (order 344) x2 8459$ (order 400) x3 8564$ (order 407) x4 8670$ (order 414) | strict fill x1 5243 x2 8459 x4 8670
+# ==== output w1
+== v4 version 4 by size: winners x1|2|4 1.00 1.76 2.97, losers 1.00 1.95 3.78
+var size | year | half month, >=250 500 1000 2500 % (a window = the mean of four grids) | fall half | max (closed), max with open losers, most open $ of equity | calendar months Feb..Dec
+ A F1   |  2923 |  249  49 16 0 0 | 5.6 | 11.3 11.3 2.0x | 163 204 542 626 446 276 293 72 71 53 179
+ A F1.5 |  3782 |  336  54 27 0 0 | 8.0 | 16.5 16.5 3.0x | 210 241 695 812 596 374 380 94 88 74 220
+ A F2   |  4537 |  410  61 35 4 0 | 10.5 | 21.5 21.5 4.0x | 260 273 825 970 731 448 461 116 99 94 259
+ A F4   |  6123 |  540  66 52 17 0 | 21.4 | 42.3 42.3 8.3x | 363 287 1027 1461 1020 646 653 85 112 149 321
+ A G1.5 |     0 |  387  58 33 14 0 | 11.3 | 16.8 16.8 3.2x | 249 245 826 1210 789 430 435 94 76 75 248
+ A G3   |     0 |  522  65 51 16 0 | 19.0 | 31.6 31.6 6.3x | 367 269 1000 1446 995 613 615 87 73 121 303
+ G1.5 sized at the fill 432, at the send 432 (mean of windows)
+# ==== output w4
+share of the prints 1.00 x1: $ 2317, filled 92 % of the $ asked
+share of the prints 1.00 x2: $ 3741, filled 86 % of the $ asked
+share of the prints 1.00 x4: $ 5170, filled 78 % of the $ asked
+share of the prints 0.50 x1: $ 1972, filled 86 % of the $ asked
+share of the prints 0.50 x2: $ 2852, filled 78 % of the $ asked
+share of the prints 0.50 x4: $ 3104, filled 69 % of the $ asked
+share of the prints 0.25 x1: $ 1515, filled 78 % of the $ asked
+share of the prints 0.25 x2: $ 1776, filled 69 % of the $ asked
+share of the prints 0.25 x4: $ 1272, filled 58 % of the $ asked
+share of the prints 0.10 x1: $ 789, filled 66 % of the $ asked
+share of the prints 0.10 x2: $ 481, filled 54 % of the $ asked
+share of the prints 0.10 x4: $ -908, filled 42 % of the $ asked
+# ==== output w2
+== c version 4 by size: winners x1|2|4 1.00 1.74 2.92, losers 1.00 1.96 3.80
+var size | year | half month, >=250 500 1000 2500 % (a window = the mean of four grids) | fall half | max (closed), max with open losers, most open $ of equity | calendar months Feb..Dec
+ A F1   |  5642 |  374  59 44 25 0 | 5.7 | 10.7 10.7 2.4x | 164 309 1093 1178 1332 608 524 0 142 86 205
+ A F1.5 |  7477 |  498  63 49 32 0 | 8.0 | 15.9 15.9 3.5x | 207 399 1440 1571 1755 839 702 1 190 114 259
+ A F2   |  8774 |  605  67 56 36 0 | 10.6 | 21.1 21.1 4.6x | 243 478 1691 1849 2024 1000 841 1 218 126 303
+ A F4   |  9091 |  683  67 55 37 0 | 21.4 | 45.5 45.5 9.5x | 322 444 1678 2150 2092 999 858 -69 253 61 303
+ A G1.5 |     0 |  559  65 53 37 0 | 10.7 | 16.5 16.5 4.0x | 234 426 1625 2043 2052 932 810 -3 183 112 293
+ A G3   |     0 |  675  66 54 37 0 | 18.5 | 32.7 32.7 7.9x | 316 432 1667 2148 2086 988 907 -46 221 62 316
+ B F1   |  5642 |  374  59 44 25 0 | 5.7 | 10.7 10.7 2.4x | 164 309 1093 1178 1332 608 524 0 142 86 205
+ B F1.5 |  7504 |  498  63 49 32 0 | 8.0 | 15.9 15.9 3.5x | 208 398 1452 1572 1755 842 704 1 195 115 263
+ B F2   |  8906 |  601  68 56 37 0 | 10.2 | 21.1 21.1 4.6x | 245 473 1733 1857 2034 1003 874 1 240 132 315
+ B F4   | 10293 |  725  73 58 44 1 | 18.6 | 36.0 36.0 9.5x | 322 482 1955 2246 2186 1140 1088 7 380 101 386
+ B G1.5 |     0 |  595  66 56 40 0 | 10.5 | 16.5 16.5 4.0x | 236 437 1799 2120 2119 974 922 -3 210 114 306
+ B G3   |     0 |  701  71 59 43 2 | 17.0 | 30.0 30.0 7.9x | 316 473 1933 2243 2177 1124 1099 -6 351 87 393
+ C F1   |  5642 |  374  59 44 25 0 | 5.7 | 10.7 10.7 2.4x | 164 309 1093 1178 1332 608 524 0 142 86 205
+ C F1.5 |  7318 |  492  62 48 31 0 | 8.3 | 16.8 16.8 3.6x | 196 387 1422 1576 1771 804 657 -12 172 102 242
+ C F2   |  8768 |  595  65 55 34 0 | 11.2 | 23.0 23.0 4.7x | 227 454 1708 1936 2162 957 769 -25 193 111 276
+ C F4   | 12051 |  830  68 58 42 22 | 23.0 | 59.1 59.1 9.5x | 288 551 2316 3018 3188 1250 977 -152 215 97 302
+ C G1.5 |     0 |  583  65 53 38 19 | 11.3 | 18.6 18.7 4.0x | 224 426 2176 2761 2946 1050 789 -14 166 98 266
+ C G3   |     0 |  815  67 58 42 22 | 20.3 | 37.2 37.2 7.9x | 309 534 2302 3004 3165 1227 988 -82 189 85 306
+ G1.5 sized at the fill 839, at the send 839 (mean of windows)
+# ==== output w3
+== c6 version 4 by size: winners x1|2|4 1.00 1.73 2.84, losers 1.00 1.93 3.67
+var size | year | half month, >=250 500 1000 2500 % (a window = the mean of four grids) | fall half | max (closed), max with open losers, most open $ of equity | calendar months Feb..Dec
+ A F1   |  8766 |  616  83 63 33 0 | 4.3 | 8.3 8.3 2.4x | 252 506 1552 1521 1901 926 580 313 578 248 390
+ A F1.5 | 11790 |  832  96 74 38 5 | 5.8 | 12.0 12.0 3.4x | 336 649 2041 2035 2556 1296 770 423 814 342 526
+ A F2   | 13749 |  986  99 77 49 14 | 7.0 | 15.9 15.9 4.5x | 406 754 2362 2379 2937 1542 899 491 961 395 624
+ A F4   | 15305 | 1066  91 83 54 24 | 15.3 | 33.9 33.9 8.9x | 451 738 2383 2848 3256 1761 921 579 1303 385 681
+ A G1.5 |     0 | 1009  98 76 50 24 | 7.9 | 15.3 15.3 4.0x | 408 698 2485 2762 3224 1626 952 477 1114 367 667
+ A G3   |     0 | 1080  91 82 54 24 | 13.6 | 28.4 28.4 7.9x | 464 731 2390 2838 3245 1748 991 564 1299 368 719
+ B F1   |  8766 |  616  83 63 33 0 | 4.3 | 8.3 8.3 2.4x | 252 506 1552 1521 1901 926 580 313 578 248 390
+ B F1.5 | 11828 |  835  97 74 38 5 | 5.7 | 12.0 12.0 3.4x | 335 651 2054 2036 2563 1299 777 418 820 344 531
+ B F2   | 13929 | 1002  100 77 50 15 | 6.8 | 16.0 16.0 4.5x | 401 762 2404 2389 2964 1547 935 486 991 406 642
+ B F4   | 16667 | 1267  96 84 60 27 | 13.2 | 31.0 31.0 8.9x | 460 817 2676 2944 3407 1894 1136 604 1449 482 798
+ B G1.5 |     0 | 1109  99 77 55 26 | 7.6 | 13.9 13.9 4.0x | 403 736 2659 2824 3304 1732 1045 474 1181 391 695
+ B G3   |     0 | 1281  94 84 58 27 | 12.2 | 26.5 26.5 7.9x | 471 810 2672 2934 3393 1879 1152 587 1430 462 811
+ C F1   |  8766 |  616  83 63 33 0 | 4.3 | 8.3 8.3 2.4x | 252 506 1552 1521 1901 926 580 313 578 248 390
+ C F1.5 | 11536 |  823  92 74 36 4 | 5.9 | 12.6 12.6 3.5x | 321 645 2005 2042 2540 1251 728 403 781 324 497
+ C F2   | 14015 |  994  98 76 48 21 | 7.5 | 16.8 16.8 4.5x | 389 765 2407 2513 3123 1522 855 485 970 387 598
+ C F4   | 20119 | 1331  92 85 66 32 | 14.2 | 36.2 36.2 9.0x | 482 967 3302 3886 4718 2169 1088 633 1516 524 834
+ C G1.5 |     0 | 1157  94 77 54 30 | 8.3 | 15.0 15.0 4.0x | 404 787 3185 3673 4476 1940 914 473 1260 370 677
+ C G3   |     0 | 1324  92 85 65 32 | 13.3 | 28.3 28.3 7.9x | 509 950 3289 3871 4696 2150 1096 622 1516 500 835
+ G1.5 sized at the fill 1368, at the send 1368 (mean of windows)
+# ==== output d1
+== v4 version 4 by size: winners x1|2|4 1.00 1.76 2.97, losers 1.00 1.95 3.78
+deposit D with the order x D/500 (one book): half month $, share of windows at each sum, fall half | max; Sep-Dec months mean
+ A D   500 | half   249 | 250:49% 500:16% 1000:0% 2500:0% | fall 5.6 | 11.3 | Sep-Dec 94 a month
+ A D   750 | half   336 | 250:54% 500:27% 1000:0% 2500:0% | fall 5.8 | 11.3 | Sep-Dec 119 a month
+ A D  1000 | half   410 | 250:61% 500:35% 1000:4% 2500:0% | fall 5.9 | 11.3 | Sep-Dec 142 a month
+ A D  1500 | half   494 | 250:63% 500:48% 1000:15% 2500:0% | fall 6.5 | 11.3 | Sep-Dec 159 a month
+ A D  2000 | half   540 | 250:66% 500:52% 1000:17% 2500:0% | fall 7.0 | 11.3 | Sep-Dec 167 a month
+ A whole year G1.5: half 382, >=1000 1% >=2500 0%, half lost 0.0%
+ A whole year G3: half 554, >=1000 9% >=2500 0%, half lost 0.0%
+ A whole year G5: half 570, >=1000 10% >=2500 0%, half lost 0.0%
+ A whole year G10: half 572, >=1000 9% >=2500 0%, half lost 2.5%
+ A Sep-Dec G1.5: half 95, >=1000 0% >=2500 0%, half lost 0.0%
+ A Sep-Dec G3: half 156, >=1000 1% >=2500 0%, half lost 0.0%
+ A Sep-Dec G5: half 142, >=1000 0% >=2500 0%, half lost 11.2%
+ A Sep-Dec G10: half 142, >=1000 0% >=2500 0%, half lost 8.8%
+# ==== output d2
+== c version 4 by size: winners x1|2|4 1.00 1.74 2.92, losers 1.00 1.96 3.80
+deposit D with the order x D/500 (one book): half month $, share of windows at each sum, fall half | max; Sep-Dec months mean
+ A D   500 | half   374 | 250:59% 500:44% 1000:25% 2500:0% | fall 5.7 | 10.7 | Sep-Dec 109 a month
+ A D   750 | half   498 | 250:63% 500:49% 1000:32% 2500:0% | fall 5.9 | 10.9 | Sep-Dec 141 a month
+ A D  1000 | half   605 | 250:67% 500:56% 1000:36% 2500:0% | fall 6.0 | 11.1 | Sep-Dec 162 a month
+ A D  1500 | half   662 | 250:67% 500:56% 1000:37% 2500:0% | fall 6.5 | 12.1 | Sep-Dec 152 a month
+ A D  2000 | half   683 | 250:67% 500:55% 1000:37% 2500:0% | fall 7.1 | 12.4 | Sep-Dec 137 a month
+ C D   500 | half   374 | 250:59% 500:44% 1000:25% 2500:0% | fall 5.7 | 10.7 | Sep-Dec 109 a month
+ C D   750 | half   492 | 250:62% 500:48% 1000:31% 2500:0% | fall 6.0 | 11.5 | Sep-Dec 126 a month
+ C D  1000 | half   595 | 250:65% 500:55% 1000:34% 2500:0% | fall 6.3 | 12.0 | Sep-Dec 139 a month
+ C D  1500 | half   745 | 250:67% 500:59% 1000:41% 2500:17% | fall 7.1 | 13.7 | Sep-Dec 135 a month
+ C D  2000 | half   830 | 250:68% 500:58% 1000:42% 2500:22% | fall 7.4 | 15.1 | Sep-Dec 115 a month
+ A whole year G1.5: half 742, >=1000 23% >=2500 0%, half lost 0.0%
+ A whole year G3: half 878, >=1000 36% >=2500 0%, half lost 0.0%
+ A whole year G5: half 879, >=1000 37% >=2500 0%, half lost 0.0%
+ A whole year G10: half 793, >=1000 26% >=2500 0%, half lost 1.9%
+ A Sep-Dec G1.5: half 111, >=1000 0% >=2500 0%, half lost 0.0%
+ A Sep-Dec G3: half 86, >=1000 0% >=2500 0%, half lost 0.6%
+ A Sep-Dec G5: half 119, >=1000 0% >=2500 0%, half lost 10.6%
+ A Sep-Dec G10: half 128, >=1000 0% >=2500 0%, half lost 10.0%
+ C whole year G1.5: half 880, >=1000 40% >=2500 0%, half lost 0.0%
+ C whole year G3: half 1037, >=1000 52% >=2500 1%, half lost 0.0%
+ C whole year G5: half 1027, >=1000 52% >=2500 1%, half lost 1.2%
+ C whole year G10: half 1082, >=1000 57% >=2500 1%, half lost 1.2%
+ C Sep-Dec G1.5: half 107, >=1000 0% >=2500 0%, half lost 0.0%
+ C Sep-Dec G3: half 69, >=1000 0% >=2500 0%, half lost 0.6%
+ C Sep-Dec G5: half 92, >=1000 0% >=2500 0%, half lost 9.4%
+ C Sep-Dec G10: half 113, >=1000 0% >=2500 0%, half lost 11.2%
+# ==== output d3
+== c6 version 4 by size: winners x1|2|4 1.00 1.73 2.84, losers 1.00 1.93 3.67
+deposit D with the order x D/500 (one book): half month $, share of windows at each sum, fall half | max; Sep-Dec months mean
+ A D   500 | half   616 | 250:83% 500:63% 1000:33% 2500:0% | fall 4.3 | 8.3 | Sep-Dec 382 a month
+ A D   750 | half   832 | 250:96% 500:74% 1000:38% 2500:5% | fall 4.2 | 8.3 | Sep-Dec 526 a month
+ A D  1000 | half   986 | 250:99% 500:77% 1000:49% 2500:14% | fall 4.3 | 8.5 | Sep-Dec 618 a month
+ A D  1500 | half  1083 | 250:93% 500:82% 1000:53% 2500:24% | fall 4.6 | 9.6 | Sep-Dec 687 a month
+ A D  2000 | half  1066 | 250:91% 500:83% 1000:54% 2500:24% | fall 5.1 | 10.2 | Sep-Dec 737 a month
+ C D   500 | half   616 | 250:83% 500:63% 1000:33% 2500:0% | fall 4.3 | 8.3 | Sep-Dec 382 a month
+ C D   750 | half   823 | 250:92% 500:74% 1000:36% 2500:4% | fall 4.4 | 8.7 | Sep-Dec 501 a month
+ C D  1000 | half   994 | 250:98% 500:76% 1000:48% 2500:21% | fall 4.6 | 8.9 | Sep-Dec 610 a month
+ C D  1500 | half  1224 | 250:96% 500:82% 1000:63% 2500:29% | fall 4.6 | 9.7 | Sep-Dec 762 a month
+ C D  2000 | half  1331 | 250:92% 500:85% 1000:66% 2500:32% | fall 5.0 | 10.3 | Sep-Dec 877 a month
+ A whole year G1.5: half 1277, >=1000 73% >=2500 2%, half lost 0.0%
+ A whole year G3: half 1339, >=1000 78% >=2500 1%, half lost 0.0%
+ A whole year G5: half 1446, >=1000 80% >=2500 2%, half lost 0.0%
+ A whole year G10: half 1330, >=1000 78% >=2500 1%, half lost 0.0%
+ A Sep-Dec G1.5: half 562, >=1000 16% >=2500 0%, half lost 0.0%
+ A Sep-Dec G3: half 731, >=1000 26% >=2500 0%, half lost 0.0%
+ A Sep-Dec G5: half 634, >=1000 21% >=2500 0%, half lost 0.0%
+ A Sep-Dec G10: half 682, >=1000 21% >=2500 0%, half lost 0.6%
+ C whole year G1.5: half 1594, >=1000 83% >=2500 8%, half lost 0.0%
+ C whole year G3: half 1722, >=1000 94% >=2500 8%, half lost 0.0%
+ C whole year G5: half 1770, >=1000 92% >=2500 14%, half lost 0.0%
+ C whole year G10: half 1767, >=1000 90% >=2500 14%, half lost 0.6%
+ C Sep-Dec G1.5: half 584, >=1000 16% >=2500 0%, half lost 0.0%
+ C Sep-Dec G3: half 735, >=1000 26% >=2500 0%, half lost 0.0%
+ C Sep-Dec G5: half 835, >=1000 39% >=2500 0%, half lost 0.0%
+ C Sep-Dec G10: half 851, >=1000 36% >=2500 1%, half lost 0.0%
+== tr-stop-v4.cut year 2904 days+ 213 of 334
+ calendar months 162 204 542 627 443 272 301 70 63 46 175 | median 204 | >=250: 5 >=500: 2 >=1000: 0 of 11
+  all              n 305 median 249  >=250 50% >=500 15% >=1000 0%  worst -16
+  touch Apr-Jun    n 120 median 455  >=250 92% >=500 39% >=1000 0%  worst 198
+  outside Apr-Jun  n 185 median 105  >=250 22% >=500 0% >=1000 0%  worst -16
+  start Aug-Dec    n 124 median 86  >=250 7% >=500 0% >=1000 0%  worst -16
+  blocks of 15 d: median 247 [167..341] | >=250 % 49 [27..72] | >=500 % 5 [0..18] | >=1000 % 0 [0..0]
+  blocks of 30 d: median 232 [142..356] | >=250 % 46 [20..71] | >=500 % 9 [0..26] | >=1000 % 0 [0..0]
+  growth x1 no ceiling: median 317 >=500 27% >=1000 14% >=2500 0% >=5000 0% best 1373 | fall half 7.3 max 11.8
+  growth x1.5 no ceiling: median 533 >=500 52% >=1000 26% >=2500 10% >=5000 0% best 3067 | fall half 10.8 max 17.3
+  growth x3 no ceiling: median 1541 >=500 65% >=1000 55% >=2500 32% >=5000 23% best 22638 | fall half 20.6 max 32.4
+== tr-stop-c.cut year 5879 days+ 246 of 334
+ calendar months 161 314 1154 1247 1385 594 581 3 142 95 202 | median 314 | >=250: 6 >=500: 5 >=1000: 3 of 11
+  all              n 305 median 370  >=250 60% >=500 44% >=1000 25%  worst -17
+  touch Apr-Jun    n 120 median 1221  >=250 100% >=500 88% >=1000 64%  worst 281
+  outside Apr-Jun  n 185 median 158  >=250 35% >=500 16% >=1000 0%  worst -17
+  start Aug-Dec    n 124 median 127  >=250 10% >=500 6% >=1000 0%  worst -17
+  blocks of 15 d: median 486 [265..738] | >=250 % 76 [52..93] | >=500 % 49 [25..73] | >=1000 % 9 [0..25]
+  blocks of 30 d: median 413 [183..793] | >=250 % 66 [38..88] | >=500 % 44 [17..70] | >=1000 % 16 [1..38]
+  growth x1 no ceiling: median 563 >=500 53% >=1000 41% >=2500 26% >=5000 20% best 8973 | fall half 7.8 max 10.1
+  growth x1.5 no ceiling: median 1037 >=500 60% >=1000 51% >=2500 40% >=5000 28% best 39362 | fall half 11.5 max 14.9
+  growth x3 no ceiling: median 4003 >=500 78% >=1000 63% >=2500 57% >=5000 47% best 2606399 | fall half 22.4 max 28.2
+== tr-stop6-v4.cut year 5039 days+ 245 of 334
+ calendar months 223 308 879 790 768 455 398 341 423 248 205 | median 398 | >=250: 8 >=500: 3 >=1000: 0 of 11
+  all              n 305 median 403  >=250 80% >=500 34% >=1000 2%  worst 122
+  touch Apr-Jun    n 120 median 762  >=250 100% >=500 88% >=1000 4%  worst 305
+  outside Apr-Jun  n 185 median 327  >=250 67% >=500 0% >=1000 0%  worst 122
+  start Aug-Dec    n 124 median 335  >=250 65% >=500 0% >=1000 0%  worst 122
+  blocks of 15 d: median 434 [327..561] | >=250 % 87 [68..98] | >=500 % 37 [17..61] | >=1000 % 0 [0..4]
+  blocks of 30 d: median 410 [300..590] | >=250 % 83 [63..97] | >=500 % 36 [13..62] | >=1000 % 0 [0..4]
+  growth x1 no ceiling: median 600 >=500 64% >=1000 33% >=2500 5% >=5000 0% best 3215 | fall half 6.5 max 8.9
+  growth x1.5 no ceiling: median 1111 >=500 82% >=1000 59% >=2500 30% >=5000 9% best 9348 | fall half 9.6 max 13.1
+  growth x3 no ceiling: median 4338 >=500 99% >=1000 90% >=2500 73% >=5000 43% best 164464 | fall half 18.6 max 24.6
+== tr-stop6-c.cut year 9096 days+ 272 of 334
+ calendar months 261 518 1625 1593 1968 943 664 306 570 258 389 | median 570 | >=250: 11 >=500: 7 >=1000: 3 of 11
+  all              n 305 median 643  >=250 87% >=500 63% >=1000 34%  worst 185
+  touch Apr-Jun    n 120 median 1612  >=250 100% >=500 100% >=1000 86%  worst 517
+  outside Apr-Jun  n 185 median 403  >=250 79% >=500 39% >=1000 0%  worst 185
+  start Aug-Dec    n 124 median 319  >=250 69% >=500 28% >=1000 0%  worst 185
+  blocks of 15 d: median 758 [520..1062] | >=250 % 96 [84..100] | >=500 % 74 [52..92] | >=1000 % 32 [12..55]
+  blocks of 30 d: median 665 [414..1167] | >=250 % 93 [79..100] | >=500 % 66 [39..89] | >=1000 % 31 [10..58]
+  growth x1 no ceiling: median 1262 >=500 74% >=1000 57% >=2500 36% >=5000 31% best 29904 | fall half 6.4 max 8.0
+  growth x1.5 no ceiling: median 2744 >=500 88% >=1000 74% >=2500 55% >=5000 37% best 226930 | fall half 9.5 max 11.8
+  growth x3 no ceiling: median 18384 >=500 100% >=1000 95% >=2500 75% >=5000 69% best 80933864 | fall half 18.7 max 22.9
