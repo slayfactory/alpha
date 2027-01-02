@@ -9,7 +9,8 @@
 //! stored 4 ms lots as stored and re-sold by this reader's exits at a flat 4 ms. DOOR may end in `:name,name` to count those
 //! scenarios only. `near10` / `near20`: a crowded send placed 10 / 20 bps nearer the market (read against `hm`). `maker`, counted
 //! only when named: `door`'s entries, the colour exit by a maker's price first (`xdoor/maker.rs`). `parts` /
-//! `partshalf`, the same entries (all; the crowded ones halved) with the colour sale in parts (`xdoor/parts.rs`).
+//! `partshalf`, the same entries (all; the crowded ones halved) with the colour sale in parts (`xdoor/parts.rs`). `e<bp>d<bp>`
+//! (`w6`), counted only when named: version 4's entry at another give-back and distance (`xdoor/entry.rs`, H-666).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -26,6 +27,9 @@ use super::{
     blows, bounce, class, each, stops, walk, Blow, Door, Entry, Out, Sale, Stick, Stops, BOUNCE_MS,
     CROWD, DAY_MS, GRIDS, OURS,
 };
+
+#[path = "entry.rs"]
+mod entry;
 
 #[cfg(test)]
 #[path = "money_tests.rs"]
@@ -55,6 +59,8 @@ struct Scenario {
     /// a crowded send is placed this many bps nearer the market than the strategy's price (the prints' model)
     near: i64,
     plan: Plan,
+    /// `xdoor/entry.rs`: its own send, never a stored lot
+    cell: Option<entry::Cell>,
 }
 
 /// The scenarios of a door `d`.
@@ -80,6 +86,7 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
             exact,
             crowd,
             near: 0,
+            cell: None,
             plan: Plan {
                 arms: arms.iter().map(arm).collect(),
                 busy: busy.clone(),
@@ -107,6 +114,7 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
         exact: true,
         crowd: Crowd::Send,
         near: 0,
+        cell: None,
         plan: Plan {
             arms: maker_arms(),
             busy: busy.clone(),
@@ -119,6 +127,7 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
         exact: true,
         crowd: how,
         near: 0,
+        cell: None,
         plan: Plan {
             arms: parts_arms(),
             busy: busy.clone(),
@@ -133,6 +142,7 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
             exact: crowd == d.crowd,
             crowd: how,
             near: 0,
+            cell: None,
             plan: Plan {
                 arms: stop_arms(),
                 busy: busy.clone(),
@@ -140,7 +150,7 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
             },
         }
     };
-    vec![
+    let mut all = vec![
         maker,
         stop("stop", Crowd::Send, d.crowd),
         stop("stophalf", Crowd::Half, d.crowd),
@@ -160,7 +170,21 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
         one("halfwait", halved, halved, false, Crowd::Send, lim, now),
         one("skip", d, d, true, Crowd::Skip, both, now),
         one("half", d, d, true, Crowd::Half, both, now),
-    ]
+    ];
+    // H-666's cells, counted only when named; `w6`: the crowd waits as long as the first day's dummies
+    for (tail, crowd) in [("", d.crowd), ("w6", CROWD_DUMMIES_MS)] {
+        let door = Door { crowd, ..d };
+        for back in entry::BACKS {
+            for distance in entry::DISTANCES {
+                let name = format!("e{back}d{distance}{tail}");
+                all.push(Scenario {
+                    cell: Some(entry::Cell { back, distance }),
+                    ..one(&name, door, door, false, Crowd::Send, lim, now)
+                });
+            }
+        }
+    }
+    all
 }
 
 /// The arms of the scenario `maker`: the two of `door`, the two measures of the ceiling, the registered cells (`t` = at our best
@@ -427,7 +451,7 @@ impl Money<'_> {
                     1,
                 );
             }
-            for s in self.scenarios {
+            for s in self.scenarios.iter().filter(|s| s.cell.is_none()) {
                 let crowded = s.entry.crowded(tape, signal);
                 let want = if crowded { s.entry.crowd } else { s.entry.calm };
                 // a nearer price is not in any stored table: the model's send takes it
@@ -463,7 +487,7 @@ impl Money<'_> {
         };
         let crowded = self.door.crowded(tape, v.t);
         out.say(&format!("send\t{}\t{}", name_of(stream), label(crowded)), 1);
-        for s in self.scenarios {
+        for s in self.scenarios.iter().filter(|s| s.cell.is_none()) {
             let slow = s.entry.crowded(tape, v.t);
             let want = if slow { s.entry.crowd } else { s.entry.calm };
             let bps = if slow { s.near } else { 0 };
@@ -521,6 +545,9 @@ impl Money<'_> {
                         if listed || still {
                             st.still = !listed;
                             self.model(&mut st, v4, out);
+                            if v4 {
+                                self.cells(&mut st, out);
+                            }
                         }
                     }
                 }
@@ -698,6 +725,7 @@ pub fn run(a: &[String]) -> Result<()> {
         scenarios.retain(|s| {
             !["maker", "parts", "partshalf"].contains(&s.name.as_str())
                 && !s.name.starts_with("stop")
+                && s.cell.is_none()
         });
     } else {
         scenarios.retain(|s| only.contains(&s.name.as_str()));
