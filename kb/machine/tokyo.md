@@ -11,7 +11,8 @@ supersedes: []
 
 Amazon `t3a.micro` in Tokyo, zone `apne1-az4` ([[В-408]]): 2 virtual cores of an EPYC 7571, 943 MB of memory + 2 GB swap (the warm-up's peak
 is above the memory), 10 GB disk, Debian 13 (glibc 2.41, the same as [[srv]]: its binaries run as they are). Fixed address.
-≈ 13.5 $ a month (0.0122 $ an hour, 0.005 $ an hour for the address, ≈ 1 $ for the disk; public price list, 1.01.2027). The account's spending
+≈ 16 $ a month by count: 13.5 $ + ≈ 2.4 $ for processor above the free norm (the bot takes 13 - 14 % of the machine by Amazon's count, the free norm is
+10 %; credits at 0 since 1.01.2027 14:00 UTC; 0.05 $ a vCPU-hour; the sum is a count, not yet a bill). The fixed part: (0.0122 $ an hour, 0.005 $ an hour for the address, ≈ 1 $ for the disk; public price list, 1.01.2027). The account's spending
 line `guard` is 20 $ a month; it has no address to write to, so the sum is looked at by hand (`aws budgets describe-budget`).
 
 Only the bot and its safety program run here. No builds, no downloads, no pages, no second program.
@@ -37,6 +38,8 @@ Measured in the first minutes (1.01.2027, 10:31 - 10:32 UTC, build 5a6bccc7d): a
 ## Pitfalls
 
 - The key's private half was made here (`/home/bot/ed.pem`) and never leaves the machine; only the public text goes to the exchange.
+- **The credits' mode stays `unlimited`; never `standard`**: with the credits at 0 it would cut both cores to 10 % and the bot would hear late.
 - The cores are shared in bursts: a core held at full load spends the credits, so no `--spin` here.
 - The clock is Amazon's own (`169.254.169.123` in `/etc/chrony/conf.d/amazon.conf`), the public pool is off.
+- The timers `apt-daily`, `apt-daily-upgrade` and `man-db` are off since 2.01.2027 03:50 UTC.
 - Updates by themselves are removed: a reboot is made by hand, with nothing held.
