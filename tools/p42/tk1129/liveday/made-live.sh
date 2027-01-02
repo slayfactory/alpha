@@ -22,3 +22,12 @@ sed -n '/== live orders beside/,/^orders /p' "$W/made/2026-12-31/live.txt" | hea
 sed -n '/== live orders beside/,$p' "$W/made/2026-12-31/live.txt" | grep -E '^orders |STEP'
 sed -n '/== live vs engine/,/== live orders/p' "$W/made/2026-12-31/live.txt" | head -30
 grep -E 'lines of|record of|wall' "$W/made/day.log"
+# the page's reader over the made day: its JSON and charts, then what the charts of the day say
+P=$W/made/page
+mkdir -p "$P/run" "$P/out" "$P/tape"
+cp -r "$R" "$P/run/live"
+timeout 45 "$W/target-head/release/alpha-botpage" --srv /root/tk1129-dry --run "$P/run" --out "$P/out" --cmp "$W/made/cmp" \
+  --tape "$P/tape" --store /dev/shm/tk1125-day31/store --every 1 || true
+echo "charts: $(ls "$P/out/charts/live" | wc -l)"
+cat "$P"/out/charts/live/*.json | grep -o '"why":"[^"]*"' | sort | uniq -c
+cat "$P"/out/charts/live/*.json | grep -o '"bt":{[^}]*}' | grep -o '"[^0-9"{}\[\]:,]*"\]' | sort | uniq -c
