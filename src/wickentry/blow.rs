@@ -103,6 +103,9 @@ pub struct BlowCfg {
     pub arrival_first: bool,
     /// `wx`: which extreme of the wave gets the order; 1 = the first (the stored form), 2 = the next one, 12 = both in turn
     pub wx: u8,
+    /// `xf=1` (H-653): the lot's stop share reads the extreme known at the news of the fill (`move_at_fill`), not the one the order was sent
+    /// at; the lot's size stays that of the send
+    pub stop_at_fill: bool,
     /// `bh=1`: our own order or lot, not the quiet time, keeps a side from the next blow
     pub state: bool,
     /// `bh=2` (with `state`): after a stop the side also waits for the turn of the lot's exit MACD
@@ -143,6 +146,7 @@ impl BlowCfg {
         whole: false,
         hold_ms: 0,
         news_ms: None,
+        stop_at_fill: false,
         wait_ms: 0,
         mark: 0.0,
         arrival_first: false,
@@ -729,6 +733,31 @@ pub(crate) fn max_1s(t: &[i64], p: &[f64], from: usize, to: usize, sd: f64) -> f
         }
     }
     top
+}
+
+/// `xf=1`: the move of the order `(t_blow, sd, ref_p, ext)`, reference price to the furthest print from the blow's print to the ms of the fill `ie`, that ms
+/// included: what the robot knows when the news of the fill reaches it. Never under the move the order was sent with.
+#[must_use]
+pub(crate) fn move_at_fill(
+    t: &[i64],
+    p: &[f64],
+    (t_blow, sd, ref_p, sent_ext): (i64, f64, f64, f64),
+    ie: usize,
+) -> f64 {
+    let Some(&end) = t.get(ie) else {
+        return ((sent_ext - ref_p) / ref_p).abs();
+    };
+    let from = t.partition_point(|&x| x < t_blow);
+    let mut ext = sent_ext;
+    for (&tk, &pk) in t.iter().zip(p).skip(from) {
+        if tk > end {
+            break;
+        }
+        if sd * (pk - ext) < 0.0 {
+            ext = pk;
+        }
+    }
+    ((ext - ref_p) / ref_p).abs()
 }
 
 /// The order price for an extreme `ext`: `bo` beyond it, on the tick away from the market; under zero (PS-1515) `|bo|` short of it, nearer to the

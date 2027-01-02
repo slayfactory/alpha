@@ -1,8 +1,8 @@
 //! TK-1125, the entry on a blow (`blow.rs`) and the stop from the average entry (`sr=a`): hand tapes, each built so that the rule it names decides the outcome.
 
 use super::blow::{
-    blow_fills, second_fill, state_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone, Side, With,
-    BLOW_RUNG, BLOW_RUNG2, BLOW_RUNG_NEXT,
+    blow_fills, move_at_fill, second_fill, state_fill, BlowCfg, BlowCtx, BlowFill, BlowOrder, Gone,
+    Side, With, BLOW_RUNG, BLOW_RUNG2, BLOW_RUNG_NEXT,
 };
 use super::engine::{
     crossed_entry_fee, gen_blow, gen_counted, net_sets, taker_entry_fee, Fill, Ledger, Params,
@@ -2554,4 +2554,14 @@ fn a_post_only_send_the_print_refused_rests_and_fills_unless_the_quote_crosses()
     let (fills, orders) = flight_quote(4, &[2_200], &rest);
     assert_eq!(orders.first().map(|o| o.rejected), Some(1));
     assert_eq!(fills.first().map(|f| f.price), Some(93.8));
+}
+
+/// H-653: the stop's move at the fill takes the extreme of every print up to the fill's ms, that ms included, and never a later one.
+#[test]
+fn move_at_fill_reads_to_the_fills_ms() {
+    let t = [1_000, 2_000, 2_005, 2_009, 2_009, 2_010];
+    let p = [100.0, 94.0, 96.0, 97.0, 92.0, 90.0];
+    let o = (2_000, 1.0, 100.0, 94.0);
+    assert!((move_at_fill(&t, &p, o, 2) - 0.06).abs() < 1e-12);
+    assert!((move_at_fill(&t, &p, o, 3) - 0.08).abs() < 1e-12);
 }

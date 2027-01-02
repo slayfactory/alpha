@@ -1,0 +1,13 @@
+kind	arm	side	month	fall_pct	risk_reward	usd	lots
+row	w20	all	-	6.04	1.69	197.5	85.8
+month	w20	all	202602	6.04	1.69	197.5	85.8
+row	w20	long	-	3.98	1.58	118.3	43.0
+month	w20	long	202602	3.98	1.58	118.3	43.0
+row	w20	short	-	3.39	1.78	79.1	42.8
+month	w20	short	202602	3.39	1.78	79.1	42.8
+row	x8	all	-	6.21	1.61	189.1	85.8
+month	x8	all	202602	6.21	1.61	189.1	85.8
+row	x8	long	-	3.67	1.55	113.0	43.0
+month	x8	long	202602	3.67	1.55	113.0	43.0
+row	x8	short	-	3.87	1.66	76.2	42.8
+month	x8	short	202602	3.87	1.66	76.2	42.8
