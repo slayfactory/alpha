@@ -34,5 +34,6 @@ $BIN/alpha-rows --threads 4 --extra --one-deposit $BLOWS --rows $O/rows.txt $(fi
 $BIN/alpha-rows --threads 4 --extra --trades $BLOWS --rows $O/rows-day.txt $(files 2026-12-19) > $O/out/day.tsv 2> $O/day.err || { tail -20 $O/day.err; exit 1; }
 echo "wall rows $(( $(date +%s) - s )) s"; s=$(date +%s)
 # versions 1 - 4 by the page's counter (`versions.sh`) -> out/v<b>-year.tsv
-W=$DAY bash $GLUE/versions.sh $F $L
+# NO_VERSIONS=1: `day.sh` has counted them already
+[ -n "${NO_VERSIONS:-}" ] || W=$DAY bash $GLUE/versions.sh $F $L
 echo "wall rows-versions $(( $(date +%s) - s )) s"; echo ROWS-DONE
