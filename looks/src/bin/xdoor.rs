@@ -45,6 +45,8 @@ mod late;
 mod maker;
 #[path = "xdoor/money.rs"]
 mod money;
+#[path = "xdoor/month.rs"]
+mod month;
 #[path = "xdoor/parts.rs"]
 mod parts;
 
@@ -1082,6 +1084,7 @@ fn main() -> Result<()> {
         Some((mode, rest)) if mode == "late-sum" => late::sum(rest),
         Some((mode, rest)) if mode == "money" => money::run(rest),
         Some((mode, rest)) if mode == "money-count" => money::sum(rest),
+        Some((mode, rest)) if mode == "month" => month::run(rest),
         Some((mode, rest)) if mode == "anchor" => anchor::run(rest),
         Some((mode, rest)) if mode == "maker-sum" => maker::sum(rest),
         Some((mode, rest)) if mode == "gap" => money::gap(rest),
@@ -1091,7 +1094,7 @@ fn main() -> Result<()> {
             top(arm, files)
         }
         _ => {
-            bail!("xdoor run|late|late-sum|money|money-count|anchor|maker-sum|gap|gap-sum|top ...")
+            bail!("xdoor run|late|late-sum|money|money-count|month|anchor|maker-sum|gap|gap-sum|top ...")
         }
     }
 }
