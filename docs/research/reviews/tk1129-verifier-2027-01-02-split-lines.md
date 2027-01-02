@@ -1,4 +1,100 @@
-# TK-1129 verifier: `lines split`, second reading, 2 January 2027
+# TK-1129 verifier: `lines split 2+ours`, third reading, 2 January 2027
+
+**LAND `t3/tk1129-split-lines` @ `f84d104aad8f3523b35f03595f78422aed4f2f12`.** The third copy stood every attack: no print taken twice, none lost in silence, and a trade goes on unchanged when its group's pair dies under `ours`. Two things to add to the page, neither holds the landing: which line the pair rule means (section 2) and the cause of the 233 ms (section 2, found).
+
+- Scope vs owner words: «над посмотреть сколько реально очередь задержки и все прочее и вытащить попробовать максимальный профил» - the fifth line is the yardstick for the queue; it adds no rule to the trade, and the setting stays off until it is written.
+- Speed first: base 41 min, the executor's pass. Only `be55b018c..f84d104aa` was read. Attacks ran side by side on srv, 1 - 2 min a seed block; the joined walks took 6.3 min in one piece. CI was read, not rerun. Nothing was touched in Tokyo.
+- GC 53239995208 and Quality 53239995075: success on the head. Merging with master `5865ba332` gives no conflict.
+
+## 1. The third copy
+
+Attacks: `kb/task/TK-1129/split-three-attack.rs.txt` (made exchange, real sockets) and `split-three-joined.py.txt` (the whole program, its order hands and the safety program).
+
+**Random cuts.** Each line says the same prints at its own pace, is cut with what it has not said yet, and comes back. 20 seeds, 2 and 4 groups, 4 300 - 5 200 prints each, 59 - 87 cuts, 1 to 1 000 prints of a coin in one millisecond, `ours` slow in every second seed.
+
+| what | count |
+|---|---|
+| a print taken twice, by the log or by the core | 0 |
+| a coin's prints given to the core backwards in time | 0 |
+| a print nobody said, not inside a told hole | 0 |
+| a print come too late and withheld, not inside a told hole | 0 |
+| a coin open while all three of its lines are gone | 0 |
+| a mark left on at the end | 0 |
+| said by a line, not taken | 0, but for the two cases below |
+
+- **Older than the first print heard of the coin** (7 prints, one seed): by design, all coins are in their warm-up then.
+- **My harness, not the program** (10 prints, two seeds): it handed over a new line in the same millisecond the old one was cut, before that was read out. Four of the ten were traced: inside a told hole, so the coin was blind and said so (the other six came before I counted that). A test of this one move loses 5 of 16 with `ours` and without it alike, in a told hole both times. With the old line read out first: 0. In life a new connection takes a TLS handshake, and the old one is read every turn.
+
+**The moments asked about:**
+
+| moment | what happens |
+|---|---|
+| `ours` alone dies | nothing is said, nothing is shut |
+| then a pair | its group is shut, alarm |
+| a line of the pair returns, `ours` still gone | open |
+| `ours` returns with the pair gone | open, the plain line |
+| all three gone with a hole open, `ours` back within 2 s | the coin stays marked; at 2 s the hole is told, then it is open |
+| `ours` stands first, no pair yet | the plain line «both its own lines are gone», for lines that never stood. Not an alarm. The slots open in order 0 - 4, so it comes only if a group's line fails to open at the start |
+| the pair gone, `ours` stands and says nothing | 14.6 s until the group is shut, as for a silent pair |
+
+**A whole trade** with the pair cut at 20.0, 52.2, 53.18, 53.195, 53.196, 53.197, 53.198, 53.2 and 53.24 s (entry, fill, hold), cut and back within 2 and 60 ms, `ours` alone cut, `ours` cut after the pair came back: **17 of 17 give the same four orders, the same stops taken off, no alarm.**
+
+**Without `+ours`:** the built programs, old and new, over the made exchange with one line cut. `split 2` against `be55b018c`; `full+ours` and `ours` against Tokyo's build (`0ce6b0f88`): the same requests and the same subscriptions in all three (18, 15, 15), the same words at the end. By reading, every new branch needs a slot after the groups', which an even number of lines does not have.
+
+Their own new tests pass: 2 in `split.rs`, 3 in `lines.rs`, 5 in `no_alloc.rs`.
+
+## 2. The page
+
+**My text was taken rightly**, the 14.8 s repair and the page's phrase («входы по ней закрыты, пока линия не вернётся») too.
+
+**The pair rule can be read from the file as written.** Tried on the executor's own five-line file (`split-three-read.py.txt`): no column is missing. `late_p50_ms` is of all prints of a line, not of the first copies, so `first_share` with its third copy does not enter. `first_share` is right there: in 293 of 293 seconds the groups' two parts and `ours` add up within the rounding.
+
+**But the text leaves two choices open, and an open choice is made after the numbers are seen.** They are fixed here, before the first storm; put them into § 5 at the next touch:
+
+> - **Which line is the one:** lines 0 and 2 against line 4, the two weighed by their `prints` of that second; then the same with lines 1 and 3. **Both must pass.** A storm second has `first` summed over the five lines of 7 000 or more. A line's usual is its middle `late_p50_ms` in that day's seconds with `first` under 1 500.
+> - **The blank inside the same file:** line 0 against line 1, and line 2 against line 3, by the same count. They ask for the same names, so if they too part by 8 of 10 and 10 ms, it is the address and not the bytes, and there is no word. `ours` sits on one address for a day, and a slow one would pass for a gain in all ten storms.
+
+**The 233 ms is not «one print in five minutes», and its cause is now known.** In the first minute 1 % of the prints were over 221 ms (`inside_p99_us` 221 337). Over the five runs 96 line-seconds have a print over 100 ms in the socket, and **all 96 have segments out of order** (`ooo` above 0); of the other 6 121 only 52 have any. A segment lost on the road from Japan to Germany holds all behind it for one more round trip, about 230 ms. So it is the road, neither the program nor the third line. Tokyo's longest in 914 minutes is 52 ms, none over 100.
+
+**One cost the page does not say.** In the four full minutes side by side `inside_p50_us` is 1.05 - 1.15 of `full+ours`, and `inside_p99_us` 1.15 - 1.93 (middle 1.7). Microseconds against the 16 ms of a refused entry, but it moves the limits below.
+
+## 3. The switch in Tokyo, `lines split 2+ours` with `own_stop limit`
+
+**Ready**, in a quiet hour, no lot held, after the crowd-dummies branch has its own reading. The settings line goes in with the new build: an older program refuses it.
+
+**The first 10 minutes** (whole list; **bold** = changed since the last one):
+
+1. At the start, on stdout: `group 0: N coins, M trades in the last 24 h` and the same for group 1, the two M near each other, none `0 trades`; **`5 connections`**. `DIR/groups.tsv` is new.
+2. Minute 1, in `events-DATE.log`: **five** times `connection … Up`, 0 to 4. No line `alarm` + `group 0|1: both lines gone`, nothing about «обе линии одной группы» on the page.
+3. **The plain line `group g` + `both its own lines are gone: its coins are open on the line ours`** is no reason to go back: entries go on. `a line stands again` must follow in some 2 s. **No return in 60 s = look at the addresses; go back only if it repeats in the first 10 minutes.** The alarm itself now means all three lines are gone: no return in 60 s = go back.
+4. `lines-DATE.tsv`: **five rows a second**: `g0` twice, `g1` twice, `ours` once; **five different addresses if the name gives as many**. **`first_share` of a pair no longer adds up to 1:** what is missing is what `ours` brought first (11 % on srv). Write down `bytes` of `g0` against `g1`; **`ours` near their sum**.
+5. `minutes-DATE.tsv`: `inside_p50_us` **45 - 76 since 21:00 UTC, 50 - 85 expected**, back if over 100 three minutes running. `inside_p99_us` **127 - 577 now, up to about 1 000 expected, back if over 1 000 three minutes running** (was 700). `missing`, `ring_lost`, `bad` 0. **`again` is twice `prints`**, not once: two spare copies.
+6. Memory of the bot 156 MB (**some 5 MB more by srv**), back if over 250 MB or swap grows.
+7. The processor, command below, at minute 1 and minute 11.
+8. Minute 18 and later: the warm-up is over and entries come again.
+
+```
+P=$(pgrep -x alpha-bot-live); T=$(dirname $(grep -lx bot-engine /proc/$P/task/*/comm)); date -u +%T; cut -d' ' -f14,15 $T/stat
+```
+
+Twice, 600 s apart; the growth of the two numbers together, over 600, is the share in per cent.
+
+| the first thread's share of a core | share | growth in 600 s |
+|---|---|---|
+| now, `full+ours`: a calm minute, and the mean of 2.5 h | 6.9 %, 8.5 % | 4 150, 5 100 |
+| **expected, by srv's ratio of these very two settings, 1.42** | **10 - 12 %** | **5 900 - 7 300** |
+| **write down and measure again at minute 21** | **15 - 18 %** | **9 000 - 10 800** |
+| **go back** | **over 18 %** | **over 10 800** |
+
+The old limit of 15 % was for `split 2` without `ours` and would sit 3 points over the expected. 18 % is mine: half as much again as the upper expected. It holds for an ordinary flow. In a storm the thread reads no more than today: 1.44 of `full`'s bytes against 1.48.
+
+**Processor credits:** some 3 points of one core more are 2 credits an hour, so the loan grows by about 6 an hour instead of 4 and reaches the paid 288 in about a day and a half. By my memory of the price list that is some 0.1 $ a day. The mode stays `unlimited`; never `standard`.
+
+**The way back:** `lines full+ours` and one restart, no lot held; 17 minutes without entries. Back to an older program: the settings line first.
+
+---
+
+# Second reading, of `be55b018c` (2 January 2027)
 
 **RETURN `t3/tk1129-split-lines` @ `be55b018cab2d30c0219bd993fe36c9d1da0449b`, for one paragraph of its page.** The new reading rule calls it a gain with no split at all: in 11 of 11 storms. The code, the alarm and the switch need nothing more; the text to put in is below.
 

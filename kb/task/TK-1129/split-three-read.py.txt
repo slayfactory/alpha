@@ -1,0 +1,55 @@
+# TK-1129 verifier, 2 January 2027. Part 1: the pair rule of lines.md section 5 from a lines file (arguments: file, least `first`).
+# the pair rule of lines.md section 5, read from the file as written; no column beside the file's own
+import sys, csv, statistics as st, collections
+rows=list(csv.DictReader(open(sys.argv[1]),delimiter='\t'))
+least=int(sys.argv[2])
+by=collections.defaultdict(dict)
+for r in rows: by[r['time_utc']][int(r['line'])]=r
+n=len(by); print('seconds',n,'lines',collections.Counter(r['listen'] for r in rows), {l:sorted({r['address'] for r in rows if int(r['line'])==l}) for l in range(5)})
+def sec(t): h,m,s=t.split(':'); return int(h)*3600+int(m)*60+int(s)
+bad=0
+for t,ls in by.items():
+    f={l:int(r['first']) for l,r in ls.items()}
+    tot=sum(f.values())
+    # a pair's shares and what ours brought for its coins
+    left=0
+    for g in (0,1):
+        for l in (2*g,2*g+1):
+            if l in ls and f[l]:
+                left+=0
+    sh={l:float(r['first_share']) for l,r in ls.items()}
+    if 4 in ls and tot and abs(sh[4]-f[4]/tot)>0.0006: bad+=1
+print('seconds where the ours share is not of all firsts:',bad)
+usual={l:st.median(float(r['late_p50_ms']) for r in rows if int(r['line'])==l) for l in range(5)}
+print('usual',usual)
+storms=[]
+for t in sorted(by,key=sec):
+    ls=by[t]
+    if sum(int(r['first']) for r in ls.values())<least: continue
+    if storms and sec(t)-sec(storms[-1][-1])<60: storms[-1].append(t)
+    else: storms.append([t])
+for name,pick in (('lines 0,2',(0,2)),('lines 1,3',(1,3)),('lines 0,3',(0,3)),('the quicker of two',None)):
+    out=[]
+    for s in storms:
+        d=[]
+        for t in s:
+            ls=by[t]
+            if 4 not in ls: continue
+            o=float(ls[4]['late_p50_ms'])-usual[4]
+            num=den=0
+            for g in (0,1):
+                c=[l for l in ((2*g,2*g+1) if pick is None else (pick[g],)) if l in ls]
+                if not c: continue
+                x=min(float(ls[l]['late_p50_ms'])-usual[l] for l in c); w=int(ls[c[0]]['prints'])
+                num+=x*w; den+=w
+            if den: d.append(o-num/den)
+        if d: out.append(st.median(d))
+    if out: print(name,'storms',len(out),'split quicker in',sum(x>0 for x in out),'middle ms',round(st.median(out),2),[round(x,1) for x in out][:14])
+
+# ---- Part 2 (a program of its own): seconds of a line with a print over 100 ms inside, and segments out of order in them
+import csv,sys,collections
+for p in sys.argv[1:]:
+    rows=list(csv.DictReader(open(p),delimiter='\t'))
+    big=[r for r in rows if float(r['sock_max_us'])>100000]
+    print(p.split('/')[-3],'line seconds',len(rows),'with sock_max over 100 ms',len(big),'| of them ooo>0:',sum(int(r['ooo'])>0 for r in big),'| ooo>0 among the rest:',sum(int(r['ooo'])>0 for r in rows if float(r['sock_max_us'])<=100000))
+    for r in big[:8]: print('   ',r['time_utc'],r['line'],r['listen'],'prints',r['prints'],'first',r['first'],'sock p50/p99/max',r['sock_p50_us'],r['sock_p99_us'],r['sock_max_us'],'late p50/max',r['late_p50_ms'],r['late_max_ms'],'ooo',r['ooo'],'rcv',r['rcv_space'])

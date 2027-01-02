@@ -1,0 +1,106 @@
+# TK-1129 verifier, 2 January 2027: bot/live/tests/join.rs of f84d104aa with a fifth line (`ours`); the whole trade with the pair of
+# the lot's group, or `ours`, cut and given back at 17 moments of it: orders, stops and alarms as in the uncut one.
+import sys
+p=sys.argv[1]
+s=open(p,encoding='utf-8').read()
+def sub(a,b):
+    global s
+    assert s.count(a)==1,(a,s.count(a))
+    s=s.replace(a,b)
+sub('            sym.insert(OTHER.as_bytes()).unwrap();\n            4\n','            sym.insert(OTHER.as_bytes()).unwrap();\n            5\n')
+sub('    others: Vec<Sender<Vec<u8>>>,\n','    others: Vec<Sender<Vec<u8>>>,\n    spare: Option<Sender<Vec<u8>>>,\n')
+sub('            others: Vec::new(),\n','            others: Vec::new(),\n            spare: None,\n')
+sub('            world.others = vec![world.line(2), world.line(3)];\n','            world.others = vec![world.line(2), world.line(3)];\n            world.spare = Some(world.line(4));\n')
+sub('''        if let Some(feed) = &self.feed {
+            for &(px, taker_buy) in prints {
+                self.id += 1;
+                let bytes = frame(self.id, self.now, px, taker_buy);
+                if let Some(twin) = &self.twin {
+                    twin.send(bytes.clone()).unwrap();
+                }
+                feed.send(bytes).unwrap();
+                sent += 1;
+            }
+        }
+''','''        if CUT.get() == self.now {
+            (self.feed, self.twin) = (None, None);
+        }
+        if CUT_OURS.get() == self.now {
+            self.spare = None;
+        }
+        if BACK.get() == self.now {
+            self.connect();
+            self.twin = Some(self.line(1));
+        }
+        if BACK_OURS.get() == self.now {
+            self.spare = Some(self.line(4));
+        }
+        for &(px, taker_buy) in prints {
+            self.id += 1;
+            let bytes = frame(self.id, self.now, px, taker_buy);
+            let mut any = false;
+            for l in [&self.spare, &self.twin, &self.feed].into_iter().flatten() {
+                l.send(bytes.clone()).unwrap();
+                any = true;
+            }
+            if any {
+                sent += 1;
+            }
+        }
+''')
+sub('''        for line in &self.others {
+            line.send(frame_of(''','''        for line in self.others.iter().chain(&self.spare) {
+            line.send(frame_of(''')
+s+='''
+// ---- the verifier's: the pair of the lot's group dies while `ours` stands, at every step of the trade
+thread_local! {
+    static CUT: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
+    static BACK: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
+    static CUT_OURS: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
+    static BACK_OURS: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
+}
+type Walk = (Vec<String>, Vec<&'static str>, Vec<(u8, bool)>, usize, String);
+/// The whole trade with the lines cut and back at these milliseconds of it (0 = never).
+fn walk(cut: i64, back: i64, cut_ours: i64, back_ours: i64) -> Walk {
+    let (x, wire, saved) = (exchange_of(&[NAME, OTHER]), Arc::default(), Saved::default());
+    let core = program_of(&x, &wire, 7, &saved, Some(OwnStop::Market), &[NAME, OTHER]);
+    let h = START_MS + 1_200_000 - 52_196;
+    let of = |ms: i64| if ms == 0 { 0 } else { h + ms };
+    CUT.set(of(cut));
+    BACK.set(of(back));
+    CUT_OURS.set(of(cut_ours));
+    BACK_OURS.set(of(back_ours));
+    let mut w: World<Program> = World::on_lines(x, wire, core, START_MS, 0, true, true);
+    let h2 = w.open_the_lot();
+    let held = w.held();
+    w.run_ms(100);
+    w.end_the_trade(h2);
+    let orders: Vec<String> = w.orders().iter().map(|o| format!("{o:?}")).collect();
+    let ends = w.told.own_ends.iter().map(|s| &**s).map(|s| if s == "canceled" { "canceled" } else { "other" }).collect();
+    let owns = lock(&w.x).owns.len();
+    (orders, ends, w.told.groups.clone(), owns, format!("held {held} then {} alarms {:?} fired {}", w.held(), w.told.alarms, w.fired))
+}
+#[test]
+fn zj_every_step() {
+    made_key::in_use(|| {
+        let _l = limit(900);
+        let whole = walk(0, 0, 0, 0);
+        println!("WHOLE {whole:?}");
+        let mut bad = 0;
+        for (cut, back, co, bo) in [
+            (20_000, 0, 0, 0), (52_196, 0, 0, 0), (53_182, 0, 0, 0), (53_195, 0, 0, 0), (53_196, 0, 0, 0), (53_197, 0, 0, 0),
+            (53_198, 0, 0, 0), (53_200, 0, 0, 0), (53_240, 0, 0, 0), (53_196, 53_198, 0, 0), (53_195, 53_197, 0, 0),
+            (53_240, 53_300, 0, 0), (0, 0, 20_000, 0), (0, 0, 53_196, 0), (0, 0, 53_240, 53_260),
+            // the pair dies, comes back, then `ours` dies
+            (53_100, 53_190, 53_194, 0), (53_195, 53_199, 53_230, 0),
+        ] {
+            let r = walk(cut, back, co, bo);
+            let same = r.0 == whole.0 && r.1 == whole.1 && r.3 == whole.3 && r.4 == whole.4;
+            bad += usize::from(!same);
+            println!("WALK pair cut {cut} back {back} ours cut {co} back {bo}: same {same} groups {:?}{}", r.2, if same { String::new() } else { format!(" {r:?}") });
+        }
+        assert_eq!(bad, 0);
+    });
+}
+'''
+open(p,'w',encoding='utf-8').write(s)

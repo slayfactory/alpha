@@ -1,0 +1,380 @@
+// TK-1129 verifier, 2 January 2027: the third copy. Appended to bot/live/tests/split.rs of f84d104aa; run on srv:
+//   GRP=2 SEED=1001 [READ_OUT=1] <split test program> zt_three --nocapture ; zt_steps, zt_ours_first, zt_ours_half_open, zt_handed_over_early
+
+// ---- the verifier's: three copies, each line with a lag of its own
+
+/// A print of its own millisecond step: `per` prints of a coin share one millisecond.
+fn trade_at(coin: usize, id: u64, per: u64) -> Vec<u8> {
+    let text = format!(
+        r#"{{"stream":"c{coin}usdt@trade","data":{{"e":"trade","E":{id},"T":{},"s":"C{coin}USDT","t":{id},"p":"1.5","q":"1","X":"MARKET","m":false}}}}"#,
+        1_000_000 + id / per
+    );
+    let mut out = vec![0x81, 126];
+    out.extend_from_slice(&(text.len() as u16).to_be_bytes());
+    out.extend_from_slice(text.as_bytes());
+    out
+}
+
+struct Dice(u64);
+impl Dice {
+    fn of(&mut self, n: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 % n
+    }
+}
+
+/// What the log says of the prints, holes and groups.
+#[derive(Default)]
+struct Told3 {
+    prints: Vec<(u16, u64, i64, bool)>,
+    holes: Vec<(u16, u64, u64)>,
+    groups: Vec<(u8, bool, bool)>,
+}
+fn hear(w: &mut World, t: &mut Told3) {
+    while let Some(r) = w.log.pop() {
+        match r {
+            Rec::Print(p) => t.prints.push((p.coin, p.id, p.t_ms, p.flags & 4 != 0 || p.flags & 8 != 0)),
+            Rec::Hole { coin, from, to, .. } => t.holes.push((coin, from.0, to.0)),
+            Rec::Group { group, shut, spare, .. } => t.groups.push((group, shut, spare)),
+            _ => {}
+        }
+    }
+}
+
+/// Each line says the same prints at its own pace, is cut at random with what it has not said yet, and comes back.
+/// Every id that any line said is taken once; the core hears a coin's prints in the order of their time; an id that no line said,
+/// or one come too old, has told a hole; a coin is marked as long as all three of its lines are gone.
+fn three(groups: usize, per: u64, seed: u64, rounds: usize, slow_ours: bool) {
+    let mut d = Dice(seed);
+    let mut w = World::lines(groups, true);
+    let conns = 2 * groups + 1;
+    let mut t = Told3::default();
+    let mut ids = [0u64; COINS];
+    let mut said: std::collections::BTreeSet<(u16, u64)> = Default::default();
+    let mut queue: Vec<std::collections::VecDeque<(usize, u64)>> = vec![Default::default(); conns];
+    let (mut cuts, mut all_gone, mut pair_gone) = (0, 0, 0);
+    let mut first: [u64; COINS] = [0; COINS];
+    for round in 0..rounds {
+        for _ in 0..1 + d.of(40) {
+            let c = d.of(COINS as u64) as usize;
+            ids[c] += 1;
+            for s in [2 * (c % groups), 2 * (c % groups) + 1, 2 * groups] {
+                if w.says[s].is_some() {
+                    queue[s].push_back((c, ids[c]));
+                }
+            }
+        }
+        for s in 0..conns {
+            // how much of its queue the line says now: none, a part, all
+            let n = match d.of(if slow_ours && s == 2 * groups { 9 } else { 4 }) {
+                0 => queue[s].len(),
+                1 => d.of(queue[s].len() as u64 + 1) as usize,
+                _ if s < 2 * groups => queue[s].len().min(3),
+                _ => 0,
+            };
+            let mut bytes = Vec::new();
+            for (c, id) in queue[s].drain(..n) {
+                bytes.extend(trade_at(c, id, per));
+                said.insert((c as u16, id));
+                if first[c] == 0 {
+                    first[c] = id;
+                }
+            }
+            if let (Some(says), false) = (&w.says[s], bytes.is_empty()) {
+                says.send(bytes).unwrap();
+            }
+        }
+        if d.of(4) == 0 {
+            // one line, a whole pair, or `ours`
+            let who: Vec<usize> = match d.of(4) {
+                0 => vec![2 * groups],
+                1 | 2 => {
+                    let g = d.of(groups as u64) as usize;
+                    vec![2 * g, 2 * g + 1]
+                }
+                _ => vec![d.of(conns as u64) as usize],
+            };
+            for s in who {
+                cuts += usize::from(w.says[s].is_some());
+                w.says[s] = None;
+                queue[s].clear();
+            }
+        }
+        let until = Instant::now();
+        let ms = d.of(12);
+        while until.elapsed() < Duration::from_millis(ms) {
+            w.engine.step();
+        }
+        hear(&mut w, &mut t);
+        for g in 0..groups {
+            let pair = w.says[2 * g].is_none() && w.says[2 * g + 1].is_none();
+            pair_gone += usize::from(pair);
+            all_gone += usize::from(pair && w.says[2 * groups].is_none());
+        }
+        if d.of(3) == 0 {
+            if d.of(3) == 0 {
+                w.settle();
+                // settled: the marks are as the lines stand
+                let mut on = [false; COINS];
+                for &(c, g) in &w.engine.core().gaps {
+                    on[usize::from(c)] = g;
+                }
+                for c in 0..COINS {
+                    let g = c % groups;
+                    let gone = [2 * g, 2 * g + 1, 2 * groups].iter().all(|&s| w.says[s].is_none());
+                    assert!(!gone || on[c], "round {round}: coin {c} open with no line");
+                }
+            }
+            let back: Vec<usize> = (0..conns).filter(|&s| w.says[s].is_none()).collect();
+            // READ_OUT: a cut line is read to its end before the new one of its slot is handed over
+            if std::env::var_os("READ_OUT").is_some() {
+                w.settle();
+            }
+            for s in back {
+                if d.of(2) == 0 {
+                    w.link(s);
+                }
+            }
+        }
+    }
+    // the rest is said, every line back, and the hole clock runs out
+    for s in 0..conns {
+        let mut bytes = Vec::new();
+        for (c, id) in std::mem::take(&mut queue[s]) {
+            bytes.extend(trade_at(c, id, per));
+            said.insert((c as u16, id));
+        }
+        if let (Some(says), false) = (&w.says[s], bytes.is_empty()) {
+            says.send(bytes).unwrap();
+        }
+    }
+    w.settle();
+    for s in 0..conns {
+        if w.says[s].is_none() {
+            w.link(s);
+        }
+    }
+    w.settle();
+    for c in 0..COINS {
+        ids[c] += 1;
+        for s in [2 * (c % groups), 2 * (c % groups) + 1, 2 * groups] {
+            w.says[s].as_ref().unwrap().send(trade_at(c, ids[c], per)).unwrap();
+        }
+        said.insert((c as u16, ids[c]));
+    }
+    let until = Instant::now();
+    while until.elapsed() < Duration::from_millis(2_600) {
+        w.engine.step();
+        hear(&mut w, &mut t);
+    }
+    hear(&mut w, &mut t);
+    let mut taken: Vec<(u16, u64)> = t.prints.iter().map(|p| (p.0, p.1)).collect();
+    taken.sort_unstable();
+    let twice = taken.windows(2).filter(|p| p[0] == p[1]).count();
+    let lowest: Vec<u64> = (0..COINS as u16).map(|c| taken.iter().find(|p| p.0 == c).map_or(0, |p| p.1)).collect();
+    let missing: Vec<_> = said.iter().filter(|x| taken.binary_search(x).is_err()).collect();
+    let over = taken.iter().filter(|x| !said.contains(x)).count();
+    // the core: each once, a coin's in the order of their time
+    let core = &w.engine.core().prints;
+    let mut c2 = core.clone();
+    c2.sort_unstable();
+    let core_twice = c2.windows(2).filter(|p| p[0] == p[1]).count();
+    let mut last = [0u64; COINS];
+    let mut back = 0;
+    for &(c, id) in core {
+        back += usize::from(id / per < last[usize::from(c)]);
+        last[usize::from(c)] = last[usize::from(c)].max(id / per);
+    }
+    // taken but not given to the core: older than what it had; each such and each never said must lie inside a told hole
+    let in_hole = |c: u16, id: u64| t.holes.iter().any(|&(k, a, b)| k == c && a < id && id < b);
+    let withheld: Vec<_> = taken.iter().filter(|x| c2.binary_search(x).is_err()).collect();
+    let quiet_withheld = withheld.iter().filter(|x| !in_hole(x.0, x.1)).count();
+    let never: Vec<(u16, u64)> = (0..COINS)
+        .flat_map(|c| (1..=ids[c]).map(move |id| (c as u16, id)))
+        .filter(|x| !said.contains(x) && x.1 > lowest[usize::from(x.0)])
+        .collect();
+    let quiet_never = never.iter().filter(|x| !in_hole(x.0, x.1)).count();
+    let mut on = [false; COINS];
+    for &(c, g) in &w.engine.core().gaps {
+        on[usize::from(c)] = g;
+    }
+    println!(
+        "THREE groups {groups} per {per} seed {seed} slow {slow_ours}: cuts {cuts} pair gone {pair_gone} all three gone {all_gone}; said {} taken {} twice {twice} missing {} over {over}; core {} twice {core_twice} back in time {back}; withheld {} outside a hole {quiet_withheld}; never said {} outside a hole {quiet_never}; holes {} group lines {} marks left {on:?}",
+        said.len(), taken.len(), missing.len(), core.len(), withheld.len(), never.len(), t.holes.len(), t.groups.len()
+    );
+    if !missing.is_empty() {
+        println!("THREE missing {:?} lowest {lowest:?}", &missing[..missing.len().min(12)]);
+    }
+    let quiet_missing = missing.iter().filter(|x| x.1 > lowest[usize::from(x.0)] && !in_hole(x.0, x.1)).count();
+    println!("THREE seed {seed} said, not taken {} of them outside a told hole {quiet_missing}", missing.len());
+    assert_eq!(quiet_missing, 0);
+    if std::env::var_os("READ_OUT").is_none() {
+        assert!(twice == 0 && over == 0 && core_twice == 0 && back == 0 && quiet_withheld == 0 && quiet_never == 0 && !on.contains(&true));
+        return;
+    }
+    let before: usize = missing.iter().filter(|x| x.1 < first[usize::from(x.0)] || x.1 < lowest[usize::from(x.0)]).count();
+    assert!(twice == 0 && missing.len() == before && over == 0 && core_twice == 0 && back == 0);
+    assert!(quiet_withheld == 0 && quiet_never == 0 && !on.contains(&true));
+}
+
+#[test]
+fn zt_three() {
+    let n = |k: &str| std::env::var(k).unwrap().parse::<u64>().unwrap();
+    let (groups, from) = (n("GRP") as usize, n("SEED"));
+    for seed in from..from + 4 {
+        three(groups, [1, 5, 40, 1000][seed as usize % 4], seed, 250, seed % 2 == 0);
+    }
+}
+
+fn told(w: &mut World, what: &str) {
+    let mut t = Told3::default();
+    hear(w, &mut t);
+    let n = w.engine.core().gaps.len();
+    println!("STEP {what}: groups {:?} holes {:?} want {:b} gaps so far {n} last {:?}", t.groups, t.holes, w.shared.want.load(Relaxed), &w.engine.core().gaps[n.saturating_sub(8)..]);
+}
+
+/// `ours` stands before the groups, and is cut before they ever stood; `ours` alone, then a pair; a hole open over it all.
+#[test]
+fn zt_steps() {
+    let mut w = World::lines(2, true);
+    w.say(&ALL, 5);
+    w.settle();
+    told(&mut w, "all five stand");
+    w.says[4] = None;
+    w.settle();
+    w.say(&ALL, 5);
+    w.settle();
+    told(&mut w, "ours alone is cut");
+    (w.says[0], w.says[1]) = (None, None);
+    w.settle();
+    told(&mut w, "then the pair 0");
+    w.link(0);
+    w.settle();
+    told(&mut w, "line 0 back, ours still gone");
+    w.link(4);
+    w.settle();
+    told(&mut w, "ours back");
+    w.say(&ALL, 5);
+    w.settle();
+    w.heard_once();
+    // a hole open while the pair dies under ours
+    w.ids[0] += 3;
+    w.say(&[0], 1);
+    let until = Instant::now();
+    while until.elapsed() < Duration::from_millis(100) { w.engine.step(); }
+    told(&mut w, "coin 0 lost 3");
+    (w.says[0], w.says[1], w.says[4]) = (None, None, None);
+    let until = Instant::now();
+    while until.elapsed() < Duration::from_millis(300) { w.engine.step(); }
+    told(&mut w, "all three of group 0 gone with the hole open");
+    w.link(4);
+    let until = Instant::now();
+    while until.elapsed() < Duration::from_millis(300) { w.engine.step(); }
+    told(&mut w, "ours back within the 2 s: coin 0 stays marked");
+    let until = Instant::now();
+    while until.elapsed() < Duration::from_millis(2_500) { w.engine.step(); }
+    told(&mut w, "2 s later: the hole is told, coin 0 open");
+}
+
+fn bare_world(groups: usize) -> World {
+    let mut w = World::lines(groups, true);
+    // a fresh engine of the same shape with no line yet
+    let mut sym = Symbols::default();
+    for c in 0..COINS {
+        sym.insert(format!("C{c}USDT").as_bytes()).unwrap();
+    }
+    let shared = Arc::new(Shared::default());
+    let (producer, log) = ring::<Rec>(1 << 15);
+    let (cmds, rx) = sync_channel(16);
+    let of = (0..COINS).map(|c| (c as u16, (c % groups) as u8));
+    w.engine = Engine::new(sym, Ear::default(), producer, shared.clone(), rx, 2 * groups + 1, false).with_split(of);
+    (w.log, w.cmds, w.shared) = (log, cmds, shared);
+    w.says.iter_mut().for_each(|s| *s = None);
+    w
+}
+
+#[test]
+fn zt_ours_first() {
+    let mut w = bare_world(2);
+    w.settle();
+    told(&mut w, "no line at all");
+    w.link(4);
+    w.settle();
+    told(&mut w, "ours first");
+    w.say(&ALL, 3);
+    w.settle();
+    w.heard_once();
+    w.says[4] = None;
+    w.settle();
+    told(&mut w, "ours cut before any pair stood");
+    w.link(0);
+    w.settle();
+    told(&mut w, "line 0");
+    w.link(2);
+    w.settle();
+    told(&mut w, "line 2");
+    let mut w = bare_world(2);
+    w.link(0);
+    w.settle();
+    told(&mut w, "line 0 first of all: group 1 not born");
+    w.link(4);
+    w.settle();
+    told(&mut w, "ours before group 1");
+}
+
+/// The pair gone, `ours` stands and says nothing while the other group talks: after how long is the group shut.
+#[test]
+fn zt_ours_half_open() {
+    let mut w = World::lines(2, true);
+    w.say(&ALL, 10);
+    w.settle();
+    (w.says[0], w.says[1]) = (None, None);
+    w.settle();
+    told(&mut w, "pair gone");
+    let keep = w.says[4].take().unwrap();
+    let from = Instant::now();
+    let (mut shut, mut n) = (None, 0);
+    while from.elapsed() < Duration::from_secs(18) {
+        if from.elapsed() > Duration::from_millis(n * 200) {
+            n += 1;
+            w.say(&[1, 3, 5, 7], 1);
+        }
+        w.engine.step();
+        if shut.is_none() && !w.engine.core().gaps.is_empty() {
+            shut = Some(from.elapsed());
+        }
+    }
+    println!("OURS-HALF-OPEN shut after {shut:?}");
+    told(&mut w, "at the end");
+    drop(keep);
+}
+
+/// The same slot handed a new line before the cut one was read out: what the cut one had still to say is not read when the new
+/// one speaks first. No `ours`, so the same on the head before this branch.
+#[test]
+fn zt_handed_over_early() {
+    for ours in [false, true] {
+        let mut w = World::lines(2, ours);
+        w.say(&ALL, 10);
+        w.settle();
+        // the pair (and ours) says 5 more, is cut, and new lines stand and speak before a single turn
+        w.say(&[0], 5);
+        for s in 0..w.says.len() {
+            if s < 2 || s == 4 {
+                w.says[s] = None;
+                w.link(s);
+            }
+        }
+        w.say(&[0], 1);
+        std::thread::sleep(Duration::from_millis(200));
+        let until = Instant::now();
+        while until.elapsed() < Duration::from_millis(2_600) {
+            w.engine.step();
+        }
+        let got = w.engine.core().prints.iter().filter(|p| p.0 == 0).count();
+        println!("EARLY ours {ours}: coin 0 said {} taken {got}", w.ids[0]);
+        told(&mut w, "after");
+    }
+}
