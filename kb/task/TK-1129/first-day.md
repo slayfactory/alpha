@@ -102,3 +102,35 @@ silence. It must be running and have heard the bot. If it is not: «cancel all»
 | 哈基米, 币安人生, 我踏马来了, 牛来, 龙虾 (USDT) | not traded: the requests cannot carry the name | each | a change of code: the name percent-encoded |
 
 A `Mode` alarm names one coin a run, the first of the pool: other coins of the same fault are not in the record.
+
+## 1 January whole: live | dry | backtest (compared 2.01, branch `t3/tk1125-jan01`)
+
+`bot/replay/day.sh` on the chain's day (tables over 31.12 - 1.01, version 4's lots of 1.01 equal to the chain's pass); files
+`/root/tk1129-day/{live,dry}-2027-01-01/` on srv. Live listened from 12:20:34 UTC (4 starts, 692 minutes), dry from 02:26:13.
+
+| 1 January, UTC | live (money, 20 $) | dry | backtest |
+|---|---|---|---|
+| signals (blows the core answered) | 8 | 41 | 43 (the replay of the bot's core, whole day) |
+| sends | 2 | 13 | 15 whole day; 3 from 12:20:34; 14 from 02:26:13 |
+| fills | 1 | 8 | 9 whole day; 2 from 12:20:34; 9 from 02:26:13 |
+| refused: `NotOurs` | 5 | 24 | 28 |
+| refused: `Late` | 1 (RIVERUSDT) | 0 | 0 |
+| refused: `Blind` (after a hole or in a warm-up) | 0 | 4 | 0 |
+| sends with a twin, equal ms and price | 2 of 2 | 13 of 13 sent | - |
+| unexplained beside the engine | 1 (the `Late`) | 0 (with the archive of two coins) | - |
+
+- **Live.** MAGMAUSDT 14:08:00.790 (filled) and PLAYUSDT 21:19:10.145 (unfilled on both sides) have their twins. RIVERUSDT long
+  22:43:04.147 was sent by the backtest only: the bot's own note 43 ms after the signal says `sent: Err(Late)`; the tool prints
+  «STEP (a) STOPS» for it, as it must. MAGMAUSDT: the same fill price 3.33576, 7 ms later; the exit 3.34131 against the
+  backtest's 3.31877 (+67.9 bps for us). We sold 5 coins, the backtest 115: the size is a likely cause, not checked.
+- **Dry, the 6 differences beside the replay** (before the archive was given to the tool):
+  - STARUSDT, four of them, one cause: the dry record has a hole of 4 424 prints 03:12:58 - 03:13:29, the core is `Blind` on the
+    coin for 1 040 s after it. In that time the replay (whole tape) refused the same blows `NotOurs`: 03:18:44 and 03:20:17 are
+    «`Blind` against `NotOurs`»; 03:17:08 stands twice, as a blow not seen on each side (the core's signal 4 ms later and another
+    extreme, 0.05934 against 0.05813 - its prints differ, likely by the hole). No send on either side.
+  - PLAYUSDT 21:19:10.145 and RIVERUSDT 22:43:04.147, sent by the backtest only: the dry record has a hole over each signal on the
+    German connection (PLAYUSDT 1 602 prints 21:18:53 - 21:19:12, RIVERUSDT 8 102 prints 22:42:56 - 22:43:09). The record says the
+    prints were missing at the signal; whether they came late or never it does not show. With `ARCHIVE` holding the two coins'
+    aggTrades the tool names both «hole proven»: 0 unexplained beside the engine.
+  - So by the tool's rule 1.01 of the dry run does **not** count toward the 100 sends (2 of 14 sends not listened to, 14 %);
+    before the archive it had counted 12.
