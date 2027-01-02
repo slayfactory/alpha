@@ -155,3 +155,20 @@ Before: the bot stopped, the account flat with no order and no stop (else the dr
 - **Run again, no fault:** «the level was not touched in 60 s», «no entry was bought in 60 s», «the spare stop did not sell the lot in 60 s», an alarm `Unguarded` (the price passed the level before the stop stood).
 
 Not checked: the exchange's own words for a fired close-all stop; both flags in one command (the code allows it, no test does it); which files lie in Tokyo.
+
+# The repairs of the four pages on one branch (`t3/tk1129-pages-0201`)
+
+**LAND `t3/tk1129-pages-0201` 94dfe8683c89a4cf394fea9788197864e34708d4.** GC 53250199000 and Quality 53250198997: success on this SHA; merges with master ba0c4fbdd cleanly.
+
+Scope vs owner words: «надо разобрать выяснить что нам может помочь хоть где то»: the four pages with the repairs of §§ 1 - 4 above, the second real fill and the Tokyo card; nothing of the bot's road changed (`addr-probe.rs` is a program of its own).
+Speed first: no speed lever; text, a reader's label and glue.
+
+- **Repairs:** every one of §§ 1 - 4 is in the text. 919 | 1 798 $ a ms re-read from `rows-660.tsv` (7 706.3 - 6 787.6; 14 293.8 - 12 495.9).
+- **`first-trade.md`, last section** against `rows-`, `own-stops-`, `events-`, `trigger-prints-2027-01-02.tsv` (order 7): sent +2.4 ms, stops +11 and +8, fill +17, take +441, colour +17 080, 0.4376 $; 1 146 raw prints in -9 … 0; 43 613 coins below 3.26692 in +3 … +9, none at or below it in +10 … +16. The `sends-` file it names lies in Tokyo only; the prints are also in `trigger-prints-`.
+- **`money-by-ms.md`, «42 % against 46 %»** recounted from the stored lots of the door: 3 - 5 % sticks 4 765 of 11 339 = 42.0 %, version 4 4 209 of 9 154 = 46.0 %.
+- **`crowd` in `xlive.rs`:** a kind of its own, counted in the entry's door, with a test; no other place reads the kinds of the dummies.
+- **SRC-010:** all 20 listed lines rewritten; the longest quotes left are 5 - 6 words, besides the exchange's own text. None of the 9 commits of the old branch is an ancestor, and five of the old quotes searched for are in no commit of this one.
+
+Not blocking, for the next text commit: SRC-010 row 4 («not written in our pages») against `tokyo.md`, which now has the timers and the updates; row 8 against `addresses.md`, which has ranked the connections; a double comma at `rest-3.md:18`. The old branch `t3/tk1129-src010-a` is still public with the long quotes.
+
+Not checked: Amazon's figures in `tokyo.md` (13 - 14 %, credits at 0 since 14:00 UTC); only their sum was re-added.
