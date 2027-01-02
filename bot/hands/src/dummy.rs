@@ -7,6 +7,7 @@ use alpha_bot::types::{Coin, Ns, Px, Qty, Side, Usd, E8, NS_IN_MS};
 use alpha_bot_net::clock::now_ns;
 use alpha_bot_wire::DummyWord;
 
+use crate::crowd::Crowd;
 use crate::link::{Link, Maker};
 use crate::pulse::Pulse;
 use crate::{Desk, Hands, Tick, Told, Trouble};
@@ -42,6 +43,8 @@ pub enum Moment {
     Stick,
     /// A stick that turned back and got no entry of ours.
     Bounce,
+    /// A crowd of the coin's prints ([`crate::crowd`]).
+    Crowd,
 }
 
 /// One line of the record of dummies.
@@ -70,6 +73,36 @@ pub struct Shot {
     pub status: &'static str,
     /// The exchange's code of a refusal.
     pub code: i32,
+    /// The coin's raw prints of the 10 ms before; `None` with no `crowd_dummies`: no column.
+    pub prints_10ms: Option<u32>,
+}
+
+impl Shot {
+    /// One nothing has happened to yet.
+    pub(crate) fn new(
+        coin: Coin,
+        side: Side,
+        moment: Moment,
+        sig_ms: i64,
+        prints_10ms: Option<u32>,
+    ) -> Shot {
+        Shot {
+            coin,
+            side,
+            moment,
+            why: "",
+            sig_ms,
+            sent_ns: 0,
+            offset_ns: 0,
+            ack_ms: 0,
+            stream_ms: 0,
+            answer_ns: 0,
+            conn: 0,
+            status: "",
+            code: 0,
+            prints_10ms,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -102,6 +135,8 @@ pub(crate) struct Dummies {
     offset_ns: i64,
     /// The guard is told of the coin before the order is written.
     pub(crate) name_now: bool,
+    /// The setting `crowd_dummies`.
+    pub(crate) crowd: Option<Crowd>,
 }
 
 const NEVER: Ns = Ns::MIN / 2;
@@ -121,6 +156,11 @@ fn since(at: &[Ns], coin: Coin, now: Ns) -> Ns {
 }
 
 impl Dummies {
+    /// No dummy of this coin in the crowd dummies' minute.
+    pub(crate) fn coin_free(&self, coin: Coin, now: Ns) -> bool {
+        since(&self.last_dummy, coin, now) >= crate::crowd::COIN_NS
+    }
+
     /// Shut until a person starts the program again: a trigger dummy has filled.
     pub(crate) fn shut(&mut self) {
         self.off = true;
@@ -268,22 +308,29 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
 impl<M: Maker, P: Pulse> Hands<M, P> {
     /// The setting `dummies`: at most `most` a UTC day, `used` of which an earlier start of this day has sent. `most` 0 = none.
     pub fn dummies(&mut self, most: u32, used: u32) {
+        if most > 0 {
+            self.dummies_made(most, used);
+        } else {
+            self.desk.dummy = None;
+        }
+    }
+
+    pub(crate) fn dummies_made(&mut self, most: u32, used: u32) {
         let coins = self.desk.coins.len();
-        self.desk.dummy = (most > 0).then(|| {
-            Box::new(Dummies {
-                most: most.min(CEILING),
-                day: None,
-                used,
-                off: false,
-                refusals: 0,
-                n: 0,
-                pending: [None; PENDING],
-                last_dummy: vec![NEVER; coins],
-                last_real: vec![NEVER; coins],
-                offset_ns: 0,
-                name_now: false,
-            })
-        });
+        self.desk.dummy = Some(Box::new(Dummies {
+            most: most.min(CEILING),
+            day: None,
+            used,
+            off: false,
+            refusals: 0,
+            n: 0,
+            pending: [None; PENDING],
+            last_dummy: vec![NEVER; coins],
+            last_real: vec![NEVER; coins],
+            offset_ns: 0,
+            name_now: false,
+            crowd: None,
+        }));
     }
 
     pub fn has_dummies(&self) -> bool {
@@ -312,25 +359,26 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         view: Result<(Px, Usd), &'static str>,
         now: Tick,
     ) {
-        if self.desk.dummy.is_none() {
+        let Some(d) = self.desk.dummy.as_deref() else {
+            return;
+        };
+        // `crowd_dummies` alone: a stick sends and writes nothing
+        if d.most == 0 {
             return;
         }
-        let mut shot = Shot {
-            coin,
-            // a falling stick (the core's long) is sold above, a rising one bought below
-            side: lot.other(),
-            moment,
-            why: "",
-            sig_ms,
-            sent_ns: 0,
-            offset_ns: 0,
-            ack_ms: 0,
-            stream_ms: 0,
-            answer_ns: 0,
-            conn: 0,
-            status: "",
-            code: 0,
-        };
+        let prints = d.crowd.as_ref().map(|c| c.count(coin));
+        // a falling stick (the core's long) is sold above, a rising one bought below
+        let shot = Shot::new(coin, lot.other(), moment, sig_ms, prints);
+        self.take(shot, view, now);
+    }
+
+    /// Sends `shot` if all allows, else writes down why not.
+    pub(crate) fn take(
+        &mut self,
+        mut shot: Shot,
+        view: Result<(Px, Usd), &'static str>,
+        now: Tick,
+    ) {
         if let Err(why) = self.shoot(&mut shot, view, now) {
             shot.why = why;
             self.desk.tell(Told::Dummy(shot));
@@ -344,6 +392,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         now: Tick,
     ) -> Result<(), &'static str> {
         let (coin, side) = (shot.coin, shot.side);
+        // a crowd one's caps and paces are asked before it is made ([`crate::crowd`])
+        let stick = shot.moment != Moment::Crowd;
         let open = self.open_for_entries(now) && self.desk.tradable(coin);
         let entry = self.route(false, now.mono);
         let now_ms = self.desk.exchange_ms(now);
@@ -365,7 +415,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         if d.off {
             return Err("off");
         }
-        if d.used >= d.most {
+        if stick && d.used >= d.most {
             return Err("day cap");
         }
         let (last, min_usd) = view?;
@@ -375,7 +425,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         if since(&d.last_real, coin, now.mono) < AFTER_REAL_NS {
             return Err("real order");
         }
-        if since(&d.last_dummy, coin, now.mono) < EVERY_NS {
+        if stick && since(&d.last_dummy, coin, now.mono) < EVERY_NS {
             return Err("coin pace");
         }
         if !open {
@@ -438,8 +488,13 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         if let Some(p) = d.slot(n) {
             p.shot.sent_ns = sent_ns;
         }
-        d.used += 1;
-        mark(&mut d.last_dummy, coin, now.mono);
+        // a crowd one is not in the sticks' count or pace: a stick's own goes first
+        if stick {
+            d.used += 1;
+            mark(&mut d.last_dummy, coin, now.mono);
+        } else if let Some(c) = d.crowd.as_mut() {
+            c.sent(coin, now);
+        }
         // not in the seat's waiting: an order the exchange holds over STUCK_NS would make the connection suspect, and a real entry
         // would find none
         self.desk.limits.count_one(now_ms);

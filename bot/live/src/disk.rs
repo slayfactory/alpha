@@ -14,6 +14,7 @@ use crate::steps::{self, DayCount};
 use crate::trades::{Row, What};
 use alpha_bot::main_loop::Settings;
 use alpha_bot::types::{Note, Side, E8, NS_IN_MS};
+use alpha_bot_hands::crowd::HIGH;
 use alpha_bot_hands::dummy::{Moment, Shot};
 use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::trigger::TrigShot;
@@ -135,9 +136,24 @@ pub fn triggers_sent(dir: &Path, day: i64) -> u32 {
 }
 
 fn sent_lines(path: &Path) -> u32 {
+    count_sent(path, |l| l.split('\t').nth(2) != Some("crowd"))
+}
+
+fn count_sent(path: &Path, counted: impl Fn(&str) -> bool) -> u32 {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let sent = text.lines().filter(|l| l.split('\t').nth(3) == Some("-"));
-    u32::try_from(sent.count()).unwrap_or(u32::MAX)
+    u32::try_from(sent.filter(|l| counted(l)).count()).unwrap_or(u32::MAX)
+}
+
+/// How many crowd dummies the day's record says were sent, at the low level and at the high (by the line's last column).
+pub fn crowd_sent(dir: &Path, day: i64) -> [u32; 2] {
+    let path = dir.join(format!("dummies-{}.tsv", date_of_day(day)));
+    [false, true].map(|high| {
+        count_sent(&path, |l| {
+            let n = l.rsplit('\t').next().and_then(|n| n.parse::<u32>().ok());
+            l.split('\t').nth(2) == Some("crowd") && n.is_some_and(|n| (n >= HIGH) == high)
+        })
+    })
 }
 
 /// How many dummies the record of the exchange's day `day` says were sent.
@@ -620,6 +636,11 @@ impl Disk {
         let moment = match s.moment {
             Moment::Stick => "stick",
             Moment::Bounce => "bounce",
+            Moment::Crowd => "crowd",
+        };
+        let (head, tail) = match s.prints_10ms {
+            Some(n) => ("\tprints_10ms", format!("\t{n}")),
+            None => ("", String::new()),
         };
         let side = match s.side {
             Side::Long => "LONG",
@@ -633,13 +654,17 @@ impl Disk {
         let date = date_of_day(day.day);
         if day.dummies.is_none() {
             let name = format!("dummies-{date}.tsv");
-            day.dummies = Some(Counted::open(&dir, &name, DUMMIES_HEAD)?);
+            day.dummies = Some(Counted::open(
+                &dir,
+                &name,
+                &format!("{DUMMIES_HEAD}{head}"),
+            )?);
         }
         let Some(file) = day.dummies.as_mut() else {
             return Ok(());
         };
         file.line(format_args!(
-            "{name}\t{side}\t{moment}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{name}\t{side}\t{moment}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}{tail}",
             dash(s.why),
             s.sig_ms,
             s.sent_ns,

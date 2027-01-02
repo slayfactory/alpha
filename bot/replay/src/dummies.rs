@@ -24,7 +24,7 @@ const BUCKETS: [(usize, &str); 5] = [
     (500, "200-500"),
     (usize::MAX, ">500"),
 ];
-const KINDS: [&str; 4] = ["stick", "bounce", "real entry", "real exit"];
+const KINDS: [&str; 5] = ["stick", "bounce", "real entry", "real exit", "crowd"];
 
 struct Dummy {
     coin: String,
@@ -40,7 +40,8 @@ fn dummies(text: &str) -> Result<(Vec<Dummy>, BTreeMap<String, usize>)> {
     let (mut sent, mut other) = (Vec::new(), BTreeMap::new());
     for line in text.lines().filter(|l| !l.starts_with("coin\t")) {
         let c: Vec<&str> = line.split('\t').collect();
-        let [coin, _, moment, why, _, sent_ns, offset_ns, ack_ms, stream_ms, answer_ns, _, status, _] =
+        // `prints_10ms` is a column more with `crowd_dummies`
+        let [coin, _, moment, why, _, sent_ns, offset_ns, ack_ms, stream_ms, answer_ns, _, status, _, ..] =
             c[..]
         else {
             continue;
@@ -57,7 +58,11 @@ fn dummies(text: &str) -> Result<(Vec<Dummy>, BTreeMap<String, usize>)> {
         let (at, answer) = (number(sent_ns)?, number(answer_ns)?);
         sent.push(Dummy {
             coin: coin.to_string(),
-            kind: usize::from(moment == "bounce"),
+            kind: match moment {
+                "bounce" => 1,
+                "crowd" => 4,
+                _ => 0,
+            },
             send_us: (at + number(offset_ns)?) / 1_000,
             stamp_ms,
             round_us: (answer > 0).then(|| (answer - at) / 1_000),
@@ -243,6 +248,7 @@ pub fn triggers(text: &str, shots: &str, prints: &str, rtt_us: Option<i64>) -> R
             let coin = word("coin")?;
             let pair = ordinary
                 .iter()
+                .filter(|d| d.kind < 2)
                 .find(|d| d.coin == coin && (send_us..send_us + PAIR_US).contains(&d.send_us));
             if let Some(d) = pair {
                 pairs.push((d.stamp_ms * 1_000 - (d.send_us + rtt / 2), engine));

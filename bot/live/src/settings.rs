@@ -4,6 +4,7 @@
 use crate::address::{Address, Host};
 use alpha_bot::size;
 use alpha_bot::types::{OwnStop, Usd, E8};
+use alpha_bot_hands::crowd::CROWD_CEILING;
 use alpha_bot_hands::dummy::CEILING;
 use alpha_bot_hands::trigger::CEILING as TRIGGER_CEILING;
 use rustls::ClientConfig;
@@ -38,6 +39,8 @@ pub struct Settings {
     pub root_cert: Option<PathBuf>,
     /// Dummy orders a UTC day at most (`dummies.md`); 0 = the key is absent, none.
     pub dummies: u32,
+    /// Crowd dummies a UTC day at most (`dummies.md`); 0 = the key is absent, none.
+    pub crowd_dummies: u32,
     /// Trigger dummies a UTC day at most (`dummies.md`); 0 = the key is absent, none.
     pub trigger_dummies: u32,
     /// `own_stop market|limit`: every lot's stop lies on the exchange from its entry on (`mechanics.md`). Absent or `off` = the
@@ -61,7 +64,7 @@ fn host(value: &str) -> Option<Host> {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        const KEYS: [&str; 16] = [
+        const KEYS: [&str; 17] = [
             "order_usd",
             "max_out_usd",
             "api",
@@ -78,6 +81,7 @@ impl Settings {
             "dummies",
             "trigger_dummies",
             "own_stop",
+            "crowd_dummies",
         ];
         let mut values: [Option<&str>; 16] = [None; 16];
         for line in text.lines().map(str::trim) {
@@ -96,7 +100,7 @@ impl Settings {
                 return Err(format!("settings: {key} twice"));
             }
         }
-        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies, triggers, own] =
+        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies, triggers, own, crowds] =
             values;
         let own_stop = match own {
             None | Some("off") => None,
@@ -177,6 +181,12 @@ impl Settings {
                 .map_err(|_| "settings: trigger_dummies is not a number".to_string())?;
             within("trigger_dummies", v, 1, i64::from(TRIGGER_CEILING))
         })?;
+        let crowds = crowds.map_or(Ok(0), |v| {
+            let v = v
+                .parse()
+                .map_err(|_| "settings: crowd_dummies is not a number".to_string())?;
+            within("crowd_dummies", v, 1, i64::from(CROWD_CEILING))
+        })?;
         let address = |key: &str, value: Option<&str>| {
             value
                 .and_then(host)
@@ -197,6 +207,7 @@ impl Settings {
             full_line,
             own_stop,
             dummies: u32::try_from(dummies).map_err(|_| "settings: dummies")?,
+            crowd_dummies: u32::try_from(crowds).map_err(|_| "settings: crowd_dummies")?,
             trigger_dummies: u32::try_from(triggers).map_err(|_| "settings: trigger_dummies")?,
         })
     }
@@ -313,7 +324,9 @@ mod tests {
         assert!(!s.full_line && !with("lines ours").unwrap().full_line);
         assert!(with("lines full+ours").unwrap().full_line);
         assert!(with("lines all").is_err());
-        assert_eq!(s.dummies, 0);
+        assert_eq!((s.dummies, s.crowd_dummies), (0, 0));
+        assert_eq!(with("crowd_dummies 200").unwrap().crowd_dummies, 200);
+        assert!(with("crowd_dummies 201").is_err() && with("crowd_dummies 0").is_err());
         assert_eq!(with("dummies 300").unwrap().dummies, 300);
         assert!(with("dummies 301").is_err());
         assert!(with("dummies 0").is_err());

@@ -31,6 +31,7 @@ use alpha_bot_wire::recover::{self, List};
 use alpha_bot_wire::send::REQUEST_MAX;
 use alpha_bot_wire::{Account, ClientId, Coins, DummyWord, Heard, Hearer, Limits, Setup, Writer};
 
+pub mod crowd;
 pub mod dummy;
 pub mod keys;
 pub mod lane;
