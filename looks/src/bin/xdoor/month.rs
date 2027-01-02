@@ -8,10 +8,11 @@
 //! anchored lots, `xdoor anchor`), WALK = the engine's stored 4 ms tables (the walk and the ceiling of each send).
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BTreeMap, BinaryHeap, HashMap};
 use std::fmt::Write as _;
 use std::path::Path;
 
+use alpha::breakout::xgrid::xcols::date_of_day;
 use alpha_rows::measure::{book, room, trades};
 use alpha_rows::roads::{Ground, DAY_MS, GRIDS};
 use alpha_rows::spec::{self, Spec};
@@ -62,8 +63,10 @@ impl Mode {
     }
 }
 
-pub const MODES: [Mode; 10] = [
+pub const MODES: [Mode; 12] = [
+    Mode::Fixed(0.7),
     Mode::Fixed(1.0),
+    Mode::Fixed(1.5),
     Mode::Fixed(2.0),
     Mode::Fixed(3.0),
     Mode::Fixed(4.0),
@@ -290,55 +293,83 @@ fn day(t: i64) -> i64 {
     (t + 4 * 3_600_000).div_euclid(DAY_MS)
 }
 
-/// The windows of one arm: per mode, every start day on every grid.
-fn arm(g: &Ground, row: &Spec, first: i64, last: i64) -> Result<Vec<Vec<Month>>> {
-    let sets = g.candidates(row)?;
-    let set = sets.first().context("no candidates")?;
-    let room = room(row);
+/// The orders the row's deposit takes of `mine`, per grid, in time order.
+fn opens<'a>(g: &Ground, row: &Spec, mine: &[&'a Lot]) -> Result<Vec<Vec<Open<'a>>>> {
+    let dealt = book(g, row, mine, &[]);
+    let taken = trades(&dealt, &room(row));
+    let by: HashMap<(u32, &str, i8, i64, bool), &'a Lot> = mine
+        .iter()
+        .map(|&l| {
+            let stick = l.stream != Stream::V4;
+            ((l.grid, l.coin.as_str(), l.sd, l.fill, stick), l)
+        })
+        .collect();
+    let mut out = Vec::new();
+    for grid in GRIDS {
+        let mut opens = Vec::new();
+        for t in taken.iter().filter(|t| t.grid == grid) {
+            let lot = *by
+                .get(&(grid, t.coin, t.sd, t.t_in, t.stick.is_some()))
+                .context("a trade without its lot")?;
+            opens.push(Open {
+                t: t.t_in,
+                lot,
+                brake: t.size / lot.base(),
+            });
+        }
+        opens.sort_by(|a, b| (a.t, &a.lot.coin, a.lot.sd).cmp(&(b.t, &b.lot.coin, b.lot.sd)));
+        out.push(opens);
+    }
+    Ok(out)
+}
+
+/// The windows of one arm: per mode, every start day on every grid (the grids of one start side by side).
+fn arm(g: &Ground, row: &Spec, set: &[&Lot], first: i64, last: i64) -> Result<Vec<Vec<Month>>> {
     let mut out = vec![Vec::new(); MODES.len()];
-    let starts = first..=(last - WINDOW + 1).max(first);
-    for start in starts {
+    for start in first..=(last - WINDOW + 1).max(first) {
         let mine: Vec<&Lot> = set
             .iter()
             .copied()
             .filter(|l| (start..start + WINDOW).contains(&day(l.send)))
             .collect();
-        let dealt = book(g, row, &mine, &[]);
-        let taken = trades(&dealt, &room);
-        let by: HashMap<(u32, &str, i8, i64, bool), &Lot> = mine
-            .iter()
-            .map(|&l| {
-                (
-                    (
-                        l.grid,
-                        l.coin.as_str(),
-                        l.sd,
-                        l.fill,
-                        l.stream != Stream::V4,
-                    ),
-                    l,
-                )
-            })
-            .collect();
-        for grid in GRIDS {
-            let mut opens = Vec::new();
-            for t in taken.iter().filter(|t| t.grid == grid) {
-                let lot = *by
-                    .get(&(grid, t.coin, t.sd, t.t_in, t.stick.is_some()))
-                    .context("a trade without its lot")?;
-                opens.push(Open {
-                    t: t.t_in,
-                    lot,
-                    brake: t.size / lot.base(),
-                });
-            }
-            opens.sort_by(|a, b| (a.t, &a.lot.coin, a.lot.sd).cmp(&(b.t, &b.lot.coin, b.lot.sd)));
+        for grid in opens(g, row, &mine)? {
             for (mode, into) in MODES.iter().zip(&mut out) {
-                into.push(walk(&opens, *mode));
+                into.push(walk(&grid, *mode));
             }
         }
     }
     Ok(out)
+}
+
+/// The whole year on one deposit at each fixed size (mean of the four grids: the size's curve), and what the prints let a
+/// larger order of version 4 be: the share of lots whose ceiling holds `k` orders, the share of the $ asked that fills.
+fn year(g: &Ground, row: &Spec, set: &[&Lot], who: &str) -> Result<()> {
+    let grids = opens(g, row, set)?;
+    for mode in MODES {
+        if let Mode::Fixed(_) = mode {
+            let months: Vec<Month> = grids.iter().map(|o| walk(o, mode)).collect();
+            let usd: f64 = months.iter().map(|m| m.usd).sum::<f64>() / 4.0;
+            println!("year\t{who}\t{}\t{usd:.0}", mode.name());
+        }
+    }
+    let walked: Vec<&Lot> = set.iter().copied().filter(|l| l.walk.is_some()).collect();
+    for k in [1.0, 2.0, 4.0] {
+        let (mut whole, mut sent, mut asked) = (0u32, 0.0, 0.0);
+        for l in &walked {
+            let cap = l.walk.as_ref().map_or(0.0, |w| w.cap);
+            let want = k * l.base();
+            whole += u32::from(cap >= want - 1e-9);
+            sent += cap.max(l.base()).min(want);
+            asked += want;
+        }
+        let n = u32::try_from(walked.len().max(1)).unwrap_or(1);
+        println!(
+            "prints\t{who}\tx{k}\tlots whole {:.0} %\t$ filled {:.0} %\tof {n}",
+            100.0 * f64::from(whole) / f64::from(n),
+            100.0 * sent / f64::max(asked, 1.0)
+        );
+    }
+    Ok(())
 }
 
 /// The value at share `q` of the sorted values, the nearest rank.
@@ -366,9 +397,9 @@ fn share(m: &[Month], f: impl Fn(&Month) -> bool) -> f64 {
 }
 
 const HEAD: &str = "base\tset\tmode\twindows\tworst\tp10\thalf\tp90\tbest\tfall_half\tfall_p90\tfall_max\trr_half\t\
-halved_pct\tlost_pct\tspare_half_pct\tspare_lost_pct\tlots_half\tclamped_pct\tfill_pct";
+halved_pct\tlost_pct\tspare_half_pct\tspare_lost_pct\tlots_half\tclamped_pct\tfill_pct\tworst_start\thalved_starts";
 
-fn line(out: &mut String, who: &str, m: &[Month]) {
+fn line(out: &mut String, who: &str, m: &[Month], first: i64) {
     let usd = sorted(m, |x| x.usd);
     let fall = sorted(m, |x| 100.0 * x.fall);
     let rr = sorted(m, |x| {
@@ -404,6 +435,29 @@ fn line(out: &mut String, who: &str, m: &[Month]) {
         at(&lots, 0.5),
         100.0 * clamped / f64::max(all, 1.0),
         100.0 * sent / f64::max(asked, 1.0),
+    );
+    // four windows a start day, one a grid
+    let start = |i: usize| first + i64::try_from(i / GRIDS.len()).unwrap_or(0);
+    let worst = m
+        .iter()
+        .enumerate()
+        .min_by(|a, b| a.1.usd.total_cmp(&b.1.usd))
+        .map_or(first, |x| start(x.0));
+    let mut halved: BTreeMap<String, u32> = BTreeMap::new();
+    for (i, _) in m.iter().enumerate().filter(|x| x.1.halved) {
+        let month = date_of_day(start(i)).chars().take(7).collect();
+        *halved.entry(month).or_default() += 1;
+    }
+    let halved: Vec<String> = halved.iter().map(|(k, n)| format!("{k}:{n}")).collect();
+    let _ = write!(
+        out,
+        "\t{}\t{}",
+        date_of_day(worst),
+        if halved.is_empty() {
+            "-".to_owned()
+        } else {
+            halved.join(",")
+        }
     );
     for s in SUMS {
         let _ = write!(out, "\t{:.1}", share(m, |x| x.usd >= s));
@@ -447,13 +501,20 @@ pub fn run(a: &[String]) -> Result<()> {
         std::thread::scope(|s| -> Result<()> {
             let running: Vec<_> = chunk
                 .iter()
-                .map(|(base, set, row, g)| s.spawn(move || (base, set, arm(g, row, first, last))))
+                .map(|(base, set, row, g)| {
+                    s.spawn(move || {
+                        let sets = g.candidates(row)?;
+                        let lots = sets.first().context("no candidates")?;
+                        anyhow::Ok((base, set, arm(g, row, lots, first, last)?))
+                    })
+                })
                 .collect();
             for r in running {
-                let Ok((base, set, months)) = r.join() else {
+                let Ok(done) = r.join() else {
                     bail!("a window's thread failed");
                 };
-                results.push((format!("{base}\t{set}"), months?));
+                let (base, set, months) = done?;
+                results.push((format!("{base}\t{set}"), months));
             }
             Ok(())
         })?;
@@ -465,21 +526,15 @@ pub fn run(a: &[String]) -> Result<()> {
     text.push('\n');
     for (who, months) in &results {
         for (mode, m) in MODES.iter().zip(months) {
-            line(&mut text, &format!("{who}\t{}", mode.name()), m);
+            line(&mut text, &format!("{who}\t{}", mode.name()), m, first);
         }
     }
     std::fs::write(out, text).with_context(|| out.clone())?;
-    // the control: the whole year on one deposit at the row's own order, mean of four grids
+    // the control: the year on one deposit (`fixed x1` is the row's own)
     for (base, set, row, g) in &jobs {
         let sets = g.candidates(row)?;
-        let set_lots = sets.first().context("no candidates")?;
-        let dealt = book(g, row, set_lots, &[]);
-        let usd: f64 = trades(&dealt, &room(row))
-            .iter()
-            .map(|t| t.pnl)
-            .sum::<f64>()
-            / 4.0;
-        println!("year\t{base}\t{set}\t{usd:.0}");
+        let lots = sets.first().context("no candidates")?;
+        year(g, row, lots, &format!("{base}\t{set}"))?;
     }
     Ok(())
 }
