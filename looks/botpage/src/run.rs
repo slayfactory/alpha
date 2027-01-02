@@ -118,8 +118,19 @@ struct Blow {
     extreme: i64,
 }
 
+/// The bot's newest count of its coins (`events`, once a minute): how many it watches, how many nothing holds, and how long the
+/// longest warm-up or hole still lasts.
+#[derive(Clone, Copy, Debug)]
+pub struct Census {
+    pub ms: i64,
+    pub coins: i64,
+    pub open: i64,
+    pub left_s: i64,
+}
+
 #[derive(Default)]
 pub struct Run {
+    pub census: Option<Census>,
     pub lots: BTreeMap<(i64, String, bool), Lot>,
     blows: Vec<Blow>,
     ticks: BTreeMap<String, i64>,
@@ -230,6 +241,7 @@ impl Run {
         };
         let rest = f.next().unwrap_or_default();
         match kind {
+            "coins" => self.coins(ms, rest),
             "start" => {
                 self.last_start_ms = self.last_start_ms.max(ms);
                 self.stopped = false;
@@ -249,6 +261,30 @@ impl Run {
             }
             "note" if rest.starts_with("Alarm ") => self.alarm(ms, words(rest)),
             _ => {}
+        }
+    }
+
+    /// `Census { coins: 486, ..., open: 428, ... }`; a line without every number it needs is left out.
+    fn coins(&mut self, ms: i64, text: &str) {
+        let num = |name: &str| -> Option<i64> {
+            let (_, after) = text.split_once(name)?;
+            after.split([',', ' ']).next()?.parse().ok()
+        };
+        let (Some(coins), Some(open), Some(warm), Some(hole)) = (
+            num(" coins: "),
+            num(" open: "),
+            num(" warm_up_left_s: "),
+            num(" hole_left_s: "),
+        ) else {
+            return;
+        };
+        if self.census.is_none_or(|c| c.ms <= ms) {
+            self.census = Some(Census {
+                ms,
+                coins,
+                open,
+                left_s: warm.max(hole),
+            });
         }
     }
 

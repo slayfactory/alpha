@@ -713,3 +713,51 @@ fn the_days_dollars_of_the_backtest_stand_on_the_bots_order() {
     assert_eq!(c["both_bt_usd"].as_f64(), c["both_bot_usd"].as_f64());
     assert_eq!(c["bt_usd"].as_f64(), c["bot_usd"].as_f64());
 }
+
+/// The bot's count of its coins: a line `(seconds after midnight, open, warm-up left, hole left)` of 486.
+fn census(d: &Path, sec: i64, open: i64, warm: i64, hole: i64) {
+    let line = format!(
+        "{}000000\tcoins\tCensus {{ coins: 486, not_traded: 5, no_print: 0, hole: 0, hole_left_s: {hole}, warm_up: {}, warm_up_left_s: {warm}, minutes: 0, minutes_left: 0, open: {open}, silences: 0 }}\n",
+        DAY + sec * 1000,
+        486 - open,
+    );
+    add(d, "events-2027-01-01.log", &line);
+}
+
+#[test]
+fn the_page_is_told_how_many_coins_can_trade() {
+    let d = dir("census");
+    add(
+        &d,
+        "minutes-2027-01-01.tsv",
+        "minute_utc\tprints\n00:10\t1\n",
+    );
+    let at = |sec: i64| read(&d, true, DAY + sec * 1000);
+    // no line: not known, never open
+    assert_eq!(at(600)["coins"], Value::Null);
+    // warm-up: the seconds left run down with the reader's clock
+    census(&d, 600, 0, 276, 0);
+    assert_eq!(
+        at(610)["coins"],
+        serde_json::json!({"open": 0, "of": 486, "left_s": 266})
+    );
+    // part open, the longest wait is a hole's
+    census(&d, 660, 428, 36, 90);
+    assert_eq!(
+        at(660)["coins"],
+        serde_json::json!({"open": 428, "of": 486, "left_s": 90})
+    );
+    census(&d, 720, 486, 0, 0);
+    assert_eq!(at(725)["coins"]["open"], 486);
+    // an old count says nothing of now; a dead program stays dead whatever it counted
+    assert_eq!(at(900)["coins"], Value::Null);
+    assert_eq!(at(900)["alive"], false);
+    // a count from before the last start is the run before's
+    add(
+        &d,
+        "events-2027-01-01.log",
+        &format!("{}000000\tstart\tpid 1\n", DAY + 730_000),
+    );
+    assert_eq!(at(735)["coins"], Value::Null);
+    let _ = std::fs::remove_dir_all(&d);
+}

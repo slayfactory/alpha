@@ -23,7 +23,8 @@ const U='http://5.231.25.224:8090/',CASES=process.argv[2],OUT=__dirname;
     await p.waitForTimeout(1500);
     return{p,ctx,set:m=>{mode=m}};
   }
-  for(const w of[1440,390]){
+  // the two widths side by side
+  await Promise.all([1440,390].map(async w=>{
     const{p,ctx}=await open(w);
     for(const s of['dry','tokyo','live']){
       await p.selectOption('#src',s);await p.waitForTimeout(1500);
@@ -45,14 +46,21 @@ const U='http://5.231.25.224:8090/',CASES=process.argv[2],OUT=__dirname;
     check(w+' the site head link opens the page',p.url().endsWith('/stage-bot/bot.html'));
     await ctx.close();
     const m=await open(w,'made');await m.p.selectOption('#src','live');
-    for(const name of['made','open','empty','many','deadpull','nolive','stale','down']){
+    for(const name of['warm','part','allopen','nocensus','dead','made','open','empty','many','deadpull','nolive','stale','down']){
       m.set(name);await m.p.waitForTimeout(4000);
       const bad=await text(m.p,'#bad'),body=await text(m.p,'main');
       console.log(w,name,'|',body.slice(0,300));
       check(w+' '+name+': no sideways scroll',!await wide(m.p));
-      const red={made:false,open:false,empty:false,many:true,deadpull:true,nolive:false,stale:true,down:true}[name];
+      const red={warm:false,part:false,allopen:false,nocensus:false,dead:true,made:false,open:false,empty:false,many:true,deadpull:true,nolive:false,stale:true,down:true}[name];
       check(w+' '+name+': red line '+(red?'shown':'absent'),!!bad===red);
       if(name!=='nolive')check(w+' '+name+': no account sum with money',!(await text(m.p,'#state')).includes('$'));
+      // the state line and the head of the alarm list say the same; «Работает» only with a coin open
+      const said={warm:/^Прогрев, 1[78] мин$/,part:/^Работает · 428 из 486 монет$/,allopen:/^Работает$/,nocensus:/^Прогрев$/,dead:/^(Молчит)$/}[name];
+      if(said){
+        const st=(await text(m.p,'#state')).trim(),al=await text(m.p,'#alarms');
+        check(w+' '+name+': state «'+st+'»',said.test(st));
+        check(w+' '+name+': the alarm list',name==='warm'||name==='part'||name==='nocensus'?al.includes(st):!/Прогрев|Работает/.test(al));
+      }
       if(name==='open'){
         const o=await text(m.p,'#open');
         check(w+' open: two positions with a stop and what was taken',o.includes('MAGMAUSDT')&&o.includes('SOLUSDT')&&o.includes('2,64')&&o.includes('+2,72'));
@@ -71,7 +79,7 @@ const U='http://5.231.25.224:8090/',CASES=process.argv[2],OUT=__dirname;
       await m.p.screenshot({path:`${OUT}/${w}-made-${name}.png`});
     }
     await m.ctx.close();
-  }
+  }));
   console.log('page errors',errors.length,errors.slice(0,5),'failed checks',failed);
   await br.close();
   process.exit(failed||errors.length?1:0);

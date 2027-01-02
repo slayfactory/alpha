@@ -17,6 +17,8 @@ use crate::run::{Lot, Run, DAY_MS, E8};
 const GMT_MS: i64 = 4 * 3_600_000;
 /// A bot with no minute written for this long is not working.
 const DEAD_MS: i64 = 150_000;
+/// The bot counts its coins once a minute: a count older than this says nothing of now.
+const CENSUS_OLD_MS: i64 = 180_000;
 /// The state file is taken over the rows once it is this much younger than a lot's last row.
 const SETTLED_MS: i64 = 10_000;
 
@@ -516,6 +518,7 @@ pub fn report(
         "absent": false, "generated_ms": now_ms, "money": money, "start": start,
         "alive": !run.stopped && now_ms - run.last_minute_ms < DEAD_MS,
         "stopped": run.stopped,
+        "coins": coins(run, now_ms),
         "last_minute_ms": (run.last_minute_ms > 0).then_some(run.last_minute_ms),
         "account": cents(start + total + taken),
         "today": cents(todays), "total": cents(total),
@@ -527,6 +530,17 @@ pub fn report(
         "alarms": alarms,
         "days": compared,
     })
+}
+
+/// The coins an order can go out on, of those watched, and the seconds the rest still wait; `null` = not known: no count, an old
+/// one, or one from before the last start.
+fn coins(run: &Run, now_ms: i64) -> Value {
+    run.census
+        .filter(|c| c.ms >= run.last_start_ms && now_ms - c.ms < CENSUS_OLD_MS)
+        .map_or(Value::Null, |c| {
+            let left = (c.left_s - (now_ms - c.ms).max(0) / 1000).max(0);
+            json!({"open": c.open, "of": c.coins, "left_s": left})
+        })
 }
 
 #[allow(

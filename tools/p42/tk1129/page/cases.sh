@@ -76,9 +76,31 @@ printf '%s000000\talarm\tNotOurs\n%s000000\tunit stopped\tsuccess\n' "$((NOW - 5
 minute >"$P/minutes-$DATE.tsv"
 case_ many "$P"
 
+# the bot's count of its coins (`events`): warm-up, part open, all open, none, and a dead program that counted all open
+census() { # open, warm-up seconds left
+  printf '%s000000\tcoins\tCensus { coins: 486, not_traded: 5, no_print: 0, hole: 0, hole_left_s: 0, warm_up: %s, warm_up_left_s: %s, minutes: 0, minutes_left: 0, open: %s, silences: 0 }\n' "$(date +%s%3N)" $((486 - $1)) $2 $1
+}
+state_() { # <case> <open> <warm-up seconds left>; open `-` = no count at all
+  local d=$OUT/$1
+  mkdir -p "$d"
+  printf "$HEAD\n" >"$d/rows-$DATE.tsv"
+  [ $2 = - ] || census $2 $3 >"$d/events-$DATE.log"
+  minute >"$d/minutes-$DATE.tsv"
+  case_ $1 "$d"
+}
+state_ warm 0 1040
+state_ part 428 36
+state_ allopen 486 0
+state_ nocensus - 0
+mkdir -p "$OUT/dead"
+printf "$HEAD\n" >"$OUT/dead/rows-$DATE.tsv"
+census 486 0 >"$OUT/dead/events-$DATE.log"
+printf 'minute_utc\tprints\n%s\t1\n' "$(date -u -d '-9 min' +%H:%M)" >"$OUT/dead/minutes-$DATE.tsv"
+case_ dead "$OUT/dead"
+
 # a pull that fails: no such machine
 case_ deadpull "$O" --pull nobody@127.0.0.1:/nothing --key /dev/null
 # no live/ folder yet
 case_ nolive "$OUT/absent"
-rm -rf "${OUT:?}/made" "${OUT:?}/open" "${OUT:?}/empty" "${OUT:?}/many"
+rm -rf "${OUT:?}/made" "${OUT:?}/open" "${OUT:?}/empty" "${OUT:?}/many" "${OUT:?}/warm" "${OUT:?}/part" "${OUT:?}/allopen" "${OUT:?}/nocensus" "${OUT:?}/dead"
 ls "$OUT"

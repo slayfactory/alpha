@@ -121,8 +121,16 @@ const PAGE=50;
 let data=null,age=0,page=0,src=null,failed=null;
 try{src=localStorage.getItem('bot-src')}catch{}
 
+// a living program trades only with a coin open: the bot's own count, unknown = not open
+function work(j){
+  const c=j.coins;
+  if(c&&c.open>0)return'Работает'+(c.open<c.of?' · '+c.open+' из '+c.of+(c.of%10===1&&c.of%100!==11?' монеты':' монет'):'');
+  const left=c?c.left_s-age/1000:0;
+  return'Прогрев'+(left>0?', '+Math.ceil(left/60)+' мин':'');
+}
+
 function stats(j){
-  $('state').textContent=(j.alive?'Работает':j.stopped?'Остановлен':'Молчит')+(j.money?'':' · '+num(j.account)+' $');
+  $('state').textContent=(j.alive?work(j):j.stopped?'Остановлен':'Молчит')+(j.money?'':' · '+num(j.account)+' $');
   const box=(name,value,cl,small)=>{const d=el('div'),b=el('b',cl,value);d.append(el('span',null,name),b);if(small)b.append(el('i',null,' '+small));return d};
   $('main').replaceChildren(
     box('Падение',num(j.fall)+' $',null,num(j.fall_pct,1)+' %'),
@@ -172,6 +180,8 @@ function days(j){
 function alarms(j){
   // a start or a stop of a run without money is ours, not an alarm
   const list=j.alarms.filter(a=>j.money||!/^бот (запущен|остановлен)/.test(a.text));
+  // not every coin open: the same words head the list
+  if(j.alive&&work(j)!=='Работает')list.unshift({ms:j.generated_ms,text:work(j),n:1});
   $('al-s').hidden=!list.length;
   $('alarms').replaceChildren(...list.map(a=>{const n=el('div','al');n.append(el('time',null,when(a.ms)),el('span',null,a.text+(a.n>1?' (×'+a.n+')':'')));return n}));
 }
