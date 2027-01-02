@@ -72,7 +72,7 @@ jobs:
           P="-p alpha-bot-live -p alpha-bot-net -p alpha-bot-hands -p alpha-bot-guard"
           cargo test $P --lib --bins
           cargo test $P --doc
-          T=$(ls bot/*/tests/*.rs | xargs -n1 basename -s .rs | sort -u | grep -vxE 'join|own|whole' | sed 's/^/--test /')
+          T=$(ls bot/{live,net,hands,guard}/tests/*.rs 2>/dev/null | xargs -n1 basename -s .rs | sort -u | grep -vxE 'join|own|whole' | sed 's/^/--test /')
           cargo test $P $T
 
   live-long:
