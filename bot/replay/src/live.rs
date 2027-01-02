@@ -323,11 +323,13 @@ impl Record {
                     .unwrap_or(0),
             });
         }
-        r.sends_of_rows(&bounced, &sizes);
+        if sends.is_empty() {
+            r.sends_of_rows(&bounced, &sizes);
+        }
         Ok(r)
     }
 
-    /// The real account's record has no `sends-` file: a send is the lot's own `send` row, its extreme and order number the
+    /// For the real account's record, which has no `sends-` file: a send is the lot's own `send` row, its extreme and order number the
     /// blow's note.
     fn sends_of_rows(
         &mut self,

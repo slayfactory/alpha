@@ -132,3 +132,21 @@ Reported unexplained, every send (26 / 47 / 55): all 9 refusal words (54 of 55 b
 **The real record of 31 December** (read only; the archive is not out, so «our replay» = the program's own lot rows with each send's blow added, no store): 13 sends from the start, 13 equal, 33 of 33 lot rows equal; the 27 refusals it logged after the start have nothing to stand beside there. **The 697 hole lines of 31.12 prove nothing:** the running build f3b11dabf is the count's first build and writes the old form, and no archive can show the ids it lost without its own prints around them. 7 blows it refused `Blind` after the start stood on such a line (C98, XVS, FLUX, TAU, SKL, FIDA): wherever our replay sends there, the line is unexplained. **The count gets a new `start` with the joined program's build**, which writes the new form; that build goes into `builds.tsv` then.
 
 **Open for step (c):** the cut beside a thin book is not held. Where our replay sends less than the full size (28 of 128 sends), a live «sent in full, `beside_book: None`» is «equal», with `--money` too. The dry run has no book.
+
+## The live day beside the backtest (real money, `t3/tk1129-live-day`)
+
+One command on srv, when the day is loaded: `REC=/root/bot-page/run/live bash bot/replay/day.sh <alpha-bot-replay> DATE`.
+
+- A record with no `sends-` file is the real account's: a send = the lot's own `send` row of `rows-`, its extreme and order number from the
+  `Bounce .. Ok` note. Every order is flat (`ORDER_USD`, 20): the size of 8.1 is not asked of it; the room is one flat order a lot our replay
+  holds, in `max_out_usd` 420 $. The count is `OUT/../live-count.tsv`, from the first live start (1.01 12:20:34 UTC); nothing is written into
+  the pulled record.
+- Builds, restarts, warm-up after each start and the left-out list in force are read from `events-`, as before.
+- A coin a run named in a `Mode` alarm is named «the account refuses the coin» (BULLAUSDT). The alarm names one coin a run, the first:
+  a second such coin stays unexplained.
+- `live.txt` gets «== live orders beside the backtest»: for each live order and each backtest order the fill and each exit (the third, the rest),
+  ms, price and the name of the exit; the counts: filled there / not here, filled here / not there, price, time, exit kind, own stop. Same time =
+  within 20 ms, same price = within 1 bps. The backtest = the engine's rows; its last exit is named by our replay where the stored row does not.
+- `alpha-bot-replay troubles --rec /root/bot-page/run/live --log /root/bot-page/run/live.log`: coin, what, how often, what repairs it.
+- Try without a loaded live day: `tools/p42/tk1129/liveday/made-live.sh` (31.12 dry record in the live form).
+- A comparison only: days from 1 January choose nothing.
