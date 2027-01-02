@@ -519,7 +519,7 @@ where
                 Told::Position { .. } => {}
                 // the drill reads the positions itself
                 Told::Own(s) => self.owns.push(s),
-                Told::Sold(_) | Told::Dummy(_) | Told::Trigger(_) => {}
+                Told::Sold(_) | Told::Dummy(_) | Told::Trigger(_) | Told::Order(_) => {}
             }
         }
         // the stop of a side held, the countdown of what rests

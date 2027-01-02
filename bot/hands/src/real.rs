@@ -210,6 +210,10 @@ fn rest_call(
     };
     let mut unanswered = false;
     for first in [true, false] {
+        // a close is not tried twice: one carried out whose reply was lost would sell again
+        if unanswered && crate::road::is_key(key) {
+            break;
+        }
         if rest.is_none() {
             let (host, port) = &hosts.rest;
             *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();

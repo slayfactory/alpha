@@ -41,6 +41,8 @@ pub mod own;
 pub mod pulse;
 pub mod real;
 pub mod rig;
+mod road;
+pub mod shots;
 pub mod start;
 pub mod state;
 pub mod stops;
@@ -192,6 +194,8 @@ pub enum Told {
     Trigger(trigger::TrigShot),
     /// A lot's own stop has ended: its line of the record ([`own`]).
     Own(own::OwnShot),
+    /// A line of the record of real orders, or its send ([`shots`]).
+    Order(shots::OrderShot),
     /// How old the exchange's list of stops was: it was asked `ms` after a stop was taken and names it (`on`) or does not.
     /// For the log, which another thread writes; `ms` under 0 = the list was on its way as the stop was taken.
     Listed {
@@ -450,6 +454,7 @@ struct Desk<M: Maker, P: Pulse> {
     dummy: Option<Box<dummy::Dummies>>,
     trigger: Option<Box<trigger::Triggers>>,
     own: own::Owns,
+    shots: shots::Shots,
     /// Something to write to disk has changed.
     dirty: bool,
     told: Box<[Told; TOLD]>,
@@ -574,6 +579,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 dummy: None,
                 trigger: None,
                 own: own::Owns::default(),
+                shots: shots::Shots::default(),
                 mode_next: NEVER,
                 check_since: (since > 0).then_some(since),
                 refused: false,
@@ -951,6 +957,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 }
                 self.desk.primary = i;
                 if let Act::Send(o) = act {
+                    self.desk.shot_sent(o, u8::try_from(i).unwrap_or(0));
                     if let Some(b) = self.desk.born.get_mut(o.id.0 as usize % BORN) {
                         *b = (o.id.0, now.mono);
                     }
@@ -981,6 +988,10 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 .desk
                 .writer
                 .act(act, &self.desk.coins, ms, &mut self.desk.out);
+        }
+        // a close does not wait for a connection: REST takes it
+        if self.desk.road(act, now) {
+            return;
         }
         self.desk.held_back_why(act, "no order connection");
         self.desk.refuse(act, now_ms, BLOCKED);
@@ -1164,7 +1175,12 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             } => {
                 let away = real::away_ms(status);
                 self.desk.pause(away, now.mono);
-                self.desk.rest_answered(key, post, status, code, now.mono);
+                if road::is_key(key) {
+                    let code = i32::try_from(code).unwrap_or(0);
+                    self.desk.road_answered(key, status, code, now);
+                } else {
+                    self.desk.rest_answered(key, post, status, code, now.mono);
+                }
             }
             Got::Failed(want, retry_after_ms) => {
                 let wait = Ns::try_from(retry_after_ms).unwrap_or(0) * NS_IN_MS;
@@ -1183,10 +1199,12 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                         self.desk.pause(retry_after_ms, now.mono);
                         self.desk.skew.lost();
                     }
-                    Want::Rest { post, key, .. } => {
+                    Want::Rest { post, key, .. } if !road::is_key(key) => {
                         self.desk.pause(retry_after_ms, now.mono);
                         self.desk.rest_answered(key, post, 0, 0, now.mono);
                     }
+                    // no word: the core asks by its own clock
+                    Want::Rest { .. } => self.desk.pause(retry_after_ms, now.mono),
                     Want::Get(_, _, round) => {
                         self.desk.pause(retry_after_ms, now.mono);
                         if self.desk.resting.listing.map(stops::round_of) == Some(round) {
@@ -2044,6 +2062,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         match heard {
             Heard::Answer(a) => {
                 self.account.news += 1;
+                self.shot_heard(&a, seat < 2);
                 self.answer(a);
             }
             Heard::LoggedOn => {

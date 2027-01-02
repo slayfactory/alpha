@@ -223,6 +223,53 @@ pub fn own_stop(w: &Writer, stop: &OwnStop<'_>, out: &mut Vec<u8>) {
     });
 }
 
+/// A close by REST, for when no order connection takes it: `limit` = a `GTC` limit, else a market order.
+#[derive(Clone, Copy, Debug)]
+pub struct Close<'a> {
+    pub symbol: &'a crate::Symbol,
+    /// The position's side.
+    pub side: Side,
+    pub limit: Option<Px>,
+    pub qty: Qty,
+    pub price_places: u32,
+    pub qty_places: u32,
+    pub id: ClientId,
+}
+
+/// `POST`: the close.
+pub fn close(w: &Writer, close: &Close<'_>, out: &mut Vec<u8>) {
+    unsigned(w, b"/fapi/v1/order", out, |q| {
+        q.put(b"newClientOrderId=");
+        close.id.put(q);
+        q.put(match close.side {
+            Side::Long => b"&positionSide=LONG&side=SELL&symbol=",
+            Side::Short => b"&positionSide=SHORT&side=BUY&symbol=",
+        });
+        q.put(close.symbol.as_bytes());
+        if let Some(limit) = close.limit {
+            q.put(b"&price=");
+            num::put_dec(q, limit, close.price_places);
+            q.put(b"&timeInForce=GTC");
+        }
+        q.put(b"&quantity=");
+        num::put_dec(q, close.qty, close.qty_places);
+        q.put(match close.limit {
+            Some(_) => b"&type=LIMIT&",
+            None => b"&type=MARKET&",
+        });
+    });
+}
+
+/// `DELETE`: one plain order by its id.
+pub fn cancel_order(w: &Writer, symbol: &crate::Symbol, id: ClientId, out: &mut Vec<u8>) {
+    unsigned(w, b"/fapi/v1/order", out, |q| {
+        q.put(b"origClientOrderId=");
+        id.put(q);
+        q.put(b"&");
+        put_symbol(q, symbol);
+    });
+}
+
 /// `DELETE`: one own stop by its id.
 pub fn cancel_own_stop(w: &Writer, id: ClientId, out: &mut Vec<u8>) {
     unsigned(w, b"/fapi/v1/algoOrder", out, |q| {
