@@ -39,7 +39,7 @@ use std::io::{self, Read, Write};
 use std::net::TcpListener;
 use std::path::Path;
 use std::sync::atomic::Ordering::Relaxed;
-use std::sync::mpsc::{channel, sync_channel, Sender, SyncSender};
+use std::sync::mpsc::{channel, sync_channel, RecvTimeoutError, Sender, SyncSender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -355,10 +355,17 @@ impl Feed {
     }
 }
 
+/// The coin of `lines split`'s other group: heard, and never given rules.
+const OTHER: &str = "C001USDT";
+
 /// One trade in a server's text frame.
 fn frame(id: u64, t: i64, px: Px, taker_buy: bool) -> Vec<u8> {
+    frame_of(NAME, id, t, px, taker_buy)
+}
+
+fn frame_of(name: &str, id: u64, t: i64, px: Px, taker_buy: bool) -> Vec<u8> {
     let text = format!(
-        r#"{{"stream":"c000usdt@trade","data":{{"e":"trade","E":{t},"T":{t},"s":"{NAME}","t":{id},"p":"{}.{:08}","q":"1000","X":"MARKET","m":{}}}}}"#,
+        r#"{{"stream":"x@trade","data":{{"e":"trade","E":{t},"T":{t},"s":"{name}","t":{id},"p":"{}.{:08}","q":"1000","X":"MARKET","m":{}}}}}"#,
         px / E8,
         px % E8,
         !taker_buy
@@ -385,6 +392,8 @@ struct Told {
     rows: Vec<Row>,
     /// How each own stop ended.
     own_ends: Vec<&'static str>,
+    /// `lines split`: `(group, shut)`.
+    groups: Vec<(u8, bool)>,
 }
 
 /// The program's first thread with `C` in it, its feed, the exchange and the safety program, one millisecond at a time.
@@ -396,6 +405,10 @@ struct World<C: LiveCore> {
     shared: Arc<Shared>,
     server: Feed,
     feed: Option<Sender<Vec<u8>>>,
+    /// `lines split 2`: the second line of the coin's group, and the two lines of the other group.
+    twin: Option<Sender<Vec<u8>>>,
+    others: Vec<Sender<Vec<u8>>>,
+    other_id: u64,
     wire: Arc<Mutex<Wire>>,
     guard: Guard<GuardRest>,
     fired: u32,
@@ -418,12 +431,34 @@ impl<C: LiveCore> World<C> {
         id: u64,
         past: bool,
     ) -> World<C> {
+        World::on_lines(x, wire, core, now, id, past, false)
+    }
+
+    /// `split` = as `lines split 2` stands: the coin on lines 0 and 1, [`OTHER`] on lines 2 and 3.
+    fn on_lines(
+        x: World0,
+        wire: Arc<Mutex<Wire>>,
+        core: C,
+        now: i64,
+        id: u64,
+        past: bool,
+        split: bool,
+    ) -> World<C> {
         let mut sym = Symbols::default();
         sym.insert(NAME.as_bytes()).unwrap();
+        let lines = if split {
+            sym.insert(OTHER.as_bytes()).unwrap();
+            4
+        } else {
+            1
+        };
         let shared = Arc::new(Shared::default());
         let (producer, log) = ring::<Rec>(1 << 12);
         let (cmds, rx) = sync_channel(8);
-        let engine = Engine::new(sym, core, producer, shared.clone(), rx, 1, false);
+        let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, lines, false);
+        if split {
+            engine = engine.with_split([(0, 0), (1, 1)]);
+        }
         let server = Feed::new();
         let mut world = World {
             guard: Guard::new(
@@ -438,6 +473,9 @@ impl<C: LiveCore> World<C> {
             shared,
             server,
             feed: None,
+            twin: None,
+            others: Vec::new(),
+            other_id: 0,
             wire,
             fired: 0,
             told: Told::default(),
@@ -455,17 +493,40 @@ impl<C: LiveCore> World<C> {
             assert!(world.cmds.send(Cmd::PastIn).is_ok());
         }
         world.connect();
+        if split {
+            world.twin = Some(world.line(1));
+            world.others = vec![world.line(2), world.line(3)];
+        }
         world
     }
 
     fn connect(&mut self) {
+        self.feed = Some(self.line(0));
+    }
+
+    fn line(&mut self, slot: usize) -> Sender<Vec<u8>> {
         let (conn, send) = self.server.connect();
         let given = self.cmds.send(Cmd::Link {
-            slot: 0,
+            slot,
             conn: Box::new(conn),
         });
         assert!(given.is_ok());
-        self.feed = Some(send);
+        send
+    }
+
+    /// One print of [`OTHER`] on both lines of its group, heard before this returns.
+    fn other(&mut self) {
+        self.other_id += 1;
+        let heard = self.told.prints;
+        for line in &self.others {
+            line.send(frame_of(OTHER, self.other_id, self.now, p(100_000), true))
+                .unwrap();
+        }
+        let started = Instant::now();
+        while self.told.prints == heard {
+            self.step(0);
+            assert!(started.elapsed() < Duration::from_secs(10), "a print lost");
+        }
     }
 
     /// One turn of the first thread, its clock reading `past` ns after the made millisecond.
@@ -488,6 +549,7 @@ impl<C: LiveCore> World<C> {
                 } => self.told.closed += 1,
                 Rec::Alarm { what, .. } => self.told.alarms.push(what),
                 Rec::Own { shot, .. } => self.told.own_ends.push(shot.status),
+                Rec::Group { group, shut, .. } => self.told.groups.push((group, shut)),
                 Rec::Row(r) => {
                     if r.flags == "market restart" {
                         self.told.restart_rows.push((r.what, r.qty));
@@ -533,7 +595,11 @@ impl<C: LiveCore> World<C> {
         if let Some(feed) = &self.feed {
             for &(px, taker_buy) in prints {
                 self.id += 1;
-                feed.send(frame(self.id, self.now, px, taker_buy)).unwrap();
+                let bytes = frame(self.id, self.now, px, taker_buy);
+                if let Some(twin) = &self.twin {
+                    twin.send(bytes.clone()).unwrap();
+                }
+                feed.send(bytes).unwrap();
                 sent += 1;
             }
         }
@@ -543,6 +609,10 @@ impl<C: LiveCore> World<C> {
             assert!(started.elapsed() < Duration::from_secs(10), "a print lost");
         }
         self.guard_turn();
+        // often enough that its lines are never silent for the 15 s of real time
+        if self.now % 250 == 0 && !self.others.is_empty() {
+            self.other();
+        }
     }
 
     fn run_ms(&mut self, n: i64) {
@@ -689,11 +759,24 @@ fn program_with(
     saved: &Saved,
     own_stop: Option<OwnStop>,
 ) -> Program {
-    let coins = Coins::new(vec![Contract {
-        symbol: Symbol::new(NAME.as_bytes()).unwrap(),
+    program_of(x, wire, start, saved, own_stop, &[NAME])
+}
+
+/// [`program_with`] over these coins.
+fn program_of(
+    x: &World0,
+    wire: &Arc<Mutex<Wire>>,
+    start: u64,
+    saved: &Saved,
+    own_stop: Option<OwnStop>,
+    names: &[&str],
+) -> Program {
+    let contract = |name: &&str| Contract {
+        symbol: Symbol::new(name.as_bytes()).unwrap(),
         tick: TICK,
         step: E8 / 10,
-    }]);
+    };
+    let coins = Coins::new(names.iter().map(contract).collect());
     let maker = FakeMaker {
         signer: None,
         x: x.clone(),
@@ -707,14 +790,18 @@ fn program_with(
         own_stop,
         ..Settings::default()
     };
-    let bot = Bot::new(set, &[Rules::default()]);
-    let mut live = Live::new(1, 1, bot, hands, was, saved.clone());
+    let bot = Bot::new(set, &vec![Rules::default(); names.len()]);
+    let mut live = Live::new(names.len(), names.len(), bot, hands, was, saved.clone());
     live.one_clock();
     live
 }
 
 fn exchange() -> World0 {
-    let mut x = Exchange::new(vec![NAME.to_string()], 1);
+    exchange_of(&[NAME])
+}
+
+fn exchange_of(names: &[&str]) -> World0 {
+    let mut x = Exchange::new(names.iter().map(|n| n.to_string()).collect(), 1);
     x.now = START_MS;
     Arc::new(Mutex::new(x))
 }
@@ -774,6 +861,65 @@ fn own_stops_lie_on_the_exchange_and_come_off_with_the_trade_with() {
         assert!(x.owns.is_empty(), "a stop left on the exchange");
     }
     assert_eq!(w.orders().len(), 3, "{:?}", w.orders());
+    assert_eq!(w.told.own_ends, ["canceled", "canceled"]);
+}
+
+/// A test that waits for ever is ended after `secs`, unless the guard given back is dropped first.
+fn limit(secs: u64) -> Sender<()> {
+    let (done, wait) = channel::<()>();
+    std::thread::spawn(move || {
+        if wait.recv_timeout(Duration::from_secs(secs)) == Err(RecvTimeoutError::Timeout) {
+            eprintln!("the test did not end in {secs} s");
+            std::process::abort();
+        }
+    });
+    done
+}
+
+/// `own_stop` with `lines split 2`: both lines of the held coin's group die. Its stops stay on the exchange and nothing is sold,
+/// its group is shut while the other goes on, and after the lines return the lot is led to its end.
+#[test]
+fn a_dead_group_keeps_its_stops_on_the_exchange_and_its_lot_is_led_on_after() {
+    made_key::in_use(a_dead_group_keeps_its_stops_on_the_exchange_and_its_lot_is_led_on_after_with);
+}
+
+fn a_dead_group_keeps_its_stops_on_the_exchange_and_its_lot_is_led_on_after_with() {
+    let _limit = limit(900);
+    let (x, wire, saved) = (
+        exchange_of(&[NAME, OTHER]),
+        Arc::default(),
+        Saved::default(),
+    );
+    let core = program_of(&x, &wire, 7, &saved, Some(OwnStop::Market), &[NAME, OTHER]);
+    let mut w: World<Program> = World::on_lines(x, wire, core, START_MS, 0, true, true);
+    let h = w.open_the_lot();
+    assert!(w.held(), "{:?}", w.orders());
+    // the stops' requests are on their way
+    w.run_ms(100);
+    let standing = lock(&w.x).owns.len();
+    assert_eq!(standing, 2, "{:?}", w.told.alarms);
+    let sent = w.orders().len();
+
+    (w.feed, w.twin) = (None, None);
+    // three seconds: a silence of every coin would sell all after one; the other group goes on printing
+    let before = w.other_id;
+    w.run_ms(3_000);
+    assert_eq!(w.other_id, before + 12, "the other group is heard");
+    assert_eq!(w.told.groups, [(0, true)]);
+    assert!(w.held(), "sold: {:?}", w.orders());
+    // one lock a statement: `orders` takes the exchange's too
+    let left = lock(&w.x).owns.len();
+    assert_eq!((left, w.orders().len()), (standing, sent));
+
+    // the coin traded while no line stood
+    w.id += 5;
+    w.connect();
+    w.twin = Some(w.line(1));
+    w.run_ms(1);
+    assert_eq!(w.told.groups, [(0, true), (0, false)]);
+    w.end_the_trade(h);
+    w.assert_flat_and_unfired();
+    assert!(lock(&w.x).owns.is_empty(), "a stop left on the exchange");
     assert_eq!(w.told.own_ends, ["canceled", "canceled"]);
 }
 

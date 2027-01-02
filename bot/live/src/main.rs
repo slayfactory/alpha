@@ -22,6 +22,7 @@ use alpha_bot_live::disk::{crowd_sent, dummies_sent, triggers_sent, Disk, Word};
 use alpha_bot_live::drill::probe::Probe;
 use alpha_bot_live::drill::{Clock, Drill, Plan, Real, Record, Tap, ENTRY_USD, MAX_OUT_USD};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
+use alpha_bot_live::groups::Groups;
 use alpha_bot_live::http::Client;
 use alpha_bot_live::join::Join;
 use alpha_bot_live::line;
@@ -32,8 +33,10 @@ use alpha_bot_live::preflight::{self, SELL_FLAG};
 use alpha_bot_live::prepare::{Prepare, PACE_MS};
 use alpha_bot_live::ring::{ring, Producer};
 use alpha_bot_live::risk;
-use alpha_bot_live::settings::{Settings, CLOCK_RTT_MS, REAL_FLAG};
-use alpha_bot_live::slow::{every, heard, list, offset, small_market_lot, Contract, Quiet, Slow};
+use alpha_bot_live::settings::{Lines, Settings, CLOCK_RTT_MS, REAL_FLAG};
+use alpha_bot_live::slow::{
+    day_trades, every, heard, list, offset, small_market_lot, Contract, Quiet, Slow,
+};
 use alpha_bot_live::warm::Warm;
 use alpha_bot_wire::{Coins, Writer};
 use std::collections::{BTreeSet, HashSet};
@@ -143,7 +146,7 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
             Line::Off,
             None,
             None,
-            settings.is_some_and(|s| s.full_line),
+            settings.map_or_else(Lines::default, |s| s.lines),
         );
     }
     // Off unless asked for: a host far from the exchange sends nothing under it.
@@ -157,7 +160,7 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
     // nothing is held at a dry run's start
     let quiet = settings.as_ref().and_then(|s| s.quiet_list.clone());
     let quiet = quiet.map(|file| (file, BTreeSet::new()));
-    let full = settings.as_ref().is_some_and(|s| s.full_line);
+    let lines = settings.as_ref().map_or_else(Lines::default, |s| s.lines);
     let size = settings.map_or_else(Default::default, |s| s.size());
     let core = |coins| Ok(Dry::sized(coins, risk, late_ms, size));
     let line = Line::Held(a.number("--hold-ms")?.unwrap_or(HOLD_MS));
@@ -171,7 +174,7 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
         line,
         rtt,
         quiet,
-        full,
+        lines,
     )
 }
 
@@ -491,7 +494,7 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
         Line::Off,
         rtt,
         quiet,
-        settings.full_line,
+        settings.lines,
     )
 }
 
@@ -500,6 +503,14 @@ enum Line {
     Off,
     /// How long a print waits, ms.
     Held(i64),
+}
+
+/// What the first thread is given beside the core: the dry run's delay line, the coins the full line hears and the core does not
+/// (`lines full+ours`), each coin's group (`lines split N`).
+struct Feed {
+    line: Line,
+    off: Option<Vec<u16>>,
+    groups: Option<Vec<(u16, u8)>>,
 }
 
 /// The threads of a run around `core`: the feed, the log, the past of the coins. `past` = none for the feed alone, else
@@ -519,10 +530,17 @@ fn drive<C: LiveCore + Send + 'static>(
     rtt_ms: Option<(i64, bool)>,
     // the living list's file and the coins held at the start (В-409)
     quiet: Option<(PathBuf, BTreeSet<u16>)>,
-    // `lines full+ours`: the first connection hears every contract
-    full: bool,
+    // the settings' `lines`
+    lines: Lines,
 ) -> Result<(), Box<dyn Error>> {
-    let (dir, conns, spin, cpu, minutes) = (&o.dir, o.conns, o.spin, o.cpu, o.minutes);
+    let (dir, spin, cpu, minutes) = (&o.dir, o.spin, o.cpu, o.minutes);
+    // a split stands on two connections a group, whatever `--conns` says
+    let conns = match lines {
+        Lines::Split(n) => 2 * usize::from(n),
+        Lines::SplitOurs(n) => 2 * usize::from(n) + 1,
+        _ => o.conns,
+    };
+    let full = lines == Lines::FullOurs;
     let names: Vec<String> = contracts.iter().map(|c| c.name.clone()).collect();
     let mut sym = Symbols::default();
     for n in &names {
@@ -550,6 +568,29 @@ fn drive<C: LiveCore + Send + 'static>(
         coins
             .filter(|(_, c)| !c.crypto || c.out)
             .map(|(i, _)| i)
+            .collect()
+    });
+    // our coins in groups by the day's trades; a coin left out now has its group for when it wakes
+    let split = match lines {
+        Lines::Split(n) | Lines::SplitOurs(n) => {
+            let day = day_trades(&address).map_err(|e| format!("the day's trade counts: {e}"))?;
+            let ours = contracts.iter().filter(|c| c.crypto);
+            let counted = ours.map(|c| {
+                (
+                    c.name.clone(),
+                    day.get(&c.name).copied().unwrap_or_default(),
+                )
+            });
+            let groups = Groups::deal(n, counted.collect());
+            write_groups(dir, &groups, &contracts, &day)?;
+            Some(groups)
+        }
+        _ => None,
+    };
+    let of: Option<Vec<(u16, u8)>> = split.as_ref().map(|g| {
+        let coins = (0u16..).zip(&contracts);
+        coins
+            .filter_map(|(i, c)| Some((i, g.of(&c.name)?)))
             .collect()
     });
     eprintln!(
@@ -596,7 +637,11 @@ fn drive<C: LiveCore + Send + 'static>(
         &shared,
         cmd_rx,
         (conns, spin, cpu),
-        (line, off),
+        Feed {
+            line,
+            off,
+            groups: of,
+        },
     )?;
     let (started, cpu_at_start) = (now_ns(), process_cpu_ns());
 
@@ -640,7 +685,9 @@ fn drive<C: LiveCore + Send + 'static>(
         contracts,
         names: listened,
         full: all,
+        split,
         conns,
+        peers: vec![None; conns],
         shared: shared.clone(),
         cmds: cmd_tx,
         disk_names: name_tx,
@@ -747,8 +794,7 @@ fn first_thread<C: LiveCore + Send + 'static>(
     shared: &Arc<Shared>,
     cmds: Receiver<Cmd>,
     (conns, spin, cpu): (usize, bool, Option<usize>),
-    // the dry run's delay line; the coins the full line hears and the core does not (`lines full+ours`)
-    (line, off): (Line, Option<Vec<u16>>),
+    Feed { line, off, groups }: Feed,
 ) -> std::io::Result<std::thread::JoinHandle<std::io::Result<()>>> {
     // The core's memory is asked for here, before the start; the thread owns it to the end.
     let mut engine = Engine::new(sym, core, ring, shared.clone(), cmds, conns, spin);
@@ -758,6 +804,9 @@ fn first_thread<C: LiveCore + Send + 'static>(
     if let Some(off) = off {
         engine = engine.with_full(off);
     }
+    if let Some(groups) = groups {
+        engine = engine.with_split(groups);
+    }
     let guard = StopOnExit(shared.clone());
     std::thread::Builder::new()
         .name("bot-engine".into())
@@ -765,6 +814,27 @@ fn first_thread<C: LiveCore + Send + 'static>(
             let _guard = guard;
             engine.run(cpu).finish()
         })
+}
+
+/// `groups.tsv` of the run's directory, written anew at each start: the group of each coin and the count it was dealt by.
+fn write_groups(
+    dir: &std::path::Path,
+    groups: &Groups,
+    contracts: &[Contract],
+    day: &std::collections::HashMap<String, u64>,
+) -> std::io::Result<()> {
+    let mut text = "coin\tgroup\ttrades_24h\n".to_string();
+    for c in contracts {
+        if let Some(group) = groups.of(&c.name) {
+            let trades = day.get(&c.name).copied().unwrap_or_default();
+            text.push_str(&format!("{}\t{group}\t{trades}\n", c.name));
+        }
+    }
+    for (group, (load, coins)) in groups.held().iter().enumerate() {
+        println!("group {group}: {coins} coins, {load} trades in the last 24 h");
+    }
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(dir.join("groups.tsv"), text)
 }
 
 fn market_lot() -> Result<(), Box<dyn Error>> {

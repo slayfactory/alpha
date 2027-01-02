@@ -12,8 +12,8 @@ use std::time::{Duration, Instant};
 
 /// A kept name is asked again after this.
 const AGAIN: Duration = Duration::from_secs(30);
-/// So many addresses given last are passed over: as many lines as we hold to one name (two of prices and the account's).
-const APART: usize = 4;
+/// So many addresses given last are passed over: as many lines as we may hold to one name (eight of prices and the account's).
+const APART: usize = 12;
 
 struct Kept {
     host: String,
@@ -27,14 +27,14 @@ struct Kept {
 }
 
 impl Kept {
-    /// An address not given lately; when all were, the one given longest ago.
-    fn take(&mut self) -> Option<SocketAddr> {
+    /// An address not given lately; when all were, the one given longest ago. `not` is passed over while there is another.
+    fn take(&mut self, not: Option<SocketAddr>) -> Option<SocketAddr> {
         let given = &self.given;
         let last = |a: &SocketAddr| given.iter().rposition(|g| g == a);
         let a = *self
             .addrs
             .iter()
-            .min_by_key(|a| last(a).map_or(0, |at| at + 1))?;
+            .min_by_key(|a| (Some(**a) == not, last(a).map_or(0, |at| at + 1)))?;
         self.given.retain(|g| *g != a);
         if self.given.len() == APART {
             self.given.remove(0);
@@ -67,6 +67,11 @@ fn is(k: &Kept, host: &str, port: u16) -> bool {
 
 /// The address to connect to.
 pub fn of(host: &str, port: u16) -> io::Result<SocketAddr> {
+    of_apart(host, port, None)
+}
+
+/// [`of`], not `not` while the name has another address: a line's twin stands elsewhere.
+pub fn of_apart(host: &str, port: u16, not: Option<SocketAddr>) -> io::Result<SocketAddr> {
     if let Some(k) = kept().iter_mut().find(|k| is(k, host, port)) {
         if !k.asking && k.at.elapsed() >= AGAIN {
             k.asking = true;
@@ -76,14 +81,14 @@ pub fn of(host: &str, port: u16) -> io::Result<SocketAddr> {
                 .spawn(move || again(&host, port));
             k.asking = spawned.is_ok();
         }
-        if let Some(a) = k.take() {
+        if let Some(a) = k.take(not) {
             return Ok(a);
         }
     }
     keep(host, port, resolve(host, port)?);
     let mut all = kept();
     let k = all.iter_mut().find(|k| is(k, host, port));
-    k.and_then(Kept::take)
+    k.and_then(|k| k.take(not))
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no address"))
 }
 
@@ -139,5 +144,19 @@ mod tests {
         assert_eq!(of(host, port).unwrap(), of_port(4));
         // all were given lately: the one given longest ago
         assert_eq!(of(host, port).unwrap(), of_port(2));
+    }
+
+    #[test]
+    fn a_twin_is_not_given_its_lines_address() {
+        let (host, port) = ("no-such-name-twin.invalid", 4);
+        let of_port = |p: u16| SocketAddr::from(([127, 0, 0, 1], p));
+        keep(host, port, [1, 2].map(of_port).to_vec());
+        let mine = of(host, port).unwrap();
+        for _ in 0..4 {
+            assert_ne!(of_apart(host, port, Some(mine)).unwrap(), mine);
+        }
+        // one address alone is given all the same
+        keep(host, port, vec![mine]);
+        assert_eq!(of_apart(host, port, Some(mine)).unwrap(), mine);
     }
 }
