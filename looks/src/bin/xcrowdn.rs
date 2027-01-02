@@ -11,6 +11,8 @@ use anyhow::{bail, Context, Result};
 /// The bot's levels, in the store's own aggregates.
 const LOW: usize = 295;
 const HIGH: usize = 661;
+/// At most this many a coin a day at each level.
+const COIN_DAY: u8 = 6;
 const HOUR_MS: i64 = 3_600_000;
 const DAY_MS: i64 = 24 * HOUR_MS;
 const NEVER: i64 = i64::MIN / 2;
@@ -32,12 +34,12 @@ fn candidates(t: &[i64], coin: usize, out: &mut Vec<(i64, usize, usize)>) {
 /// Sent at (low, high) in the day by the bot's rule with `most`; `capped` = with the day's halves and the hour's cap.
 fn paced(all: &[(i64, usize, usize)], most: usize, coins: usize, capped: bool) -> [usize; 2] {
     let (mut used, mut hour, mut in_hour, mut any) = ([0usize; 2], 0, 0, NEVER);
-    let mut last = vec![(NEVER, NEVER); coins];
+    let mut last = vec![(NEVER, NEVER, [0u8; 2]); coins];
     for &(t, coin, n) in all {
         if t / HOUR_MS != hour {
             (hour, in_hour) = (t / HOUR_MS, 0);
         }
-        let Some((moment, low)) = last.get_mut(coin) else {
+        let Some((moment, low, today)) = last.get_mut(coin) else {
             continue;
         };
         let high = n >= HIGH;
@@ -49,12 +51,16 @@ fn paced(all: &[(i64, usize, usize)], most: usize, coins: usize, capped: bool) -
         };
         let full = capped && (*sent >= half || in_hour >= (most / 12).max(1));
         let turned = !high && t - *low < HOUR_MS;
-        if full || turned || t - any < 1_000 || t - *moment < 60_000 {
+        let Some(mine) = today.get_mut(usize::from(high)) else {
+            continue;
+        };
+        if *mine >= COIN_DAY || full || turned || t - any < 1_000 || t - *moment < 60_000 {
             continue;
         }
         (any, *moment) = (t, t);
         *low = if high { NEVER } else { t };
         *sent += 1;
+        *mine += 1;
         in_hour += 1;
     }
     used
