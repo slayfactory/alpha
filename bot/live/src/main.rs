@@ -533,6 +533,7 @@ fn drive<C: LiveCore + Send + 'static>(
     // a split stands on two connections a group, whatever `--conns` says
     let conns = match lines {
         Lines::Split(n) => 2 * usize::from(n),
+        Lines::SplitOurs(n) => 2 * usize::from(n) + 1,
         _ => o.conns,
     };
     let full = lines == Lines::FullOurs;
@@ -567,7 +568,7 @@ fn drive<C: LiveCore + Send + 'static>(
     });
     // our coins in groups by the day's trades; a coin left out now has its group for when it wakes
     let split = match lines {
-        Lines::Split(n) => {
+        Lines::Split(n) | Lines::SplitOurs(n) => {
             let day = day_trades(&address).map_err(|e| format!("the day's trade counts: {e}"))?;
             let ours = contracts.iter().filter(|c| c.crypto);
             let counted = ours.map(|c| {

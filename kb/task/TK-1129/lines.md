@@ -145,7 +145,7 @@ for ours; prints of the rest (and of a coin left out once it holds nothing) are 
 4. `sock_p99_us` near the lateness: they waited in our socket — our own thread or core (`minutes-DATE.tsv`, `own`).
 5. `ooo` above 0 or `rcv_space` fallen: a lost segment or a full window held what came after; `prints` far over usual: a burst.
 
-## 5. `lines split 2 | split 4`: our coins parted by load, each group on two connections
+## 5. `lines split 2 | 4 [+ours]`: our coins parted by load, each group on two connections
 
 Owner: «Глянь сколько всего мы лишнего слушаем и сколько сделок поверх целевых мы собрали в момент супер бекпрешура на 66мс» ·
 «Ну то есть дохуя лишнего слушае и из за этого в тч бекпреша был» · «Надо просчитать риски роста бекпрешура и других метрик
@@ -183,9 +183,10 @@ of § 3 (bursts up to 19 thousand) did not meet such seconds.
   the colour exit sells (the verifier's model of 5 770 held lots: 42 %, half of them within 11 s; 58 % are held until a line stands).
 - **A split only with `own_stop limit` or `market`:** with `own_stop off` a price past the stop is sold after 17.8 s instead of 104 ms
   (made exchange), worse than today, where two dead lines sell all after 1 s.
-- **How long a group is shut:** 0.95 - 1.03 s when both sockets are killed (four times, the public feed from srv); up to 14.8 s when two
-  lines stand and say nothing. After it each coin that lost a print is blind for 1 040 s (65 coins after one cut of a half).
-
+- **How long a group is shut:** 0.95 - 1.03 s when both sockets are killed (four times, the public feed from srv). When two lines
+  stand and say nothing, 14.8 s pass **before** it is shut: nothing tells of it, its coins are open and hear no print. The longest
+  time shut, by reading the code, is some 40 s a round, when two addresses do not answer. After it each coin that lost a print is
+  blind for 1 040 s (65 coins after one cut of a half).
 - **With `own_stop`:** a dead group's lots keep their stops resting on the exchange, which needs no line of ours; nothing is
   sold by the silence rule; after a line returns the lot is led on and its stops come off with the trade
   (`a_dead_group_keeps_its_stops_on_the_exchange_and_its_lot_is_led_on_after`, `tests/join.rs`).
@@ -203,20 +204,35 @@ else, so nothing but `lines-DATE.tsv` ever saw them:
 | the living list of left-out coins | its file and the REST prices of the sleeping coins every 10 s; no line |
 | lost: `prints` and `bytes` of the contracts outside our coins | nowhere; for the market's whole flow use the public archive |
 
-**The log:** `listen` reads `g0` … `g3`; `first_share` is within the group.
+**The log:** `listen` reads `g0` … `g3` and, under `+ours`, `ours`; `first_share` of a group's line is within the group.
+
+**`lines split 2+ours | 4+ours`** (a third copy beside the split): the `2 N` group connections as above, and one more that carries
+all our coins, named `ours` in `lines-DATE.tsv`. The first copy of a print wins over all of them. It changes two things above:
+
+- **A group is not shut while `ours` stands.** With both its own lines gone its coins stay open and their prints come by `ours`:
+  no alarm, a plain line `group g  both its own lines are gone: its coins are open on the line ours`. It is shut, with the alarm
+  and the times above, only when `ours` is gone too; a pair that stands and says nothing leaves nobody deaf.
+- **`first_share`:** for a group's line it is among the three copies, the two lines of the group and what `ours` brought first for
+  its coins; the `ours` row's is of all lines' first copies.
+
+Bytes in a storm, by the verifier's `ours` = 0.48 of `full`: 3 x 0.48 = 1.44 of `full`, against today's 1.48 (`full+ours`).
+Without `+ours` nothing is changed.
 
 **Reading rule for the first storms (set before them; rewritten after the verifier's reading, no split second seen yet).** The first
 text held the middle second of a split against 117 and 132 ms, which are means, and would have called tonight's unsplit lines a gain
 (104 ms). `first` summed over the lines is 0.46 of what `full` counted (0.36 - 0.60 for eight seconds of ten).
 
-- A second counts by `first` summed over all lines. Its number: per group the smaller `late_p50_ms` of its two lines, the groups weighed
-  by `first`. Tonight without a split (`ours`): 7 000 - 15 000 a second: 52 seconds, middle 27, mean 74 ms; over 15 000: 19 seconds,
-  middle 104, mean 137 ms.
+- A second counts by `first` summed over all lines. Tonight without a split (`ours`), the middle second's `late_p50_ms`:
+  7 000 - 15 000 a second: 52 seconds, middle 27, mean 74 ms; over 15 000: 19 seconds, middle 104, mean 137 ms.
 - **The unit is a storm** (seconds less than 60 s apart), not a second: tonight's 10 storms have middles of 2 - 102 ms, so two or three
   storms decide nothing against tonight's numbers.
-- **So a control in the same seconds:** the dry bot on srv on this build with `lines ours`. Each storm gives one pair: the excess over
-  the line's own usual (the middle of its calm minutes) there and in Tokyo. **The split pays if Tokyo's excess is the smaller in at least
-  8 of the first 10 storms and the middle of the ten differences is 10 ms or more.** Fewer than 10 storms: no word.
+- **No word on the gain from split storms alone.** srv is no control: with no split on either side Tokyo's excess was the smaller
+  in 11 of 11 storms, by 56 ms in the middle (the verifier's count). The ground for the split is the pair of one machine and one
+  second, tonight's `full` and `ours`: half the bytes were quicker in 11 of 14 storms, 18 ms in the middle.
+- **The control (`+ours`):** an `ours` line beside the split in the same process. Each storm gives one pair: the late middle of that
+  line against the groups' lines, each less its own usual, **one line against one line, not the quicker of two**. The split pays
+  if it is the quicker in at least 8 of the first 10 storms and the middle difference is 10 ms or more. Fewer than 10 storms: no
+  word.
 - The reading names the heavier group (`bytes` of `g0` against `g1`): dealing by 24 h trades need not be even inside a storm.
 - No gain = the bytes of one connection are not what is late; the next look is the exchange's side (`E - T`), `ooo` and `rcv_space`.
 
@@ -245,6 +261,29 @@ The built program on the exchange's public feed (dry, `--feed-only`, 5 minutes e
 
 Nothing is allocated on the first thread after the start (`tests/no_alloc.rs`, a split's turn); a lost connection's error
 allocates its words, with a split or without.
+
+**`split 2+ours` beside `full+ours`** (the same srv, 2 January 2027; measured). Road bench, three rounds, the two shapes in turn
+(`full+ours`: two feeds say the print; `split 2+ours`: three, and two idle lines), the middle of the three p50 in µs, load
+average 12 - 29:
+
+| | lone print | 1st of a burst of 500 | last of it |
+|---|---|---|---|
+| `full+ours` | 172 | 199 | 962 |
+| `split 2+ours` | 164 | 229 | 888 |
+
+The built program, dry, the two settings side by side for the same five minutes (load 10 - 18):
+
+| | `full+ours` | `split 2+ours` |
+|---|---|---|
+| news late p50 / 90 / 99, ms | 117 / 119 / 134 | 116 / 119 / 154 |
+| first thread, share of a core | 0.076 | 0.108 |
+| resident memory at 4 min, MB | 75 | 80 |
+| prints, missing ids | 388 982, 0 | 387 982, 0 |
+| longest inside the first thread, ms (one print) | 13 | 233 |
+
+The 233 ms is one print in five minutes; `ours` alone showed 243 ms and `split 2` 235 ms in the runs above, on the shared machine,
+so it is not the third line's; its cause is not found. Of the prints that were first, the `ours` line brought 11 % (it is read last
+in each turn); its late time is stamped by the kernel and does not depend on that order.
 
 **The cost inside on the Tokyo machine is NOT measured.** It is read there from `minutes-DATE.tsv` (`inside_p50_us`,
 `inside_p99_us`) in the first 10 minutes after switching on, beside the minutes before. The way back: `lines full+ours` and one

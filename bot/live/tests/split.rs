@@ -107,6 +107,8 @@ fn line() -> (Box<Conn>, Sender<Vec<u8>>) {
 
 struct World {
     groups: usize,
+    /// `+ours`: the slot after the groups' lines hears every coin.
+    ours: bool,
     engine: Engine<Ear>,
     says: Vec<Option<Sender<Vec<u8>>>>,
     cmds: SyncSender<Cmd>,
@@ -119,6 +121,11 @@ struct World {
 impl World {
     /// `groups` groups of [`COINS`] coins, coin `c` in group `c % groups`; every line stands.
     fn new(groups: usize) -> World {
+        World::lines(groups, false)
+    }
+
+    fn lines(groups: usize, ours: bool) -> World {
+        let conns = 2 * groups + usize::from(ours);
         let mut sym = Symbols::default();
         for c in 0..COINS {
             sym.insert(format!("C{c}USDT").as_bytes()).unwrap();
@@ -133,20 +140,21 @@ impl World {
             producer,
             shared.clone(),
             rx,
-            2 * groups,
+            conns,
             false,
         )
         .with_split(of);
         let mut world = World {
             groups,
+            ours,
             engine,
-            says: (0..2 * groups).map(|_| None).collect(),
+            says: (0..conns).map(|_| None).collect(),
             cmds,
             log,
             shared,
             ids: [0; COINS],
         };
-        for slot in 0..2 * groups {
+        for slot in 0..conns {
             world.link(slot);
         }
         world.settle();
@@ -159,7 +167,7 @@ impl World {
         assert!(self.cmds.send(Cmd::Link { slot, conn }).is_ok());
     }
 
-    /// `n` more prints of each coin of `coins`, each on both lines of its group, in one write a line.
+    /// `n` more prints of each coin of `coins`, each on both lines of its group (and on `ours`), in one write a line.
     fn say(&mut self, coins: &[usize], n: u64) {
         let mut bytes = vec![Vec::new(); self.says.len()];
         for _ in 0..n {
@@ -167,6 +175,9 @@ impl World {
                 self.ids[c] += 1;
                 for twin in 0..2 {
                     bytes[2 * (c % self.groups) + twin].extend(trade(c, self.ids[c]));
+                }
+                if self.ours {
+                    bytes[2 * self.groups].extend(trade(c, self.ids[c]));
                 }
             }
         }
@@ -185,6 +196,13 @@ impl World {
                 quiet = Instant::now();
             }
         }
+    }
+
+    /// A print that the line of `slot` alone brings.
+    fn say_on(&mut self, slot: usize, coin: usize) {
+        self.ids[coin] += 1;
+        let says = self.says[slot].as_ref().unwrap();
+        says.send(trade(coin, self.ids[coin])).unwrap();
     }
 
     /// The lines of `lines split` that the log has: `(group, shut)`.
@@ -270,4 +288,105 @@ fn both_lines_of_a_group_cut_shut_its_coins_alone_until_one_stands_again() {
     w.settle();
     assert_eq!(w.engine.core().gaps[8..], [(0, true)]);
     assert_eq!(w.groups_said(), [(0, true), (0, false)]);
+}
+
+/// The records of the groups: `(group, shut, spare)`.
+fn groups_told(log: &[Rec]) -> Vec<(u8, bool, bool)> {
+    log.iter()
+        .filter_map(|r| match *r {
+            Rec::Group {
+                group, shut, spare, ..
+            } => Some((group, shut, spare)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn drain(w: &mut World) -> Vec<Rec> {
+    std::iter::from_fn(|| w.log.pop()).collect()
+}
+
+#[test]
+fn with_ours_a_group_is_shut_only_when_ours_is_gone_too() {
+    let mut w = World::lines(2, true);
+    w.say(&ALL, 50);
+    w.settle();
+    // a print that only `ours` brings is taken once
+    w.say_on(4, 2);
+    w.settle();
+    w.heard_once();
+    assert_eq!(w.engine.core().gaps, []);
+    assert_eq!(groups_told(&drain(&mut w)), []);
+    // both lines of group 0 gone: its coins stay open and their prints come by `ours`
+    (w.says[0], w.says[1]) = (None, None);
+    w.settle();
+    w.say(&ALL, 50);
+    w.settle();
+    w.heard_once();
+    assert_eq!(w.engine.core().gaps, []);
+    assert_eq!(w.shared.want.load(Relaxed), 0b11);
+    assert_eq!(groups_told(&drain(&mut w)), [(0, false, true)]);
+    // then `ours` too: group 0 alone is shut
+    w.says[4] = None;
+    w.settle();
+    let of_group = |on| [0, 2, 4, 6].map(|c| (c, on)).to_vec();
+    assert_eq!(w.engine.core().gaps, of_group(true));
+    assert_eq!(groups_told(&drain(&mut w)), [(0, true, false)]);
+    // `ours` back: open again, on it alone
+    w.link(4);
+    w.settle();
+    assert_eq!(w.engine.core().gaps[4..], of_group(false)[..]);
+    assert_eq!(groups_told(&drain(&mut w)), [(0, false, true)]);
+    w.link(0);
+    w.settle();
+    assert_eq!(groups_told(&drain(&mut w)), [(0, false, false)]);
+    w.say(&ALL, 10);
+    w.settle();
+    w.heard_once();
+    assert_eq!(w.engine.core().gaps.len(), 8);
+}
+
+#[test]
+fn with_ours_the_first_shares_of_the_three_add_up_to_one() {
+    let mut w = World::lines(2, true);
+    // into the next whole second, then three sorts of prints: by all lines of a group, and by one line alone
+    w.say(&ALL, 20);
+    for c in [0, 1, 3] {
+        w.say_on(4, c);
+    }
+    w.say_on(0, 2);
+    w.say_on(3, 5);
+    w.settle();
+    w.heard_once();
+    std::thread::sleep(Duration::from_millis(1_100));
+    w.engine.step();
+    let seconds: Vec<_> = drain(&mut w)
+        .into_iter()
+        .filter_map(|r| match r {
+            Rec::Line(l) => Some(l),
+            _ => None,
+        })
+        .collect();
+    let mut all = 0;
+    let mut secs: Vec<i64> = seconds.iter().map(|l| l.sec).collect();
+    secs.dedup();
+    for sec in secs {
+        let of = |slot: u8| seconds.iter().find(|l| l.sec == sec && l.slot == slot);
+        let first = |slot| of(slot).map_or(0, |l| l.first);
+        let total: u32 = (0..5).map(first).sum();
+        all += total;
+        let mut by_ours = 0;
+        for g in 0..2u8 {
+            let pair = first(2 * g) + first(2 * g + 1);
+            let of_group = of(2 * g).or_else(|| of(2 * g + 1));
+            let first_all = of_group.map_or(0, |l| l.first_all);
+            for slot in [2 * g, 2 * g + 1] {
+                assert!(of(slot).is_none_or(|l| l.first_all == first_all));
+            }
+            by_ours += first_all - pair;
+        }
+        assert_eq!(by_ours, first(4), "the three add up in second {sec}");
+        assert!(of(4).is_none_or(|l| l.first_all == total));
+    }
+    assert_eq!(u64::from(all), w.ids.iter().sum::<u64>());
 }

@@ -973,11 +973,20 @@ impl Disk {
                     "{at_ns}\tposition asked\t{name}\tnot answered: the simulator keeps no account"
                 ))
             }
-            Rec::Group { group, shut, at_ns } => {
+            Rec::Group {
+                group,
+                shut,
+                spare,
+                at_ns,
+            } => {
                 if shut {
                     eprintln!("ALARM: group {group}: both lines gone");
                     self.day(at_ns)?.events.line(format_args!(
                         "{at_ns}\talarm\tgroup {group}: both lines gone: its coins send nothing"
+                    ))
+                } else if spare {
+                    self.day(at_ns)?.events.line(format_args!(
+                        "{at_ns}\tgroup {group}\tboth its own lines are gone: its coins are open on the line `ours`"
                     ))
                 } else {
                     self.day(at_ns)?.events.line(format_args!(

@@ -34,6 +34,8 @@ pub enum Lines {
     FullOurs,
     /// `lines split 2 | 4`: our coins in that many groups, each on two connections of its own.
     Split(u8),
+    /// `lines split 2+ours | 4+ours`: the same, and one more connection that carries all our coins.
+    SplitOurs(u8),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -124,9 +126,11 @@ impl Settings {
             Some("full+ours") => Lines::FullOurs,
             Some("split 2") => Lines::Split(2),
             Some("split 4") => Lines::Split(4),
+            Some("split 2+ours") => Lines::SplitOurs(2),
+            Some("split 4+ours") => Lines::SplitOurs(4),
             Some(other) => {
                 return Err(format!(
-                    "settings: lines {other} is not ours, full+ours, split 2 or split 4"
+                    "settings: lines {other} is not ours, full+ours, split 2|4 or split 2|4+ours"
                 ))
             }
         };
@@ -331,12 +335,18 @@ mod tests {
         assert_eq!(lines("lines full+ours"), Ok(Lines::FullOurs));
         assert_eq!(lines("lines split 2"), Ok(Lines::Split(2)));
         assert_eq!(lines("lines split 4"), Ok(Lines::Split(4)));
+        assert_eq!(lines("lines split 2+ours"), Ok(Lines::SplitOurs(2)));
+        assert_eq!(lines("lines split 4+ours"), Ok(Lines::SplitOurs(4)));
         for bad in [
             "lines all",
             "lines split",
             "lines split 1",
             "lines split 3",
             "lines split 8",
+            "lines split 3+ours",
+            "lines split+ours",
+            "lines split 2+full",
+            "lines ours+split 2",
         ] {
             assert!(with(bad).is_err(), "{bad}");
         }

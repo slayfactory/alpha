@@ -322,7 +322,8 @@ pub struct Slow {
     pub names: Vec<String>,
     /// `lines full+ours`: what the first connection asks for instead ([`every`]).
     pub full: Option<Vec<String>>,
-    /// `lines split N`: each coin's group; connections `2 g` and `2 g + 1` ask for the names of group `g`.
+    /// `lines split N`: each coin's group; connections `2 g` and `2 g + 1` ask for the names of group `g`. A connection
+    /// after them (`+ours`) asks for all of ours.
     pub split: Option<Groups>,
     pub conns: usize,
     /// The address each slot's newest connection stands on.
@@ -350,7 +351,13 @@ impl Slow {
         let Some(groups) = &self.split else {
             return if old == new { 0 } else { self.ours_slots() };
         };
-        (0..self.conns / 2).fold(0, |slots, g| {
+        // `+ours`: the connection after the groups' hears every change
+        let spare = if old == new || self.conns.is_multiple_of(2) {
+            0
+        } else {
+            1 << (self.conns - 1)
+        };
+        (0..self.conns / 2).fold(spare, |slots, g| {
             let group = g as u8;
             if groups.pick(old, group) == groups.pick(new, group) {
                 slots
@@ -364,6 +371,7 @@ impl Slow {
         let group = self
             .split
             .as_ref()
+            .filter(|_| slot / 2 < self.conns / 2)
             .map(|g| g.pick(&self.names, (slot / 2) as u8));
         let full = self.full.as_ref().filter(|_| slot == 0);
         let names = group.as_ref().or(full).unwrap_or(&self.names);
@@ -929,6 +937,10 @@ mod tests {
         assert_eq!(slow.changed(&both, &both), 0);
         assert_eq!(slow.changed(&both, &names(&["BUSDT"])), 0b0011);
         assert_eq!(slow.changed(&both, &names(&["AUSDT"])), 0b1100);
+        // `+ours`: a fifth connection, renewed with any change
+        slow.conns = 5;
+        assert_eq!(slow.changed(&both, &both), 0);
+        assert_eq!(slow.changed(&both, &names(&["BUSDT"])), 0b10011);
     }
 
     #[test]

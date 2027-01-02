@@ -97,7 +97,7 @@ fn frames(first: u64, n: u64) -> (Vec<u8>, u64) {
 
 #[test]
 fn a_turn_of_the_feed_allocates_nothing() {
-    run(NoCore, None, false);
+    run(NoCore, None, 1);
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn a_turn_with_the_core_and_the_simulator_allocates_nothing() {
         let rules = Rules::new(10_000, 100_000_000, 500_000_000, true, false, Some(10_000));
         core.rules(alpha_bot::types::Coin(c as u16), rules, false);
     }
-    run(core, None, false);
+    run(core, None, 1);
 }
 
 /// `lines split N`: a group's line is read and counted within its group; at the end it is lost with no twin, which shuts its coins.
@@ -118,7 +118,18 @@ fn a_turn_of_a_split_allocates_nothing() {
         let rules = Rules::new(10_000, 100_000_000, 500_000_000, true, false, Some(10_000));
         core.rules(alpha_bot::types::Coin(c as u16), rules, false);
     }
-    run(core, None, true);
+    run(core, None, 2);
+}
+
+/// `+ours`: the line after the group's two carries it alone, and its loss then shuts the coins.
+#[test]
+fn a_turn_of_a_split_with_ours_allocates_nothing() {
+    let mut core = Dry::new(COINS, Default::default(), None);
+    for c in 0..COINS {
+        let rules = Rules::new(10_000, 100_000_000, 500_000_000, true, false, Some(10_000));
+        core.rules(alpha_bot::types::Coin(c as u16), rules, false);
+    }
+    run(core, None, 3);
 }
 
 /// The dry run as it runs: the delay line, with a coin's gaps holding it.
@@ -131,10 +142,12 @@ fn a_turn_with_the_delay_line_allocates_nothing() {
     }
     let mut line = Line::new(20, 1 << 15);
     line.gap_ns = 200_000_000;
-    run(core, Some(line), false);
+    run(core, Some(line), 1);
 }
 
-fn run<C: LiveCore>(core: C, line: Option<Line>, split: bool) {
+/// `conns`: 1 = no split, 2 = one group's pair, 3 = the pair and `ours`. The one line that stands is the last.
+fn run<C: LiveCore>(core: C, line: Option<Line>, conns: usize) {
+    let split = conns > 1;
     let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
     let der = cert.cert.der().clone();
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(cert.key_pair.serialize_der()));
@@ -185,7 +198,6 @@ fn run<C: LiveCore>(core: C, line: Option<Line>, split: bool) {
     let shared = Arc::new(Shared::default());
     let (producer, mut consumer) = ring::<Rec>(1 << 17);
     let (cmds, rx) = sync_channel(4);
-    let conns = if split { 2 } else { 1 };
     let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, conns, false);
     if split {
         engine = engine.with_split((0..COINS).map(|c| (c as u16, 0)));
@@ -194,7 +206,7 @@ fn run<C: LiveCore>(core: C, line: Option<Line>, split: bool) {
         engine = engine.with_line(line);
     }
     let handed = cmds.send(Cmd::Link {
-        slot: 0,
+        slot: if conns == 3 { 2 } else { 0 },
         conn: Box::new(conn),
     });
     assert!(handed.is_ok());

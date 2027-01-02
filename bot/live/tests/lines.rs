@@ -161,10 +161,15 @@ fn both_settings_a_cut_line_and_the_sums() {
     }
 }
 
-/// A run of the feed alone with `lines split N` over eight coins; `cut` lines are cut half way, the first of them group 0's.
-fn split(groups: usize, cut: usize) {
-    let dir =
-        std::env::temp_dir().join(format!("alpha-split-{}-{groups}-{cut}", std::process::id()));
+/// A run of the feed alone with `lines split N` (`ours`: `split N+ours`) over eight coins; `cut` lines are cut half way,
+/// the first of them group 0's.
+fn split(groups: usize, cut: usize, ours: bool) {
+    let plus = if ours { "+ours" } else { "" };
+    let conns = 2 * groups + usize::from(ours);
+    let dir = std::env::temp_dir().join(format!(
+        "alpha-split-{}-{groups}-{cut}{plus}",
+        std::process::id()
+    ));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (port, made) = mex::start(&dir, 8);
@@ -172,7 +177,7 @@ fn split(groups: usize, cut: usize) {
     mex::only_asked(&made);
     let at = format!("127.0.0.1:{port}");
     let settings = format!(
-        "max_out_usd 100\napi {at}\nstream {at}\nrest {at}\narchive {at}\nguard /nowhere\nroot_cert cert.der\nlines split {groups}\n"
+        "max_out_usd 100\napi {at}\nstream {at}\nrest {at}\narchive {at}\nguard /nowhere\nroot_cert cert.der\nlines split {groups}{plus}\n"
     );
     std::fs::write(dir.join("settings"), settings).unwrap();
     let said = std::fs::File::create(dir.join("out")).unwrap();
@@ -225,18 +230,26 @@ fn split(groups: usize, cut: usize) {
     let mut first = 0;
     for r in &written {
         let slot: usize = r[1].parse().unwrap();
-        assert_eq!(r[2], format!("g{}", slot / 2), "{r:?}");
+        if slot < 2 * groups {
+            assert_eq!(r[2], format!("g{}", slot / 2), "{r:?}");
+        } else {
+            assert_eq!(r[2], "ours", "{r:?}");
+        }
         lines.insert(slot);
         *share.entry((r[0].clone(), r[2].clone())).or_default() += r[6].parse::<f64>().unwrap();
         first += r[5].parse::<u64>().unwrap();
     }
     assert_eq!(
         lines.into_iter().collect::<Vec<_>>(),
-        (0..2 * groups).collect::<Vec<_>>()
+        (0..conns).collect::<Vec<_>>()
     );
-    // `first_share` is within the group
+    // `first_share` is within the group; with `+ours` what the pair leaves to one is what `ours` brought first
     for (at, s) in share {
-        assert!(s == 0.0 || (s - 1.0).abs() < 0.002, "{at:?}: {s}");
+        if ours {
+            assert!(s < 1.002, "{at:?}: {s}");
+        } else {
+            assert!(s == 0.0 || (s - 1.0).abs() < 0.002, "{at:?}: {s}");
+        }
     }
     let minutes: u64 = rows(&rec, "minutes-")
         .iter()
@@ -257,6 +270,19 @@ fn split(groups: usize, cut: usize) {
     if cut < 2 {
         assert!(lost.is_empty(), "{lost:?}\n{events}");
         assert!(!events.contains("\tgroup "), "{events}");
+    } else if ours {
+        // `ours` carries the group: nothing is lost, nothing is shut, no alarm
+        assert!(lost.is_empty(), "{lost:?}\n{events}");
+        assert!(!events.contains("both lines gone"), "{events}");
+        assert!(
+            events.contains("\tgroup 0\tboth its own lines are gone"),
+            "{events}"
+        );
+        assert!(
+            events.contains("\tgroup 0\ta line stands again"),
+            "{events}"
+        );
+        assert!(!events.contains("\tgroup 1\t"), "{events}");
     } else {
         // only the coins of the cut group lost anything, and they alone were shut
         assert!(!lost.is_empty(), "{events}");
@@ -276,12 +302,15 @@ fn split(groups: usize, cut: usize) {
 
 #[test]
 fn a_split_of_two_and_of_four_hears_every_print_once() {
-    split(2, 0);
-    split(4, 0);
+    split(2, 0, false);
+    split(4, 0, false);
+    split(2, 0, true);
+    split(4, 0, true);
 }
 
 #[test]
 fn a_split_loses_nothing_with_one_line_cut_and_shuts_one_group_with_both() {
-    split(2, 1);
-    split(2, 2);
+    split(2, 1, false);
+    split(2, 2, false);
+    split(2, 2, true);
 }
