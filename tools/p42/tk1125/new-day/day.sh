@@ -9,14 +9,18 @@ set -euo pipefail
 mkdir -p $W/done $W/log
 say() { echo "$(date -u '+%F %T') $*" | tee -a $W/day.log; }
 step() { # <name> <script> [args]
-  local name=$1 script=$2 t; shift 2
+  local name=$1 script=$2 t v rc=0; shift 2
   [ -e $W/done/$name ] && { say "$name: done before"; return 0; }
   say "$name: start"; t=$(date +%s)
   if bash $GLUE/$script $F $L "$@" > $W/log/$name.log 2>&1; then
     touch $W/done/$name; say "$name: ok, $(( $(date +%s) - t )) s | $(grep -vE '^\s*$' $W/log/$name.log | tail -1 | cut -c1-300)"
   else
-    say "STOP: $name failed after $(( $(date +%s) - t )) s: $(tail -3 $W/log/$name.log | tr '\n' ' ' | cut -c1-300)"; return 1
+    say "STOP: $name failed after $(( $(date +%s) - t )) s: $(tail -3 $W/log/$name.log | tr '\n' ' ' | cut -c1-300)"; rc=1
   fi
+  # a step's verdict line (the bot's) on a line of its own, whole: no cut, whatever stood before it
+  v=$(grep '^BOT ' $W/log/$name.log | tail -1) || true
+  [ -z "$v" ] || say "$v"
+  return $rc
 }
 beside() { # walk and bars side by side: <name> <script> <its argument> <name> <script>
   local a b bad=0
