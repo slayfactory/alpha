@@ -13,7 +13,7 @@ step() { # <name> <script> [args]
   [ -e $W/done/$name ] && { say "$name: done before"; return 0; }
   say "$name: start"; t=$(date +%s)
   if bash $GLUE/$script $F $L "$@" > $W/log/$name.log 2>&1; then
-    touch $W/done/$name; say "$name: ok, $(( $(date +%s) - t )) s | $(grep -vE '^\s*$' $W/log/$name.log | tail -1 | cut -c1-150)"
+    touch $W/done/$name; say "$name: ok, $(( $(date +%s) - t )) s | $(grep -vE '^\s*$' $W/log/$name.log | tail -1 | cut -c1-300)"
   else
     say "STOP: $name failed after $(( $(date +%s) - t )) s: $(tail -3 $W/log/$name.log | tr '\n' ' ' | cut -c1-300)"; return 1
   fi
@@ -21,7 +21,9 @@ step() { # <name> <script> [args]
 beside() { # walk and bars side by side: <name> <script> <its argument> <name> <script>
   local a b bad=0
   step $1 $2 $1 & a=$!; step $3 $4 & b=$!
-  wait $a || bad=1; wait $b || bad=1
+  wait $a || bad=1
+  # the site does not wait on the bot's comparison (TK-1129): its STOP line stands in day.log, the chain goes on
+  wait $b || { [ $3 = botday ] && say "botday: NOT COMPARED (above); read, export and stage go on" || bad=1; }
   return $bad
 }
 say "days $F .. $L, run before $PREV, run $W"

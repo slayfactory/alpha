@@ -7,7 +7,7 @@ Branch `t3/tk1125-jan01`. Nothing is chosen on this day: it is closed, shown and
 ## The comparison with the live bot (before the site)
 
 - Live (20 $ orders, listened from 12:20:34 UTC): 2 sends, both with a backtest twin at the same ms and price: MAGMAUSDT 14:08:00.790 (filled), PLAYUSDT 21:19:10.145 (not filled) on both sides. 1 backtest-only send, RIVERUSDT long 22:43:04: the bot's event says `sent: Err(Late)`.
-- Dry (from 02:26:13): 13 sends, all with a twin.
+- Dry (1 439 of 1 440 minutes, a restart at 02:26:13): 13 of the day's 15 backtest sends, 12 of 14 from 02:26:13; each with a twin. The 13th is MAGMAUSDT 00:03:20.690, before the restart.
 - One table live | dry | backtest, refusals by reason: `kb/task/TK-1129/first-day.md`.
 - The page: `bot-page.service` reads the day's tick store; all nine MAGMA / PLAY charts with both trades in 4 s (before: one chart 9 min on the exchange's pages). A chain step now (`new-day/page_link.sh`).
 
@@ -23,7 +23,7 @@ Published after own checks (no verifier on this day's books). Way back: `new-day
 - Archive: 515 of 515 files; tick store 515.
 - Engine gate EQUAL, no new row under the cut; walk gate 12 960 rows before, 0 gone, 150 new; the quotes' walk equal.
 - The page's counter against the reader: 7 722 rows, 0 different.
-- Older days: the same lots; only the $ column changed (15 / 20 / 20 / 20 lines of v1 - v4; v4 one more column on 2 lines, as on 31.12), +0.08 / +0.08 / +0.09 / +0.04 $.
+- Older days: the same lots; only the $ column changed (15 / 20 / 20 / 20 lines of v1 - v4; v4 one more column on 2 lines, as on 31.12), +0.08 / +0.08 / +0.09 / +0.04 $. Why they move: a lot with no exit book pays the mean of the worst quarter of a range, and the range grew by a day; each new day moves them again.
 - Vendor quotes of 1.01: 18 coins with an order or a lot, 0 hours missing.
 
 ## Quiet list through 1.01
@@ -56,6 +56,10 @@ Archive complete 07:07:49, both comparisons done 08:24:19 (76 min), staged 09:11
 - `ids_root` (`days.sh`): the old context had no months after December, the coin list stopped on it.
 - `ctx_db.py`: named October - December 2026 only, so January had no context and the engine stopped. Now in the repo with a test.
 - `daily.py`: its limit of days ran out on 7.01.
+
+## The next break: the night 31.01 - 1.02.2027
+
+A blow in a month's last 11 minutes gets no window (`blow-list --tail-s` 660: the block's list does not read into the next month), and no later run brings it back: 4 such on 30.11 (EVAAUSDT twice, RIVERUSDT, SWARMSUSDT), and 4 windows cut at 23:59:59 on 31.10. The chain's gate line now prints the count per month (`blows without a window`). The cure is in the card's Next.
 
 ## Versions 1 - 4 (the page's counter, launch brake, four grids / 4)
 

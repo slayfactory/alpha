@@ -35,7 +35,9 @@ rm -rf $REH/dl-src
 DL
 # the stage is not the day's: it is made below on a scratch page; the quote vendor's hours of a made day may be missing
 touch $REH/run/done/stage $REH/run/quotes-ok
-export SRC=$REH/src W=$REH/run
+# no bot record for a made day (TK-1129): `day.sh` would take the real record of a day the bot ran, and the made day must
+# reach neither the counts toward 100 nor the page
+export SRC=$REH/src W=$REH/run LIVE_REC=$REH/no-record DRY_REC=$REH/no-record
 bash $G/day.sh $AS $AS
 cp -as /data/pages/ml $REH/page
 rm -rf $REH/page/stage-*

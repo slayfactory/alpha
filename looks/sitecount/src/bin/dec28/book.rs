@@ -312,13 +312,15 @@ fn hows(spec: &str) -> Result<HashMap<(String, i64), String>, String> {
     Ok(out)
 }
 
-/// `dd.mm hh:mm:ss` GMT+4 of a ms of December 2026.
+/// `dd.mm hh:mm:ss` GMT+4 of a ms of December 2026 or January 2027.
 fn clock(t: i64) -> String {
     let at = t + GMT4;
     let day = at.div_euclid(DAY_MS) - DEC1 + 1;
     let s = at.rem_euclid(DAY_MS) / 1000;
+    // January's days follow December's 31
+    let (day, month) = if day > 31 { (day - 31, 1) } else { (day, 12) };
     format!(
-        "{day:02}.12 {:02}:{:02}:{:02}",
+        "{day:02}.{month:02} {:02}:{:02}:{:02}",
         s / 3600,
         s / 60 % 60,
         s % 60

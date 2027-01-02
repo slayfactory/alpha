@@ -134,7 +134,10 @@ gate() {
   while IFS=$'\t' read -r c ms; do names="$names $c $(date -u -d @$((ms / 1000)) '+%d.%m %T');"; done < <(sort -u g.allowed)
   rm -f g.a g.b g.new g.early g.other g.dropped g.allowed g.windows
   [ $bad = 0 ] || { echo "gate: DIFFER"; return 3; }
-  echo "gate: EQUAL; new rows of windows the old end cut (UTC):${names:- none}" | tee -a $W/day.log
+  # `blow-list`'s own count: a closed month's last 11 min get no window (`--tail-s` 660), and no later day brings them back
+  local lost
+  lost=$(sed -n 's/^windows \([0-9-]*\): .* blows outside them \([0-9]*\) of [0-9]*$/\1 \2/p' $W/list.log 2>/dev/null | paste -sd, | sed 's/,/, /g') || true
+  echo "gate: EQUAL; new rows of windows the old end cut (UTC):${names:- none}; blows without a window (month count): ${lost:-not counted}" | tee -a $W/day.log
 }
 
 merge() { # October - November of the stored pass beside the new December

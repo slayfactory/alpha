@@ -12,8 +12,9 @@ old=$(sed -n 's/^ExecStart=.* --store \([^ ]*\).*/\1/p' "$U")
 [ -n "$old" ] || { echo "STOP: no --store in $U"; exit 1; }
 new=$(stores_line "$old" "$4/store")
 [ "$old" != "$new" ] || { echo "stores as they were: $old"; exit 0; }
-back=$P/bot-page.service.pre-$3
-[ -e "$back" ] || cp "$U" "$back"
+# a copy per change, named by its time: a failure puts back the unit as it was just now, a later hand edit included
+back=$P/bot-page.service.pre-$3-$(date -u +%H%M%S.%N)
+cp "$U" "$back"
 sed -i "s| --store $old| --store $new|" "$U"
 systemctl daemon-reload; systemctl restart bot-page; sleep 5
 systemctl is-active -q bot-page || { cp "$back" "$U"; systemctl daemon-reload; systemctl restart bot-page; echo "STOP: the reader did not come up, unit back from $back"; exit 1; }

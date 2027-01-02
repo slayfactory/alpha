@@ -106,7 +106,7 @@ A `Mode` alarm names one coin a run, the first of the pool: other coins of the s
 ## 1 January whole: live | dry | backtest (compared 2.01, branch `t3/tk1125-jan01`)
 
 `bot/replay/day.sh` on the chain's day (tables over 31.12 - 1.01, version 4's lots of 1.01 equal to the chain's pass); files
-`/root/tk1129-day/{live,dry}-2027-01-01/` on srv. Live listened from 12:20:34 UTC (4 starts, 692 minutes), dry from 02:26:13.
+`/root/tk1129-day/{live,dry}-2027-01-01/` on srv. Live listened from 12:20:34 UTC (4 starts, 692 minutes), dry 1 439 of 1 440 minutes (a restart at 02:26:13): 13 of the day's 15 backtest sends, 12 of 14 from 02:26:13; the 13th is MAGMAUSDT 00:03:20.690, before the restart.
 
 | 1 January, UTC | live (money, 20 $) | dry | backtest |
 |---|---|---|---|
