@@ -7,6 +7,7 @@
 //! `xdoor late ...` and `xdoor late-sum ...` - the same lots with late news and its cures (`xdoor/late.rs`).
 //! `xdoor money ...` - the money of version 4 and C by segment and by lever, the door as arguments (`xdoor/money.rs`);
 //! `xdoor maker-sum maker-*.tsv` - what its colour exits met where a maker's price is asked first (`xdoor/maker.rs`).
+//! `xdoor gap ...` / `gap-sum` - the engine's lot against this reader's of the same send, the difference in parts (`xdoor/gap.rs`).
 //! `xdoor anchor ...` - money's lots by the engine's exits (`xdoor/anchor.rs`).
 //! `xdoor top ARM USD...` - the ten sends that make most of ARM's difference from our own sale, and the sum without them.
 //!
@@ -36,6 +37,8 @@ use xtape::{
 
 #[path = "xdoor/anchor.rs"]
 mod anchor;
+#[path = "xdoor/gap.rs"]
+mod gap;
 #[path = "xdoor/late.rs"]
 mod late;
 #[path = "xdoor/maker.rs"]
@@ -548,6 +551,8 @@ struct Out {
     sends: BTreeMap<late::Sent, late::Made>,
     /// `xdoor money` with the scenario `maker`: "arm set side" -> what its colour lots met
     tally: BTreeMap<String, maker::Tally>,
+    /// `xdoor gap`: a line a lot
+    notes: Vec<String>,
 }
 
 impl Out {
@@ -944,6 +949,7 @@ fn write(
             sum.lots.entry(k).or_default().extend(v);
         }
         sum.usd.extend(p.usd);
+        sum.notes.extend(p.notes);
         for (k, v) in p.tally {
             sum.tally.entry(k).or_default().add(&v);
         }
@@ -973,6 +979,10 @@ fn write(
     }
     std::fs::write(out_dir.join(format!("usd-{ground}.tsv")), text)?;
     late::write(out_dir, &ground, &sum.sends)?;
+    if !sum.notes.is_empty() {
+        let text = sum.notes.join("\n") + "\n";
+        std::fs::write(out_dir.join(format!("gap-{ground}.tsv")), text)?;
+    }
     if !sum.tally.is_empty() {
         let text = maker::lines(&ground, &sum.tally);
         std::fs::write(out_dir.join(format!("maker-{ground}.tsv")), text)?;
@@ -1072,10 +1082,14 @@ fn main() -> Result<()> {
         Some((mode, rest)) if mode == "money-count" => money::sum(rest),
         Some((mode, rest)) if mode == "anchor" => anchor::run(rest),
         Some((mode, rest)) if mode == "maker-sum" => maker::sum(rest),
+        Some((mode, rest)) if mode == "gap" => money::gap(rest),
+        Some((mode, rest)) if mode == "gap-sum" => gap::sum(rest),
         Some((mode, rest)) if mode == "top" => {
             let (arm, files) = rest.split_first().context("xdoor top ARM USD...")?;
             top(arm, files)
         }
-        _ => bail!("xdoor run|late|late-sum|money|money-count|anchor|maker-sum|top ..."),
+        _ => {
+            bail!("xdoor run|late|late-sum|money|money-count|anchor|maker-sum|gap|gap-sum|top ...")
+        }
     }
 }

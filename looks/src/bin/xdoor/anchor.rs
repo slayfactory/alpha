@@ -1,6 +1,7 @@
 //! TK-1129 `kb/task/TK-1129/money-by-ms.md`: the reader's lots by the engine's exits, the critic's way
 //! (`tk1129-critic-2027-01-02-money-by-ms.md`): each lot gets the engine's exit minus the reader's exit of the same send at 4 ms
-//! (`ctl-stored` against `ctl-walk`), the stream's mean where the send has no stored lot; where the stop on the exchange did the
+//! (`ctl-stored` against `ctl-lim`, the reader's sale with the same limit stop; until `exit-gap.md` it was `ctl-walk`, our own
+//! market sale, and the two rules' difference was added on top of `lim`), the stream's mean where the send has no stored lot; where the stop on the exchange did the
 //! closing, an engine exit over 1 % worse is not applied (that is the engine's own late stop).
 //!
 //! `xdoor anchor CTL SRC OUT ARM...`: CTL and SRC = money directories with `p*/`; each ARM (`<scenario>-lim-<set>`, its `-own-`
@@ -150,7 +151,7 @@ pub fn run(a: &[String]) -> Result<()> {
         bail!("usage: xdoor anchor CTL SRC OUT ARM...");
     };
     let (ctl, src) = (Path::new(ctl), Path::new(src));
-    let anchor = Anchor::new(&lots(ctl, "ctl-stored-c")?, &lots(ctl, "ctl-walk-c")?);
+    let anchor = Anchor::new(&lots(ctl, "ctl-stored-c")?, &lots(ctl, "ctl-lim-c")?);
     println!(
         "sends anchored one by one {}\tstream means, bps: v4 {:.1} s {:.1} c {:.1}",
         anchor.by.len(),

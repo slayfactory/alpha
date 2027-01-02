@@ -17,6 +17,7 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha_rows::table::{Lot, Stream, Table};
 use anyhow::{bail, ensure, Context, Result};
 
+use super::gap::{self, Walks};
 use super::late::{busy_minutes, Cure, Late, Plan};
 use super::maker::Maker;
 use super::{
@@ -179,6 +180,8 @@ struct Money<'a> {
     scenarios: &'a [Scenario],
     /// the stored lots as they are, and re-sold by `own` at a flat 4 ms
     control: Plan,
+    /// `xdoor gap`: the engine's walk rows; each stored 4 ms lot is split against this reader's
+    gap: Option<&'a Walks>,
 }
 
 /// The stored tables' waits: 3 and 4 ms hold every stream, 11 ms version 4 only.
@@ -276,8 +279,13 @@ impl Money<'_> {
 
     /// A stored 4 ms lot as stored, and re-sold by our own sale at a flat 4 ms: how far this reader's exits are from the engine's.
     fn control(&self, st: &mut Stick, l: &Lot, e: &Entry, off: i64, out: &mut Out) {
-        push(out, "ctl-stored", l);
         let decide = st.decide(e.fill, off);
+        if let Some(walks) = self.gap {
+            let line = gap::record(&self.control, st, l, e, decide, walks);
+            out.notes.push(line);
+            return;
+        }
+        push(out, "ctl-stored", l);
         let sale = Sale {
             tape: st.tape,
             e,
@@ -290,6 +298,18 @@ impl Money<'_> {
             lot.stream = l.stream;
             push(out, "ctl-walk", &lot);
         }
+        // the same send with the limit stop: what the anchor reads the engine against
+        let lim = Late {
+            name: "lim".to_owned(),
+            exchange: true,
+            ms: 0,
+            busy_only: false,
+            cure: Cure::Nothing,
+            venue: false,
+        };
+        let (mut lot, _) = self.control.lot(&lim, &sale, st.coin, l.grid);
+        lot.stream = l.stream;
+        push(out, "ctl-lim", &lot);
     }
 
     /// The stored lots of one stick: sent from its blow to the side's next one.
@@ -447,6 +467,51 @@ fn stick<'a>(tape: &'a super::xtape::Tape, b: Blow, step: i64, coin: &'a str) ->
     }
 }
 
+/// `xdoor gap OUT FIRST LAST THREADS SYMBOLS ROOTS STOPS WALKS E4...` (`xdoor/gap.rs`): the stored 4 ms lots alone.
+pub fn gap(a: &[String]) -> Result<()> {
+    let [out, first, last, threads, symbols, roots, stops_path, walk_files, four @ ..] = a else {
+        bail!("usage: xdoor gap OUT FIRST LAST THREADS SYMBOLS ROOTS STOPS WALK,WALK... E4...");
+    };
+    let symbols = std::fs::read_to_string(symbols).context("symbols")?;
+    let mut coins: Vec<&str> = symbols
+        .split([',', '\n', ' '])
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && *s != "LYNUSDT")
+        .collect();
+    coins.sort_unstable();
+    coins.dedup();
+    let mut tables = vec!["--".to_owned()];
+    tables.extend(four.iter().cloned());
+    tables.push("--".to_owned());
+    let (stored, busy, _) = read(&tables)?;
+    let walks = gap::walks(walk_files)?;
+    let flat = Door {
+        calm: 4,
+        crowd: 4,
+        prints: CROWD,
+    };
+    let control = Plan {
+        arms: Vec::new(),
+        busy,
+        door: flat,
+    };
+    let job = Money {
+        roots: roots.split(',').map(PathBuf::from).collect(),
+        first: first.parse()?,
+        last: last.parse()?,
+        stored: &stored,
+        stops: &stops(stops_path)?,
+        door: flat,
+        exact: false,
+        scenarios: &[],
+        control,
+        gap: Some(&walks),
+    };
+    let span = (job.first, job.last);
+    let one = |coin: &str, out: &mut Out| job.coin(coin, out);
+    each(span, &coins, threads.parse()?, &PathBuf::from(out), one)
+}
+
 /// `calm,crowd,prints`.
 fn parse_door(s: &str) -> Result<Door> {
     let f: Vec<&str> = s.split(',').collect();
@@ -571,6 +636,7 @@ pub fn run(a: &[String]) -> Result<()> {
         exact,
         scenarios: &scenarios,
         control,
+        gap: None,
     };
     let span = (job.first, job.last);
     let one = |coin: &str, out: &mut Out| job.coin(coin, out);
