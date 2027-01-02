@@ -1,0 +1,292 @@
+### ml.py
+import zstandard,glob,os,collections,csv
+H=os.path.dirname(os.path.abspath(__file__))
+def rdf(f):
+    t=zstandard.ZstdDecompressor().stream_reader(open(f,'rb')).read().decode().split('\n'); h=t[2].split('\t'); out=[]
+    for l in t[3:]:
+        if not l: continue
+        c=l.split('\t'); r=dict(zip(h,c)); r['_c']=c; r['_b']=os.path.basename(f); r['_p']=os.path.basename(os.path.dirname(os.path.dirname(f)))
+        for k in('grid','sd','send','arrive','fill','line','t_out','t_market'): r[k]=int(r[k])
+        for k in('size','p_in','price','share','net','net_market'): r[k]=float(r[k])
+        out.append(r)
+    return out,t[:3],h
+def arm(a,pieces=None):
+    L=[]
+    for f in sorted(glob.glob(os.path.join(H,'d','p*',a,'lots-*'))):
+        p=os.path.basename(os.path.dirname(os.path.dirname(f)))
+        if pieces and p not in pieces: continue
+        L+=rdf(f)[0]
+    return L
+def taken(r,cap):
+    s=min(r['size'],cap); 
+    if not(r['share']>0 and r['quals']): return 0.0
+    coins=s/r['p_in']*r['share']; got=sum(float(q.split(':')[1]) for q in r['quals'].split(',') if ':' in q)
+    return min(got/coins,1.0)*r['share']
+def capof(r): return 500.0 if r['stream']=='v4' else 300.0
+def usd(r,cap=None):
+    cap=cap or capof(r); s=min(r['size'],cap); f=taken(r,cap)
+    g=r['sd']*(r['price']-r['p_in'])/r['p_in']-0.00014-0.00014*r['price']/r['p_in']
+    return s*(f*g+(1-f)*r['net'])
+K=lambda r:(r['stream'],r['grid'],r['coin'],r['sd'],r['arrive'])
+FJ=('p02','p03','p04','p05','p06','p07'); OD=('p10','p11','p12a')
+### mk.py
+from ml import *
+import random,shutil,sys
+PC=[p for p in sorted(os.listdir(os.path.join(H,'d'))) if p.startswith('p')]
+HD={}
+def load(a):
+    L=[]
+    for f in sorted(glob.glob(os.path.join(H,'d','p*',a,'lots-*'))):
+        o,t,h=rdf(f); HD[(os.path.basename(os.path.dirname(os.path.dirname(f))),os.path.basename(f))]=(t,h); L+=o
+    return L
+def write(name,L,size=None,net=None):
+    by=collections.defaultdict(list)
+    for r in L: by[(r['_p'],r['_b'])].append(r)
+    for (p,b),v in by.items():
+        t,h=HD[(p,b)]; si=h.index('size'); ni=h.index('net'); out=list(t)
+        for r in v:
+            c=list(r['_c'])
+            if size:
+                k=size(r)
+                if k<=0: continue
+                if k!=1: c[si]=repr(min(min(r['size'],capof(r))*k,capof(r)))
+            if net:
+                d=net(r)
+                if d: c[ni]=repr(r['net']+d)
+            out.append('\t'.join(c))
+        d=os.path.join(H,'w',name,p); os.makedirs(d,exist_ok=True)
+        open(os.path.join(d,b),'wb').write(zstandard.ZstdCompressor(3).compress(('\n'.join(out)+'\n').encode()))
+calm=lambda r:r['arrive']-r['send']==4
+S=lambda r:(r['stream'],r['grid'],r['coin'],r['sd'],r['send']-(3 if r['arrive']-r['send']==8 else 0))
+shutil.rmtree(os.path.join(H,'w'),ignore_errors=True)
+A={}
+for s in('v4','c'):
+    st={S(r):r for r in load('ctl-stored-'+s)}; wk={S(r):r for r in load('ctl-walk-'+s)}
+    D={k:st[k]['net']-wk[k]['net'] for k in st if k in wk}
+    cls=collections.defaultdict(lambda:[0.,0.])
+    for k,d in D.items(): x=cls[k[0]]; w=min(st[k]['size'],capof(st[k])); x[0]+=d*w; x[1]+=w
+    m={k:a/b for k,(a,b) in cls.items()}; print(s,{k:round(v*1e4,1) for k,v in m.items()})
+    miss=[0,0]
+    def dn(r):
+        d=D.get(S(r)); miss[d is None]+=1
+        return m[r['stream']] if d is None else d
+    for a in('door-lim','door-own','half-lim','half-own'):
+        L=load(a+'-'+s); A[(a,s)]=L; write('eng-%s-%s'%(a,s),L,net=dn)
+    print(s,'matched, class mean',miss)
+C=A[('door-lim','c')]; V=A[('door-lim','v4')]; write('same-c',C); write('same-v4',V)
+CO=A[('door-own','c')]
+half=lambda r:1 if calm(r) else .5
+write('same-half',C,size=half)
+xs=lambda r:r['stream']=='s' and not calm(r)
+write('half-sonly',C,size=lambda r:.5 if xs(r) else 1)
+write('half-vonly',C,size=lambda r:.5 if (not calm(r) and r['stream']!='s') else 1)
+write('skip-sonly',C,size=lambda r:0 if xs(r) else 1)
+write('quart',C,size=lambda r:1 if calm(r) else .25)
+for z in(70,75,80,85): write('c-z%d'%z,C,size=lambda r:z/100)
+for z in(125,150): write('v4-z%d'%z,V,size=lambda r:z/100)
+# one fall is one draw over the four grids
+ev=lambda r:(r['stream'],r['coin'],r['sd'],r['send']//60000)
+E1=sorted({ev(r) for r in C if xs(r)})
+for sh in(30,50):
+    for d in(1,2,3):
+        g=random.Random(100*sh+d); out={e for e in E1 if g.random()<sh/100}; write('drop%d-%d'%(sh,d),C,size=lambda r:0 if xs(r) and ev(r) in out else 1)
+val=collections.Counter()
+for r in C:
+    if xs(r): val[ev(r)]+=usd(r)
+rk=sorted(E1,key=lambda e:-val[e]); print('crowded stick events',len(rk),'won',sum(v>0 for v in val.values()))
+for sh in(5,10,20): out={e for e in rk[:len(rk)*sh//100]}; write('best%d'%sh,C,size=lambda r:0 if xs(r) and ev(r) in out else 1); print(sh,'best events hold $ a grid',sum(val[e] for e in out)/4,'of',sum(val.values())/4)
+# halves dealt at random: the same share of $ put in, by stream, any fall
+pays=collections.defaultdict(lambda:[0.,0.])
+for r in C: x=pays[r['stream']]; x[0]+=min(r['size'],capof(r))*(not calm(r)); x[1]+=min(r['size'],capof(r))
+sh={k:a/b for k,(a,b) in pays.items()}; print('share of $ put in that is crowded',{k:round(v,2) for k,v in sh.items()})
+EA=sorted({ev(r) for r in C})
+for d in range(1,9):
+    g=random.Random(d); out={e for e in EA if g.random()<sh[e[0]]}; write('rand%d'%d,C,size=lambda r:.5 if ev(r) in out else 1)
+### mk2.py
+import re,sys
+src=open('mk.py',encoding='utf8').read().split("A={}\nfor s in")[0].replace("shutil.rmtree(os.path.join(H,'w'),ignore_errors=True)","shutil.rmtree(os.path.join(H,'w2'),ignore_errors=True)").replace("os.path.join(H,'w',name,p)","os.path.join(H,'w2',name,p)")
+exec(src)
+from storm import storms
+st={S(r):r for r in load('ctl-stored-c')}; wk={S(r):r for r in load('ctl-walk-c')}
+cls=collections.defaultdict(lambda:[0.,0.])
+for k in st:
+    d=st[k]['net']-wk[k]['net']
+    w=min(st[k]['size'],capof(st[k])); x=cls[k[0]]; x[0]+=d*w; x[1]+=w
+m={k:a/b for k,(a,b) in cls.items()}
+def clean(a):
+    lim=load('door-lim-'+a) if a!='half' else load('half-lim-c'); own={K(r):r for r in load('door-own-'+a if a!='half' else 'half-own-c')}
+    def f(r):
+        s=S(r); d=st[s]['net']-wk[s]['net'] if s in st and s in wk else m[r['stream']]
+        o=own.get(K(r)); moved=o is not None and abs(r['net']-o['net'])>1e-9
+        return 0.0 if moved and d<-.01 else d
+    return lim,f
+for a in('c','v4','half'):
+    L,f=clean(a); write('engl-'+a,L,net=f)
+    if a=='c':
+        xs=lambda r:r['stream']=='s' and not calm(r)
+        write('engl-noxs',L,net=f,size=lambda r:0 if xs(r) else 1)
+        # the limit arm of the page with the sticks' crowd shorter than the model: not here
+        N=storms(list(wk.values())); n=lambda r:N.get((S(r)[4],r['coin']),0)
+        write('storm-c',L,size=lambda r:0 if n(r)>=3 else 1)
+        write('storm-half',L,size=lambda r:0 if n(r)>=3 else (1 if calm(r) else .5))
+    if a=='v4': write('storm-v4',L,size=lambda r:0 if N.get((S(r)[4],r['coin']),0)>=3 else 1)
+### mk4.py
+src=open('mk.py',encoding='utf8').read().split("A={}\nfor s in")[0].replace("os.path.join(H,'w')","os.path.join(H,'w4')").replace("os.path.join(H,'w',name,p)","os.path.join(H,'w4',name,p)")
+exec(src)
+L=load('door-lim-c')
+for z in(1.25,1.5):
+    write('mix%d'%(z*100),L,size=lambda r:(z if r['stream']=='v4' else 1) if calm(r) else .5)
+q=[r for r in L if r['stream']=='v4' and calm(r)]; print('calm v4 under the cap of 500',sum(r['size']<500 for r in q)/len(q))
+### storm.py
+from ml import *
+import bisect
+calm=lambda r:r['arrive']-r['send']==4
+LV=lambda r:r['stream']=='v4' or r['fill']-r['arrive']<=40
+def storms(rows,win=5000):
+    ev=sorted({(r['send'],r['coin']) for r in rows}); T=[t for t,_ in ev]
+    out={}
+    for t,c in ev:
+        i=bisect.bisect_left(T,t-win); j=bisect.bisect_right(T,t+win); out[(t,c)]=len({ev[k][1] for k in range(i,j)}-{c})
+    return out
+if __name__=='__main__':
+    L=[r for r in arm('ctl-walk-c')]  # every stored 4 ms fill, before the 40 ms life, tells a stick moved
+    N=storms(L); C=[r for r in arm('door-lim-c') if LV(r)]
+    for r in C: r['n']=N.get((r['send']-(3 if r['arrive']-r['send']==8 else 0),r['coin']))
+    print('no number',sum(r['n'] is None for r in C)/4)
+    for s in('s','c','v4'):
+        for lo,hi in((0,0),(1,2),(3,9),(10,999)):
+            q=[r for r in C if r['stream']==s and r['n'] is not None and lo<=r['n']<=hi]
+            print(s,'other coins with a fill in 5 s: %d-%d'%(lo,hi),'lots %.0f $ %.0f  /lot %.2f'%(len(q)/4,sum(map(usd,q))/4,sum(map(usd,q))/max(1,len(q))))
+### mx.py
+from ml import *
+import random
+calm=lambda r:r['arrive']-r['send']==4
+S=lambda r:(r['grid'],r['coin'],r['sd'],r['send']-(3 if r['arrive']-r['send']==8 else 0))
+SP=FJ+OD
+E=[r for r in arm('door-lim-v4',SP) if not calm(r)]; M=[r for r in arm('hm-lim-v4',SP) if not calm(r)]
+print('waits exact',collections.Counter(r['arrive']-r['send'] for r in E).most_common(3),'model',collections.Counter(r['arrive']-r['send'] for r in M).most_common(3))
+e={S(r):r for r in E}; m={S(r):r for r in M}
+def d(n,q): 
+    if q: print('%-22s lots %6.1f $ %7.0f  $/lot %.2f win %d%%  size %.0f'%(n,len(q)/4,sum(map(usd,q))/4,sum(map(usd,q))/len(q),100*sum(usd(r)>0 for r in q)/len(q),sum(min(r['size'],500) for r in q)/len(q)))
+d('exact all',E); d('model all',M)
+d('both (exact)',[e[k] for k in e if k in m]); d('both (model)',[m[k] for k in m if k in e])
+d('only exact',[e[k] for k in e if k not in m]); d('only model',[m[k] for k in m if k not in e])
+import statistics as st
+w=sorted(m[k]['fill']-e[k]['fill'] for k in e if k in m); print('model fill later than exact, ms p10 p50 p90',w[len(w)//10],w[len(w)//2],w[9*len(w)//10])
+# the same by part of the span
+for sp,n in((FJ,'fj'),(OD,'od')):
+    d(n+' exact',[r for r in E if r['_p'] in sp]); d(n+' model',[r for r in M if r['_p'] in sp])
+# fast fills
+for lo,hi in((0,1),(2,3),(4,10),(11,50),(51,1e9)):
+    f=lambda r:lo<=r['fill']-r['arrive']<=hi
+    d('exact wait %d-%d'%(lo,hi),[r for r in E if f(r)]); d('model wait %d-%d'%(lo,hi),[r for r in M if f(r)])
+X=[r for r in arm('door-lim-c') if r['stream']=='s' and not calm(r)]
+ST=[r for r in arm('ctl-walk-c') if r['stream']=='s']; cal={(r['grid'],r['coin'],r['sd'],r['send']) for r in arm('door-lim-c') if r['stream']=='s' and calm(r)}
+print('--- sticks')
+for lo,hi in((0,1),(2,3),(4,10),(11,50),(51,1e9)):
+    f=lambda r:lo<=r['fill']-r['arrive']<=hi
+    q=[r for r in X if f(r)]; print('sticks model wait',lo,hi,len(q)/4,'$ %.0f /lot %.2f'%(sum(map(usd,q))/4,sum(map(usd,q))/max(1,len(q))))
+x={S(r):r for r in X}; s4={S(r):r for r in ST if S(r) not in cal}
+def d3(n,q): print('%-26s lots %6.1f $ %6.0f /lot %.2f win %d%%'%(n,len(q)/4,sum(map(usd,q))/4,sum(map(usd,q))/len(q),100*sum(usd(r)>0 for r in q)/len(q)))
+d3('4 ms crowd sticks',list(s4.values())); d3('11 ms model',X); d3('both, at 4',[s4[k] for k in s4 if k in x]); d3('both, at 11',[x[k] for k in x if k in s4]); d3('4 ms only (lost)',[s4[k] for k in s4 if k not in x]); 
+q=[x[k] for k in x if k not in s4]
+if q: d3('11 only',q)
+
+### my.py
+from ml import *
+calm=lambda r:r['arrive']-r['send']==4
+LV=lambda r:r['stream']=='v4' or r['fill']-r['arrive']<=40
+C=[r for r in arm('door-lim-c') if LV(r)]
+ev=lambda r:(r['stream'],r['coin'],r['sd'],r['send']//60000)
+def cells(q):
+    u=sum(map(usd,q))/4
+    return '%6.1f lots %6.0f $ %.2f/lot win %d%% size %.0f bps %.1f'%(len(q)/4,u,4*u/max(1,len(q)),100*sum(usd(r)>0 for r in q)/max(1,len(q)),sum(min(r['size'],capof(r)) for r in q)/max(1,len(q)),1e4*4*u/max(1,sum(min(r['size'],capof(r)) for r in q)))
+for s in('v4','c','s'):
+    for n,f in(('calm',calm),('crowd',lambda r:not calm(r))): print(s,n,cells([r for r in C if r['stream']==s and f(r)]))
+print('crowded sticks by month');
+X=[r for r in C if r['stream']=='s' and not calm(r)]
+mon=collections.defaultdict(list)
+import time
+for r in X: mon[time.strftime('%m',time.gmtime(r['t_out']/1000))].append(r)
+for k in sorted(mon): print(k,cells(mon[k]))
+val=collections.Counter()
+for r in X: val[ev(r)]+=usd(r)/4
+rk=val.most_common(); print('events',len(rk),'sum %.0f'%sum(val.values()),'top5 %.0f top10 %.0f top20 %.0f'%tuple(sum(v for _,v in rk[:n]) for n in(5,10,20)),'worst10 %.0f'%sum(v for _,v in rk[-10:]))
+g=collections.Counter()
+for r in X: g[r['grid']]+=usd(r)
+print('by grid',{k:round(v) for k,v in g.items()})
+# noise: events drawn again
+import random,statistics
+R=random.Random(1); v=list(val.values()); b=sorted(sum(R.choices(v,k=len(v))) for _ in range(4000)); print('95%% of crowded sticks $ %.0f ... %.0f, P(<=0) %.3f'%(b[100],b[3900],sum(x<=0 for x in b)/4000))
+# per send: how many orders a day, fills a day
+days=len({r['send']//86400000 for r in C}); print('days with a lot',days)
+for s in('s','c','v4'):
+    q=[r for r in C if r['stream']==s]; e={(r['coin'],r['sd'],r['send']) for r in q}; print(s,'different sends filled on any grid',len(e),'a grid',len(q)/4)
+# spread of one lot in bps of size: for the live test
+for s in('s','v4'):
+    for n,f in(('calm',calm),('crowd',lambda r:not calm(r))):
+        q=[1e4*usd(r)/min(r['size'],capof(r)) for r in C if r['stream']==s and f(r)]; print(s,n,'mean %.1f bps sd %.0f'%(statistics.mean(q),statistics.pstdev(q)))
+### dm.py
+import csv,glob,os,collections
+H=os.path.join(os.path.dirname(os.path.abspath(__file__)),'live')
+P=collections.defaultdict(list)
+for f in sorted(glob.glob(H+'/dummy-prints-*')):
+    day=f[-14:-4]
+    for r in csv.DictReader(open(f),delimiter='\t'):
+        if r['kind']=='p': P[r['coin']].append(int(r['t_ms']))
+for v in P.values(): v.sort()
+import bisect
+n=lambda c,a,b: bisect.bisect_right(P[c],b)-bisect.bisect_right(P[c],a)
+L=[]
+for f in sorted(glob.glob(H+'/dummies-*')):
+    for r in csv.DictReader(open(f),delimiter='\t'):
+        if r['status'] not in('expired',): continue
+        s=int(r['sig_ms']); snt=(int(r['sent_ns'])+int(r['offset_ns']))/1e6; a=int(r['ack_ms'])
+        L.append((r['coin'],r['moment'],s,snt-s,a-snt,n(r['coin'],s-10,s),n(r['coin'],a-10,a),n(r['coin'],snt-10,snt)))
+for x in sorted(L,key=lambda x:x[5]): print('%-16s %-6s sig %d  our send after signal %6.1f  wait+road %6.1f  prints 10ms to signal %4d  to our send %4d  to match %4d'%(x[0],x[1],x[2],x[3],x[4],x[5],x[7],x[6]))
+S=[x for x in L if x[1]=='stick']; print('sticks',len(S),'late over 15 ms',sum(x[3]>15 for x in S),'over 50',sum(x[3]>50 for x in S))
+### dm2.py
+import csv,glob,os,bisect
+from dm import H,L
+import io,contextlib
+off={}
+for f in sorted(glob.glob(H+'/dummies-*')):
+    for r in csv.DictReader(open(f),delimiter='\t'): off[(r['coin'],int(r['sig_ms']))]=int(r['offset_ns'])
+rows=[]
+for f in sorted(glob.glob(H+'/dummy-prints-*')):
+    rows+=[(r['coin'],int(r['t_ms']),int(r['heard_ns'])) for r in csv.DictReader(open(f),delimiter='\t') if r['kind']=='p']
+print('--- was the print itself heard late')
+for x in L:
+    c,s=x[0],x[2]; h=[b for a,t,b in rows if a==c and t==s]
+    if h: d=(min(h)+off[(c,s)])/1e6-s; print('%-16s heard %.1f ms after its stamp, sent %.1f after the stamp, own part %.2f'%(c,d,x[3],x[3]-d))
+### d700.py
+from ml import *
+import bisect
+n=collections.defaultdict(list)
+for r in csv.DictReader(open(os.path.join(H,'..','r2','moments.tsv'),encoding='utf8'),delimiter='\t'):
+    if r['stored']=='1': n[r['coin']].append((int(r['t']),int(r['n10'])))
+for v in n.values(): v.sort()
+send=lambda r:r['send']-(3 if r['arrive']-r['send']==8 else 0)
+def N(r):
+    v=n.get(r['coin'],[]); i=bisect.bisect_left(v,(send(r)-3,-1)); c=[x for x in v[i:i+4] if abs(x[0]-send(r))<=5]
+    return c[0][1] if c else None
+calm=lambda r:r['arrive']-r['send']==4
+D=arm('door-lim-v4',FJ+OD); Q=arm('q0-lim-v4',FJ+OD)
+S=lambda r:(r['grid'],r['coin'],r['sd'],send(r)); cal={S(r) for r in D if calm(r)}
+for nm,L in(('door (crowd 11 ms)',[r for r in D if not calm(r)]),('every send 4 ms',[r for r in Q if S(r) not in cal])):
+    for lo,hi in((0,294),(295,450),(451,660),(661,900),(901,10**9)):
+        q=[r for r in L if N(r) is not None and lo<=N(r)<=hi]; print(nm,'prints %d-%d'%(lo,hi),'lots %.0f $ %.0f'%(len(q)/4,sum(map(usd,q))/4))
+    print(nm,'no count',sum(N(r) is None for r in L)/4)
+### dl.sh
+set -euo pipefail; export LC_ALL=C
+cd /root/tk1129-critic; mkdir -p g
+export ROWS=/dev/shm/tk1125-dec31/bin/alpha-rows
+one() { [ -s g/$1.$2.$3.tsv ] && [ g/$1.$2.$3.tsv -nt w/$1 ] && awk -F"\t" "\$1==\"row\"{f=1}END{exit !f}" g/$1.$2.$3.tsv && return 0; n=$1; sp=$2; br=$3; case $sp in year) P="p*";; fj) P="p0[2-7]";; od) P="p1[01] p12a";; esac
+ F=$(for p in $P; do ls w/$n/$p/lots-*; done)
+ case $n in *v4*) R="v4 road=4";; *) R="d4 life=40 caps=300 room=500 road=4";; esac
+ [ $br = off ] && R="$R brake=off"
+ o=g/$n.$sp.$br; echo "x: $R" > $o.rows
+ nice -n 15 $ROWS --threads 1 --extra --one-deposit --rows $o.rows $F > $o.tsv 2> $o.err || { echo FAIL $o; tail -3 $o.err; }; }
+export -f one
+[ -s jobs ] && xargs -P ${P:-4} -L 1 bash -c 'one $0 $1 $2' < jobs
+for f in $(awk '{print "g/"$1"."$2"."$3".tsv"}' jobs); do n=${f#g/}; awk -F"\t" -v n="${n%.tsv}" '$1=="row"&&$4=="all"{printf "%-28s %.2f / %.2f / %.0f / %s\n",n,$7,$9,$10,$12}' $f; done
