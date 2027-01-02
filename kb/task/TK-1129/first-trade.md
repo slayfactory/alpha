@@ -134,3 +134,19 @@ both already in the print's record; the second thread would write it, the hot pa
 - Its limit: the kernel gives one stamp for a read, that of its last bytes. A large value is sure; a small one on a lump of
   several segments does not clear us of the first segments' wait. A lost segment that holds what came after it shows as late
   arrival.
+
+## The second fill, 2.01.2027 04:33:46 UTC (MAGMAUSDT long, 6 coins, build 0ce6b0f88; measured, one lot)
+
+Signal print 1798864426797, heard and sent 2.4 ms later (`sends-2027-01-02.tsv`, `rows-`, `own-stops-`).
+
+| ms from the signal print | what |
+|---:|---|
+| -9 … 0 | 1 146 raw prints of the coin: a crowd |
+| +3 … +9 | 43 600 coins sold below our price 3.26692: our order was not in the book |
+| +8, +11 | the two own stops accepted (`new_ms`) |
+| +17 | the next prints at and below our price; filled |
+| +441 | a third sold at 3.3486 (+2.5 %), its stop taken off |
+| +17 080 | the rest sold at 3.33756 by the colour, its stop taken off |
+
+So the entry stood in the book between 9 and 17 ms after the signal: the crowd's door of the count is 11. The price was the same as
+without a wait. +0.4376 $ at the fees of the count. The same hour BTWUSDT long (04:35:35 UTC) was not filled in its second of life.
