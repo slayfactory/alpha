@@ -672,7 +672,8 @@ fn dummies_day(f: &Flags) -> Result<()> {
     // no dummy sent: no prints kept
     let mut prints = read(format!("dummy-prints-{date}.tsv")).unwrap_or_default();
     prints += &read(format!("trigger-prints-{date}.tsv")).unwrap_or_default();
-    prints += &read(format!("sends-{date}.tsv"))?;
+    // the real account's folder has no sends- file: its prints are the dummies' own
+    prints += &read(format!("sends-{date}.tsv")).unwrap_or_default();
     let orders = texts(many(f, "orders"))?.concat();
     let rtt = match many(f, "rtt-ms") {
         [] => None,
