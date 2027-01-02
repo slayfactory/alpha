@@ -19,7 +19,7 @@ use alpha_rows::table::{Lot, Stream, Table};
 use anyhow::{bail, ensure, Context, Result};
 
 use super::gap::{self, Walks};
-use super::late::{busy_minutes, Cure, Late, Plan};
+use super::late::{busy_minutes, Cure, Far, Late, Plan};
 use super::maker::Maker;
 use super::parts::Parts;
 use super::{
@@ -125,8 +125,27 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
             door: d,
         },
     };
+    let stop = |name: &str, how: Crowd, crowd: i64| {
+        let door = Door { crowd, ..d };
+        Scenario {
+            name: name.to_owned(),
+            entry: door,
+            exact: crowd == d.crowd,
+            crowd: how,
+            near: 0,
+            plan: Plan {
+                arms: stop_arms(),
+                busy: busy.clone(),
+                door,
+            },
+        }
+    };
     vec![
         maker,
+        stop("stop", Crowd::Send, d.crowd),
+        stop("stophalf", Crowd::Half, d.crowd),
+        stop("stop6", Crowd::Send, CROWD_DUMMIES_MS),
+        stop("stophalf6", Crowd::Half, CROWD_DUMMIES_MS),
         cut("parts", Crowd::Send),
         cut("partshalf", Crowd::Half),
         nearer(10),
@@ -204,6 +223,39 @@ fn parts_arms() -> Vec<Late> {
         }
     }
     arms.push(arm("pv".to_owned(), Cure::Parts(Parts { n: 0, gap: 100 })));
+    arms
+}
+
+/// The crowd's wait the first day's dummies answer (5 - 6 ms), shown beside the door's.
+const CROWD_DUMMIES_MS: i64 = 6;
+
+/// The arms of the scenarios `stop*` (H-662 and the dead line): no stop on the exchange (`own`), the stop at the level (`lim`),
+/// 0.25 / 0.5 / 1 % beyond it; `...s1` / `...s10`: our own sale of a touch does not come for 1 / 10 s.
+fn stop_arms() -> Vec<Late> {
+    let arm = |name: String, exchange: bool, bps: i64, silent: i64| Late {
+        name,
+        exchange,
+        ms: 0,
+        busy_only: false,
+        cure: if bps == 0 && silent == 0 {
+            Cure::Nothing
+        } else {
+            Cure::Far(Far { bps, silent })
+        },
+        venue: false,
+    };
+    let mut arms = vec![
+        arm("own".to_owned(), false, 0, 0),
+        arm("lim".to_owned(), true, 0, 0),
+    ];
+    for bps in [25, 50, 100] {
+        arms.push(arm(format!("far{bps}"), true, bps, 0));
+    }
+    for (tail, silent) in [("s1", 1_000), ("s10", 10_000)] {
+        arms.push(arm(format!("own{tail}"), false, 0, silent));
+        arms.push(arm(format!("lim{tail}"), true, 0, silent));
+        arms.push(arm(format!("far50{tail}"), true, 50, silent));
+    }
     arms
 }
 
@@ -643,7 +695,10 @@ pub fn run(a: &[String]) -> Result<()> {
     let exact = exact && door.crowd == 11;
     let mut scenarios = scenarios(door, &busy);
     if only.is_empty() {
-        scenarios.retain(|s| !["maker", "parts", "partshalf"].contains(&s.name.as_str()));
+        scenarios.retain(|s| {
+            !["maker", "parts", "partshalf"].contains(&s.name.as_str())
+                && !s.name.starts_with("stop")
+        });
     } else {
         scenarios.retain(|s| only.contains(&s.name.as_str()));
         ensure!(

@@ -1,6 +1,7 @@
 use alpha_rows::table::Exit;
 
 use super::*;
+use crate::late::{AT_LEVEL, BELOW};
 
 fn lot(stream: Stream, coin: &str, send_ms: i64, wait: i64, net: f64) -> Lot {
     let exit = Exit { t: send_ms, net };
@@ -43,39 +44,32 @@ fn a_lot_takes_its_own_sends_difference_else_its_streams_mean() {
     assert!((a.mean[1] - 0.01).abs() < 1e-12);
     // the exact 11 ms pass: its send is 3 ms after the signal, its wait 8
     let mut exact = lot(Stream::V4, "a", 103, 8, 0.05);
-    a.apply(&mut exact, false);
+    a.apply(&mut exact);
     assert!((exact.limit.net - 0.03).abs() < 1e-12);
     let mut unseen = lot(Stream::S, "z", 900, 11, 0.05);
-    a.apply(&mut unseen, false);
+    a.apply(&mut unseen);
     assert!((unseen.limit.net - 0.06).abs() < 1e-12);
 }
 
 #[test]
-fn where_the_exchanges_stop_closed_a_far_worse_engine_exit_is_not_applied() {
-    let stored = [lot(Stream::V4, "a", 100, 4, -0.03)];
-    let walked = [lot(Stream::V4, "a", 100, 4, -0.01)];
+fn a_stop_sold_at_its_level_takes_no_difference_and_one_below_only_a_worse_one() {
+    let stored = [
+        lot(Stream::V4, "a", 100, 4, -0.03),
+        lot(Stream::V4, "b", 200, 4, 0.02),
+    ];
+    let walked = [
+        lot(Stream::V4, "a", 100, 4, -0.01),
+        lot(Stream::V4, "b", 200, 4, -0.01),
+    ];
     let a = Anchor::new(&stored, &walked);
-    let mut stopped = lot(Stream::V4, "a", 100, 4, -0.012);
-    a.apply(&mut stopped, true);
-    assert!((stopped.limit.net + 0.012).abs() < 1e-12);
-    let every = Anchor {
-        every: true,
-        by: a.by.clone(),
-        mean: a.mean,
+    let marked = |coin, send, mark| {
+        let mut l = lot(Stream::V4, coin, send, 4, -0.012);
+        l.market.t = mark;
+        a.apply(&mut l);
+        l.limit.net
     };
-    every.apply(&mut stopped, true);
-    assert!((stopped.limit.net + 0.032).abs() < 1e-12);
-    let mut coloured = lot(Stream::V4, "a", 100, 4, -0.012);
-    a.apply(&mut coloured, false);
-    assert!((coloured.limit.net + 0.032).abs() < 1e-12);
-}
-
-#[test]
-fn a_variants_arm_takes_the_bases_answer_and_its_twin() {
-    let (base, own) = twins("maker-t100-v4").unwrap_or_else(|e| unreachable!("{e}"));
-    assert_eq!(
-        (base.as_str(), own.as_str()),
-        ("maker-lim-v4", "maker-own-v4")
-    );
-    assert!(twins("maker").is_err());
+    assert!((marked("a", 100, AT_LEVEL) + 0.012).abs() < 1e-12);
+    assert!((marked("a", 100, BELOW) + 0.032).abs() < 1e-12);
+    assert!((marked("b", 200, BELOW) + 0.012).abs() < 1e-12);
+    assert!((marked("b", 200, 100) - 0.018).abs() < 1e-12);
 }

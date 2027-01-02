@@ -58,7 +58,25 @@ pub(super) enum Cure {
     Bp,
     /// the MACD's sale in parts (`xdoor/parts.rs`)
     Parts(Parts),
+    /// H-662 and the dead line: where the stop on the exchange stands and how long our own sale of a touch does not come
+    Far(Far),
 }
+
+/// `bps` of the price beyond the level (0 = at the level); `silent` ms our own sale of a touch is late.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub struct Far {
+    pub bps: i64,
+    pub silent: i64,
+}
+
+/// A stop on the exchange stands this long after the signal (live `NEW` stamps 5 - 53 ms, middle about 9).
+const STAND_MS: i64 = 9;
+/// What a reader's lot says of its exit in `market.t`, read by `xdoor anchor`: the stop on the exchange sold at its level (the
+/// price is the level's: no engine difference); or it closed the lot lower (only a worse difference is the engine's).
+pub(super) const AT_LEVEL: i64 = -1;
+pub(super) const BELOW: i64 = -2;
+/// A net this close under the level's is the level's.
+const NEAR: f64 = 2e-5;
 
 pub(super) struct Late {
     pub name: String,
@@ -154,6 +172,8 @@ pub(super) struct Left {
     stopped: bool,
     rejected: bool,
     unfilled: bool,
+    /// `AT_LEVEL` / `BELOW` where the stop on the exchange closed it, else 0
+    flag: i64,
     /// what a maker's price met, on the arms that ask one
     pub(super) met: Met,
 }
@@ -166,6 +186,7 @@ impl Left {
             stopped,
             rejected: false,
             unfilled,
+            flag: 0,
             met: Met::default(),
         }
     }
@@ -209,7 +230,12 @@ impl Plan {
     /// A stop's order in the book at `arrive` (`Sale::stop` without the exchange's second stop): the market sale of the limit's
     /// rest is sent 100 ms after the arrival, as late as the news. True: the limit did not fill the lot.
     fn stop(&self, a: &Late, sale: &Sale, arrive: i64) -> (Exit, bool) {
-        let (sd, level) = (f64::from(sale.e.sd), sale.level());
+        self.stop_at(a, sale, sale.level(), arrive)
+    }
+
+    /// `stop` of an order at `level`.
+    fn stop_at(&self, a: &Late, sale: &Sale, level: f64, arrive: i64) -> (Exit, bool) {
+        let sd = f64::from(sale.e.sd);
         let (t, price) = sale.market(arrive, 1.0);
         if sd * (price - sd * 2.0 * sale.step - level) >= 0.0 {
             let net = sale.net(price, TAKER);
@@ -237,6 +263,36 @@ impl Plan {
         (exit, share < 1.0)
     }
 
+    /// The stop resting on the exchange at `level`, fired by the print before `arrive`: it sells at the level where the print
+    /// behind it is at or over the level, never at that print (the bid is at the level or under it right after the touch).
+    fn exchange_stop(&self, a: &Late, sale: &Sale, level: f64, arrive: i64) -> (Exit, bool, i64) {
+        let (x, unfilled) = self.stop_at(a, sale, level, arrive);
+        let paid = sale.net(level, MAKER);
+        if x.net >= paid - NEAR {
+            (Exit { t: x.t, net: paid }, unfilled, AT_LEVEL)
+        } else {
+            (x, unfilled, BELOW)
+        }
+    }
+
+    /// H-662: our own sale of the touch as it is, the stop on the exchange `bps` beyond the level; whichever sells first.
+    fn far_stop(&self, a: &Late, sale: &Sale, bps: i64, heard: i64) -> (Exit, bool, i64) {
+        let (own, unfilled) = self.own_stop(a, sale, heard);
+        let (tape, e) = (sale.tape, sale.e);
+        let far =
+            sale.level() * (1.0 - f64::from(e.sd) * alpha::wickwalk::num::f64_from_i64(bps) * 1e-4);
+        let stands = e.send + STAND_MS;
+        // through it before it stands or before we hold the lot: the exchange refuses the order
+        let held = stands.max(e.fill);
+        if sale.touch(tape.at(e.send), far, held).is_some() {
+            return (own, unfilled, 0);
+        }
+        match sale.touch(tape.at(held + 1), far, own.t - 1) {
+            Some(i) => self.exchange_stop(a, sale, far, tape.ms(i) + 1),
+            None => (own, unfilled, 0),
+        }
+    }
+
     /// `stop` with its news on time: the sale of a lot and whether the limit did not fill it.
     pub(super) fn stop_exit(&self, sale: &Sale, arrive: i64) -> (Exit, bool) {
         let on_time = Late {
@@ -247,7 +303,8 @@ impl Plan {
             cure: Cure::Nothing,
             venue: false,
         };
-        self.stop(&on_time, sale, arrive)
+        let (x, unfilled, _) = self.exchange_stop(&on_time, sale, sale.level(), arrive);
+        (x, unfilled)
     }
 
     /// Our own market sale of a touch at `t` (today's stop), not sent before the fill's news nor before `first`.
@@ -309,7 +366,8 @@ impl Plan {
             Some(i) => {
                 let t = tape.ms(i);
                 let (exit, unfilled) = if a.exchange {
-                    self.stop(a, sale, t + 1)
+                    let (x, u, _) = self.exchange_stop(a, sale, sale.level(), t + 1);
+                    (x, u)
                 } else {
                     self.own_stop(a, sale, t + self.late(a, t))
                 };
@@ -327,10 +385,14 @@ impl Plan {
     /// The lot sold by version 4's exits with arm `a`'s news.
     fn left(&self, a: &Late, sale: &Sale) -> Left {
         let (tape, e, level) = (sale.tape, sale.e, sale.level());
+        let far = match a.cure {
+            Cure::Far(f) => f,
+            _ => Far::default(),
+        };
+        let stands = e.send + STAND_MS;
         // the stop goes behind the entry; touched before the fill it is rejected
         let early = (a.exchange && a.cure != Cure::Free)
             .then(|| {
-                let stands = e.send + self.door.wait(tape, e.send);
                 (tape.at(stands)..tape.at(e.fill))
                     .find(|&i| f64::from(e.sd) * (tape.px(i) - level) <= level * 1e-12)
             })
@@ -345,18 +407,26 @@ impl Plan {
             None => self.colour_sale(a, sale),
             Some(at) => {
                 let t = tape.ms(at);
-                let heard = t + self.late(a, t);
-                let (exit, unfilled) = match (a.exchange, early) {
-                    (false, _) => self.own_stop(a, sale, heard),
+                let heard = t + self.late(a, t) + far.silent;
+                let own = |first: i64| {
+                    let (x, unfilled) = self.own_stop(a, sale, first);
+                    (x, unfilled, 0)
+                };
+                let (exit, unfilled, flag) = match (a.exchange, early) {
+                    (false, _) => own(heard),
+                    (true, _) if far.bps > 0 => self.far_stop(a, sale, far.bps, heard),
                     (true, Some(i)) => {
                         let word = tape.ms(i);
                         let word = word + WORD_MS + self.late(a, word);
-                        self.own_stop(a, sale, heard.max(word))
+                        own(heard.max(word))
                     }
-                    (true, None) => self.stop(a, sale, t + 1),
+                    // touched before the stop stands: our own sale
+                    (true, None) if t <= stands && a.cure != Cure::Free => own(heard),
+                    (true, None) => self.exchange_stop(a, sale, level, t + 1),
                 };
                 Left {
                     rejected: early.is_some(),
+                    flag,
                     ..Left::at(exit.t, exit.net, true, unfilled)
                 }
             }
@@ -417,7 +487,13 @@ impl Plan {
             price: price / super::E8,
             share,
             limit: left.exit,
-            market: left.exit,
+            market: match left.flag {
+                0 => left.exit,
+                mark => Exit {
+                    t: mark,
+                    net: left.exit.net,
+                },
+            },
             quals,
             walk: None,
             book: true,

@@ -50,6 +50,7 @@ fn a_colour_exits_gap_is_ms_print_and_walk_and_adds_up() {
         engine: &e,
         own: &r,
         lim: &r,
+        own_at_once: false,
         touched: false,
         walked: Some(Walked {
             how: 30,
@@ -58,8 +59,8 @@ fn a_colour_exits_gap_is_ms_print_and_walk_and_adds_up() {
     };
     let got = split(&pair, 100.0, prints);
     assert!((sum(&got) - (got.engine - got.reader)).abs() < 1e-9);
-    let [_, rule, kind, ms, print, walk, charge, rwalk, missing] = got.parts;
-    assert!(rule.abs() < 1e-9 && kind == 0.0 && charge == 0.0 && missing == 0.0);
+    let [_, rule, exchange, kind, ms, print, walk, charge, rwalk, missing] = got.parts;
+    assert!(rule.abs() < 1e-9 && exchange == 0.0 && kind == 0.0 && charge == 0.0 && missing == 0.0);
     let usd = 100.0 * (1.0 - TAKER) / 100.0;
     assert!((ms - usd * (101.0 - 101.2)).abs() < 1e-9);
     assert!((print - usd * (100.9 - 101.0)).abs() < 1e-9);
@@ -73,12 +74,12 @@ fn a_colour_exits_gap_is_ms_print_and_walk_and_adds_up() {
         }),
         ..pair
     };
-    assert!((split(&none, 100.0, prints).parts[6] - walk).abs() < 1e-12);
+    assert!((split(&none, 100.0, prints).parts[7] - walk).abs() < 1e-12);
 }
 
 #[test]
-fn a_stops_limit_is_apart_from_its_market_sale_and_the_anchor_counts_the_readers_two_rules() {
-    // the engine: a market sale at 99.0, but its limit reading made -0.5 %; the reader: own sale 99.0, limit -0.2 %
+fn a_stop_is_split_limit_against_limit_and_the_exchanges_stop_apart() {
+    // the engine: a market sale at 99.0, but its limit made -0.5 %; the reader: own sale 99.0, the exchange's stop -0.2 %
     let e = lot(99.0, 2_000, Some((-0.005, 2_100)));
     let own = lot(99.0, 2_000, None);
     let lim = lot(99.0, 2_000, Some((-0.002, 2_100)));
@@ -86,6 +87,7 @@ fn a_stops_limit_is_apart_from_its_market_sale_and_the_anchor_counts_the_readers
         engine: &e,
         own: &own,
         lim: &lim,
+        own_at_once: false,
         touched: true,
         walked: Some(Walked {
             how: 4,
@@ -94,15 +96,16 @@ fn a_stops_limit_is_apart_from_its_market_sale_and_the_anchor_counts_the_readers
     };
     let got = split(&pair, 100.0, |_| Some((99.0, 99.0)));
     assert!((sum(&got) - (got.engine - got.reader)).abs() < 1e-9);
-    assert!((got.parts[1] - 100.0 * (-0.005 - NET(99.0) - (-0.002 - NET(99.0)))).abs() < 1e-9);
-    assert!((got.anchor - 100.0 * (-0.002 - NET(99.0))).abs() < 1e-9);
+    assert!((got.parts[1] - 100.0 * (-0.005 - NET(99.0))).abs() < 1e-9);
+    assert!((got.parts[2] - 100.0 * (NET(99.0) + 0.002)).abs() < 1e-9);
     // one reader saw a stop and the other did not: the whole exit is that
     let other = Pair {
+        own_at_once: false,
         touched: false,
         ..pair
     };
     let got = split(&other, 100.0, prints);
-    assert!((got.parts[2] - (got.engine - got.reader)).abs() < 1e-9);
+    assert!((got.parts[3] - (got.engine - got.reader)).abs() < 1e-9);
 }
 
 #[test]
