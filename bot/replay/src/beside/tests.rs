@@ -68,7 +68,8 @@ fn a_fill_on_one_side_alone() {
     );
     let none = Reasons::new();
     let s = text(&unfilled, &[], &[], DAY, &none);
-    assert!(s.contains("orders 1, equal 1"), "{s}");
+    assert!(s.contains("orders 1, equal 0"), "{s}");
+    assert!(s.contains("sent here, not there: 1"), "{s}");
     // an order of the backtest alone is listed where it filled, with the comparison's reason
     let s = text(&[], &unfilled, &[], DAY, &none);
     assert!(s.contains("orders 0, equal 0"), "{s}");
