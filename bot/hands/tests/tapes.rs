@@ -27,6 +27,9 @@ use alpha_bot_hands::{Hands, Tick, Told, Trouble};
 use alpha_bot_wire::recover::List;
 use alpha_bot_wire::{Account, Coins, Contract, Heard, Hearer, Symbol};
 
+// a part of this file in a file of its own (`autotests = false` in Cargo.toml: it is no test program by itself)
+mod faulted;
+
 const T0: i64 = 1_798_000_000_000;
 const RUN: u64 = 7;
 
@@ -168,7 +171,7 @@ impl World {
 }
 type W = Rc<RefCell<World>>;
 
-fn world() -> W {
+fn world(of: usize) -> W {
     Rc::new(RefCell::new(World {
         now: T0 * NS_IN_MS,
         conns: Vec::new(),
@@ -182,8 +185,18 @@ fn world() -> W {
         rest_ok: true,
         get_ms: 10,
         lists: std::array::from_fn(|i| {
-            let mode = r#"[{"symbol":"BTCUSDT","marginType":"CROSSED","leverage":10},{"symbol":"ADAUSDT","marginType":"CROSSED","leverage":10}]"#;
-            if i == 5 { mode } else { "[]" }.into()
+            let mode = |n| {
+                format!(
+                    r#"{{"symbol":"{}","marginType":"CROSSED","leverage":10}}"#,
+                    vsym(n)
+                )
+            };
+            let all: Vec<String> = (0..of).map(mode).collect();
+            if i == 5 {
+                format!("[{}]", all.join(","))
+            } else {
+                "[]".into()
+            }
         }),
         retry_ms: 0,
         named: Vec::new(),
@@ -371,7 +384,11 @@ impl Maker for FakeMaker {
                 Got::List(kind, round, body.into_bytes())
             }
             Want::Rest {
-                post, path, key, ..
+                post,
+                path,
+                key,
+                at_ms,
+                queued,
             } if w.rest_ok && w.exchange && path.as_bytes() != b"/fapi/v1/time" => {
                 let text = String::from_utf8(path.as_bytes().to_vec()).unwrap();
                 w.rest.push((now / NS_IN_MS - T0, post, text.clone()));
@@ -379,11 +396,31 @@ impl Maker for FakeMaker {
                 let said = script.as_mut().and_then(|f| f(post, &text));
                 w.script = script;
                 let (status, code) = said.unwrap_or_else(|| w.serve(post, &text));
-                Got::Rest {
-                    key,
-                    post,
-                    status,
-                    code,
+                // what the live hands make of a close's 429, and of no reply (`real.rs`, `rest_call`)
+                let close = text.starts_with("/fapi/v1/order?");
+                if close && status == 429 {
+                    Got::Away {
+                        key,
+                        status,
+                        code: alpha_bot_hands::link::NOT_SENT,
+                        ms: 5_000,
+                    }
+                } else if close && status == 0 && code != alpha_bot_hands::link::NOT_SENT {
+                    let want = Want::Rest {
+                        post,
+                        path,
+                        key,
+                        at_ms,
+                        queued,
+                    };
+                    Got::Failed(want, 0)
+                } else {
+                    Got::Rest {
+                        key,
+                        post,
+                        status,
+                        code,
+                    }
                 }
             }
             Want::Rest {
@@ -429,13 +466,21 @@ impl Pulse for FakePulse {
     }
 }
 
-fn coins() -> Coins {
+/// The names of the made exchange's contracts: the two of the tapes, then as many as the faulted runs ask for.
+fn vsym(i: usize) -> String {
+    match i {
+        0 => "BTCUSDT".into(),
+        1 => "ADAUSDT".into(),
+        i => format!("C{i}USDT"),
+    }
+}
+fn coins(of: usize) -> Coins {
     let c = |name: &[u8]| Contract {
         symbol: Symbol::new(name).unwrap(),
         tick: 1_000_000,
         step: 100_000,
     };
-    Coins::new(vec![c(b"BTCUSDT"), c(b"ADAUSDT")])
+    Coins::new((0..of).map(|i| c(vsym(i).as_bytes())).collect())
 }
 struct H {
     w: W,
@@ -448,12 +493,16 @@ struct H {
 }
 impl H {
     fn new(saved: Option<State>, guarded: bool) -> H {
-        let w = world();
+        H::of(2, saved, guarded)
+    }
+    /// With `of` contracts.
+    fn of(of: usize, saved: Option<State>, guarded: bool) -> H {
+        let w = world(of);
         w.borrow_mut().guarded = guarded;
         let hands = Hands::new(
             RUN,
             made_key::account(),
-            coins(),
+            coins(of),
             FakeMaker(w.clone()),
             FakePulse(w.clone()),
             saved,
@@ -1459,7 +1508,7 @@ fn all_orders_of_the_news() {
         (rng % n as u64) as usize
     };
     for _ in 0..30_000 {
-        let mut hearer = Hearer::new(RUN, coins());
+        let mut hearer = Hearer::new(RUN, coins(2));
         let mut ledger = Ledger::default();
         let (Act::Send(e), Act::Send(m)) = (order(1, Kind::Entry, 3), order(2, Kind::Market, 2))
         else {
@@ -1516,7 +1565,7 @@ fn all_orders_of_the_news() {
 #[test]
 fn trades_told_again() {
     for total in [2_000_u64, 8_000, 40_000] {
-        let mut hearer = Hearer::new(RUN, coins());
+        let mut hearer = Hearer::new(RUN, coins(2));
         let mut ledger = Ledger::default();
         let mut rng = 1_234_567_u64;
         let mut trade = 5_000_000_000_u64;
@@ -1652,24 +1701,24 @@ fn the_state() {
     let mut s = saved(Some(40), 5);
     s.risk.brake.sum = -3 * E8;
     s.risk.brake.half = true;
-    let good = state::write(&s, &coins());
+    let good = state::write(&s, &coins(2));
     let bytes = good.as_bytes();
     for at in 0..bytes.len() {
         for b in 0..=127_u8 {
             let mut t = bytes.to_vec();
             t[at] = b;
-            let read = state::read(std::str::from_utf8(&t).unwrap(), &coins());
+            let read = state::read(std::str::from_utf8(&t).unwrap(), &coins(2));
             assert!(read.is_err() || read.ok() == Some(s), "byte {at} made {b}");
         }
     }
     // the old head and the new tail of two whole files at every place
     let mut s2 = s;
     s2.risk.brake.sum = -4 * E8;
-    let other = state::write(&s2, &coins());
+    let other = state::write(&s2, &coins(2));
     for at in 0..good.len().min(other.len()) {
         let t = format!("{}{}", &good[..at], &other[at..]);
         assert!(
-            t == good || t == other || state::read(&t, &coins()).is_err(),
+            t == good || t == other || state::read(&t, &coins(2)).is_err(),
             "joined at {at}"
         );
     }
@@ -1693,7 +1742,7 @@ fn the_state() {
         ),
         ("empty", String::new()),
     ] {
-        assert!(state::read(&text, &coins()).is_err(), "{what} was taken");
+        assert!(state::read(&text, &coins(2)).is_err(), "{what} was taken");
     }
     // the held coin has left the exchange's list since: said as it is
     let fewer = Coins::new(vec![Contract {
@@ -1715,7 +1764,7 @@ fn the_state() {
     let wait = || std::thread::sleep(std::time::Duration::from_millis(100));
     let gone = dir.join("sub");
     std::fs::create_dir_all(&gone).unwrap();
-    let disk = Disk::start(gone.clone(), coins()).unwrap();
+    let disk = Disk::start(gone.clone(), coins(2)).unwrap();
     let old = State::default();
     assert!(disk.offer(&old));
     wait();
@@ -1728,7 +1777,7 @@ fn the_state() {
     assert!(disk.offer(&s));
     wait();
     assert!(disk.healthy());
-    assert_eq!(state::load(&gone, &coins()).unwrap(), Some(s));
+    assert_eq!(state::load(&gone, &coins(2)).unwrap(), Some(s));
     std::fs::remove_dir_all(dir).unwrap();
 
     // entries wait while the last write failed
@@ -1744,13 +1793,13 @@ fn the_state() {
 #[ignore]
 fn full_disk() {
     let dir = std::path::PathBuf::from(std::env::var("PROBE_DIR").unwrap());
-    let before = state::load(&dir, &coins()).unwrap();
-    let r = state::save(&dir, &saved(Some(40), 5), &coins());
+    let before = state::load(&dir, &coins(2)).unwrap();
+    let r = state::save(&dir, &saved(Some(40), 5), &coins(2));
     let left = std::fs::metadata(dir.join("state.tmp")).map(|m| m.len());
     eprintln!(
         "full disk: save = {:?}; the file before is whole and unchanged = {}; state.tmp {:?}",
         r.map_err(|e| e.to_string()),
-        state::load(&dir, &coins()).unwrap() == before,
+        state::load(&dir, &coins(2)).unwrap() == before,
         left
     );
 }
@@ -1842,7 +1891,8 @@ fn limits() {
         ));
         closes += h.n_sent() - n;
     }
-    assert_eq!((entry, closes), (0, 300), "{:?}", h.answers().last());
+    // every order message stays under 300 in 10 s: with the entry sent above, 289 closes go and the rest are held
+    assert_eq!((entry, closes), (0, 289), "{:?}", h.answers().last());
 }
 
 /// 2m. As 2j, but each road keeps its own order, as sockets do; a gap of the stream is repaired by the trade list and a fresh question, with
@@ -1891,7 +1941,7 @@ fn news_as_roads_carry_it() {
     );
     for gap in [false, true] {
         for _ in 0..30_000 {
-            let mut hearer = Hearer::new(RUN, coins());
+            let mut hearer = Hearer::new(RUN, coins(2));
             let mut ledger = Ledger::default();
             let (Act::Send(e), Act::Send(m)) =
                 (order(1, Kind::Entry, 3), order(2, Kind::Market, 2))
@@ -2229,7 +2279,7 @@ fn position_words() {
 /// 1b. A state of the order, then the list with two trades of the state's own millisecond: both are told; the core takes the larger.
 #[test]
 fn two_trades_of_one_ms() {
-    let mut hearer = Hearer::new(RUN, coins());
+    let mut hearer = Hearer::new(RUN, coins(2));
     let q = ok("q1", result(&text(RUN, 1), "PARTIALLY_FILLED", 3, 1, 10));
     hearer.feed(q.as_bytes(), T0, &mut |_| {});
     let row = |t: u64| {
@@ -2928,7 +2978,7 @@ fn a_disk_that_stands_still_is_seen() {
         .status()
         .unwrap();
     assert!(made.success());
-    let disk = Disk::start(dir.clone(), coins()).unwrap();
+    let disk = Disk::start(dir.clone(), coins(2)).unwrap();
     let s = saved(None, 0);
     assert!(disk.offer(&s));
     std::thread::sleep(std::time::Duration::from_millis(300));
@@ -2946,7 +2996,7 @@ fn a_disk_that_stands_still_is_seen() {
         assert!(from.elapsed().as_secs() < 5);
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    assert_eq!(state::load(&dir, &coins()).unwrap(), Some(s));
+    assert_eq!(state::load(&dir, &coins(2)).unwrap(), Some(s));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -3339,7 +3389,9 @@ fn without_the_setting_there_is_no_byte_of_a_dummy() {
         h.step(20);
         let w = h.w.borrow();
         let sent: Vec<String> = w.sent.iter().map(|s| s.2.clone()).collect();
-        (sent, h.told.len())
+        // the record of real orders is told with or without the setting
+        let told = h.told.iter().filter(|t| !matches!(t.1, Told::Order(_)));
+        (sent, told.count())
     };
     let (off, told_off) = run(None);
     let (zero, _) = run(Some(0));
@@ -4062,4 +4114,529 @@ fn without_the_crowd_setting_there_is_no_byte_of_one() {
     assert_eq!(run(Some(0)), (off.clone(), seen.clone()));
     assert_eq!((off.len(), seen), (1, vec![None]));
     assert_eq!(run(Some(10)).0.len(), 2);
+}
+
+// ---- under load (TK-1129, `hands-under-load.md`): refusals for overload, a silent stream, no order connection ----
+
+/// A refusal as the documentation writes it for overload. By the documentation, not measured.
+fn overloaded(id: &str) -> String {
+    error(id, 503, -1008)
+}
+
+/// The requests written from `from` on: (ms, seat, id, text).
+fn written(h: &H, from: usize) -> Vec<(i64, usize, String, String)> {
+    let w = h.w.borrow();
+    w.sent
+        .iter()
+        .skip(from)
+        .map(|(at, c, t)| {
+            let id = t.split('"').nth(3).unwrap_or("").to_string();
+            (at / NS_IN_MS - T0, w.conns[*c].seat, id, t.clone())
+        })
+        .collect()
+}
+
+/// A held lot: the entry accepted and filled, its take out.
+fn held_ride() -> Ride {
+    let mut r = Ride::new(H::start(None, false));
+    let id = r.lot.entry_id().0;
+    r.step(4);
+    r.h.api(
+        0,
+        ok(&format!("n{id}"), result(&text(RUN, id), "NEW", 3, 0, 204)),
+    );
+    r.h.stream(event(&text(RUN, id), "NEW", "NEW", [3, 0, 0], 0, 204));
+    r.h.stream(event(&text(RUN, id), "TRADE", "FILLED", [3, 3, 3], 1, 210));
+    r.step(6);
+    r
+}
+
+/// The act that `pick` names, refused `times` in a row as it comes: the ms from each refusal to the same act again, and the
+/// connection each went by.
+fn refused_in_a_row(
+    r: &mut Ride,
+    from: usize,
+    times: usize,
+    pick: impl Fn(&str, &str) -> bool,
+    refusal: impl Fn(&str) -> String,
+) -> Vec<(i64, usize)> {
+    let mut seen = from;
+    let mut refused_at = None;
+    let mut got = Vec::new();
+    let mut n = 0;
+    for _ in 0..6_000 {
+        r.step(1);
+        for (ms, seat, id, t) in written(&r.h, seen) {
+            seen += 1;
+            if !pick(&id, &t) {
+                continue;
+            }
+            if let Some(at) = refused_at.take() {
+                got.push((ms - at, seat));
+            }
+            if n < times {
+                n += 1;
+                r.h.api(seat, refusal(&id));
+                refused_at = Some(r.h.ms());
+            }
+        }
+        if got.len() >= times {
+            break;
+        }
+    }
+    got
+}
+
+fn market(id: &str, t: &str) -> bool {
+    id.starts_with('n') && t.contains(r#""type":"MARKET""#)
+}
+
+/// An entry refused for overload never goes again.
+#[test]
+fn an_entry_refused_for_overload_stays_dead() {
+    let mut r = Ride::new(H::start(None, false));
+    let id = r.lot.entry_id().0;
+    r.h.api(0, overloaded(&format!("n{id}")));
+    r.step(5_000);
+    let sends = written(&r.h, 0)
+        .iter()
+        .filter(|w| w.2.starts_with('n'))
+        .count();
+    println!("MEASURE entry: sends {sends}");
+    assert_eq!(sends, 1);
+}
+
+/// Our own market sale refused for overload goes again at once, five times; then every 100 ms.
+#[test]
+fn a_sale_refused_for_overload_goes_at_once() {
+    for times in [1, 5, 8] {
+        let mut r = held_ride();
+        let from = r.h.n_sent();
+        let at = r.h.at();
+        r.lot.flatten(at, &mut r.ids, &mut r.out);
+        r.acts();
+        let got = refused_in_a_row(&mut r, from, times, market, overloaded);
+        println!("MEASURE sale x{times}: (ms, seat) {got:?}");
+        assert_eq!(got.len(), times);
+        assert!(got.iter().take(5).all(|g| g.0 <= 1), "{got:?}");
+        assert!(
+            got.iter().skip(5).all(|g| (100..=102).contains(&g.0)),
+            "{got:?}"
+        );
+    }
+}
+
+/// «Service Unavailable» with no code is a failure for certain; «Unknown error» is not, and is asked about.
+#[test]
+fn the_other_two_503s() {
+    for (msg, code, at_once) in [
+        ("Service Unavailable.", "", true),
+        (
+            "Unknown error, please check your request or try again later.",
+            r#""code":-1000,"#,
+            false,
+        ),
+    ] {
+        let mut r = held_ride();
+        let from = r.h.n_sent();
+        let at = r.h.at();
+        r.lot.flatten(at, &mut r.ids, &mut r.out);
+        r.acts();
+        // the sale again, or a question about it
+        let sale = std::cell::RefCell::new(String::new());
+        let close = |id: &str, t: &str| {
+            let again = market(id, t);
+            if again && sale.borrow().is_empty() {
+                *sale.borrow_mut() = id[1..].to_string();
+            }
+            again || id.strip_prefix('q').is_some_and(|n| n == *sale.borrow())
+        };
+        let got = refused_in_a_row(&mut r, from, 1, close, |id| {
+            format!(r#"{{"id":"{id}","status":503,"error":{{{code}"msg":"{msg}"}}}}"#)
+        });
+        println!("MEASURE 503 «{msg}»: next word about the sale (ms, seat) {got:?}");
+        assert_eq!(got.first().map(|g| g.0 <= 1), Some(at_once), "{got:?}");
+    }
+}
+
+/// The cancel of the take, which holds a third of the coins.
+#[test]
+fn a_cancel_refused_for_overload_goes_at_once() {
+    for times in [1, 5] {
+        let mut r = held_ride();
+        let from = r.h.n_sent();
+        let at = r.h.at();
+        r.lot.flatten(at, &mut r.ids, &mut r.out);
+        r.acts();
+        let cancel = |id: &str, _: &str| id.starts_with('x');
+        let got = refused_in_a_row(&mut r, from, times, cancel, overloaded);
+        println!("MEASURE cancel x{times}: (ms, seat) {got:?}");
+        assert_eq!(got.len(), times);
+        assert!(got.iter().all(|g| g.0 <= 1), "{got:?}");
+    }
+}
+
+/// A lot's own conditional stop refused for overload over REST.
+#[test]
+fn an_own_stop_refused_for_overload() {
+    let mut h = H::start(None, false);
+    h.w.borrow_mut().exchange = true;
+    h.step(200);
+    h.calm();
+    h.w.borrow_mut().script = Some(Box::new(|post, path| {
+        (post && path.contains(&format!("=r{RUN}-"))).then_some((503, -1008))
+    }));
+    h.hands.own_stop(Some(OwnStop::Market));
+    let entry = h.hands.floor() + 1;
+    h.act(&order(entry, Kind::Entry, 3));
+    h.act(&own_order(entry + 1, 1));
+    h.step(3_000);
+    let posts = own_said(&h, true).len();
+    let told = own_answers(&h, entry + 1);
+    println!("MEASURE own stop: posts {posts}, the core is told {told:?}");
+    // the core is not told (a 503), nothing goes again: the lot's own sale at the level stays
+    assert_eq!(posts, 1);
+}
+
+/// The spare stop (the one that rests for the safety of a position) refused for overload.
+#[test]
+fn a_spare_stop_refused_for_overload() {
+    for times in [1_usize, 5] {
+        let mut h = held_start(&[(0, true, "100")], &[], |w| {
+            let mut left = times;
+            w.script = Some(Box::new(move |post, path| {
+                (post && path.contains("algoOrder") && left > 0).then(|| {
+                    left -= 1;
+                    (503, -1008)
+                })
+            }));
+        });
+        h.skip(20_000);
+        let at: Vec<i64> =
+            h.w.borrow()
+                .rest
+                .iter()
+                .filter(|r| r.1 && r.2.contains("algoOrder"))
+                .map(|r| r.0)
+                .collect();
+        let gaps: Vec<i64> = at.windows(2).map(|w| w[1] - w[0]).collect();
+        println!(
+            "MEASURE spare stop x{times}: gaps ms {gaps:?}, stands {}",
+            h.w.borrow().stands("BTCUSDT", true)
+        );
+        assert_eq!(gaps.len(), times);
+        assert!(h.w.borrow().stands("BTCUSDT", true));
+    }
+}
+
+/// The account's stream is silent: the entry's reply came, a print goes through its price.
+#[test]
+fn a_silent_stream_is_asked_about() {
+    let mut r = Ride::new(H::start(None, false));
+    let id = r.lot.entry_id().0;
+    r.step(4);
+    r.h.api(
+        0,
+        ok(&format!("n{id}"), result(&text(RUN, id), "NEW", 3, 0, 204)),
+    );
+    r.step(20);
+    let from = r.h.n_sent();
+    let printed = r.h.ms();
+    let p = Print {
+        coin: Coin(0),
+        px: 99 * E8 + E8 / 2,
+        qty: E8,
+        t_ms: T0 + printed,
+        id: 1,
+        taker_buy: false,
+    };
+    let at = r.h.at();
+    r.lot.on_print(&p, at, &mut r.ids, &mut r.out);
+    r.acts();
+    let mut knew = None;
+    let mut seen = from;
+    for _ in 0..3_000 {
+        r.step(1);
+        for (_, seat, word, _) in written(&r.h, seen) {
+            seen += 1;
+            if word == format!("q{id}") {
+                r.h.api(seat, ok(&word, result(&text(RUN, id), "FILLED", 3, 3, 225)));
+            }
+            if word == format!("x{id}") {
+                r.h.api(seat, error(&word, 400, -2011));
+            }
+        }
+        if knew.is_none() && r.lot.open() > 0 {
+            knew = Some(r.h.ms() - printed);
+        }
+    }
+    println!("MEASURE silent stream: the fill known {knew:?} ms after the print through");
+    assert!(knew.is_some_and(|ms| ms <= 105), "{knew:?}");
+}
+
+/// Both order connections gone at once with a lot open: the sale and the take's cancel go by REST in the same turn.
+#[test]
+fn no_order_connection_and_a_lot_open() {
+    for refusal in [None, Some((400, -2022))] {
+        let mut r = held_ride();
+        {
+            let mut w = r.h.w.borrow_mut();
+            w.exchange = true;
+            w.net = false;
+            for c in &mut w.conns {
+                c.cut = true;
+            }
+            w.script = Some(Box::new(move |post, path| {
+                refusal.filter(|_| post && path.starts_with("/fapi/v1/order?"))
+            }));
+        }
+        r.step(5);
+        let (from, sent) = (r.h.ms(), r.h.n_sent());
+        let at = r.h.at();
+        r.lot.flatten(at, &mut r.ids, &mut r.out);
+        r.acts();
+        // when it was handed to the lane, which is the made exchange's queue here
+        let by_rest = |r: &Ride, post: bool| {
+            let w = r.h.w.borrow();
+            let word = format!("Rest({post}, /fapi/v1/order?");
+            let one = w.asked.iter().find(|q| q.1.starts_with(&word));
+            one.map(|q| (q.0 / NS_IN_MS - T0 - from, q.1.clone()))
+        };
+        r.step(3);
+        let (sale, cancel) = (by_rest(&r, true), by_rest(&r, false));
+        r.step(2_000);
+        // the order connections come back: how long it took a sale to leave by them, if REST carried none
+        r.h.w.borrow_mut().net = true;
+        let up = r.h.ms();
+        let mut left = None;
+        for _ in 0..3_000 {
+            r.step(1);
+            let new = written(&r.h, sent);
+            if let Some(w) = new.iter().find(|w| market(&w.2, &w.3)) {
+                left = Some(w.0 - up);
+                break;
+            }
+        }
+        println!("MEASURE no order connection {refusal:?}: sale by REST {sale:?}; by a connection {left:?} ms after they are back");
+        let sale = sale.expect("the sale by REST");
+        assert!(sale.0 <= 1, "{sale:?}");
+        assert!(sale.1.contains("type=MARKET"), "{sale:?}");
+        assert!(sale.1.contains("quantity=2"), "{sale:?}");
+        assert!(
+            cancel.is_some_and(|c| c.0 <= 1),
+            "the take's cancel by REST"
+        );
+        if refusal.is_some() {
+            assert!(r
+                .h
+                .answers()
+                .iter()
+                .any(|a| a.2 == Said::Rejected { code: -2022 }));
+        }
+    }
+}
+
+/// The record of real orders: told at the send, and again once the reply and the first fill are both heard.
+#[test]
+fn an_orders_road_is_told() {
+    let r = held_ride();
+    let id = r.lot.entry_id().0;
+    let of: Vec<_> =
+        r.h.told
+            .iter()
+            .filter_map(|(_, t)| match t {
+                Told::Order(s) if s.id == id => Some(*s),
+                _ => None,
+            })
+            .collect();
+    assert_eq!(of.iter().map(|s| s.sent).collect::<Vec<_>>(), [true, false]);
+    let line = of[1];
+    assert_eq!(
+        (line.kind, line.order_ms, line.fill_ms, line.code),
+        (Kind::Entry, T0 + 204, T0 + 210, 0),
+        "{line:?}"
+    );
+    assert!(
+        line.reply_ns > 0 && line.fill_ns >= line.reply_ns,
+        "{line:?}"
+    );
+}
+
+/// The most messages in any window of `ms`.
+fn most(at: &[i64], ms: i64) -> usize {
+    let (mut from, mut most) = (0, 0);
+    for (to, &t) in at.iter().enumerate() {
+        while at[from] <= t - ms {
+            from += 1;
+        }
+        most = most.max(to + 1 - from);
+    }
+    most
+}
+
+/// Ten lots held, every message of theirs refused for overload for a minute and a half: the closes stop at the ceiling of the
+/// orders, the cancels are paced lot by lot, and all of it stays under the address's 2 400 a minute.
+#[test]
+fn ten_lots_and_every_answer_refused_stay_under_the_weight() {
+    let mut h = H::start(None, false);
+    h.calm();
+    let mut lots: Vec<(Lot, Ids)> = (0..10)
+        .map(|k| {
+            let (first, mut ids, mut out) = lot(h.hands.floor() + 100 * k);
+            let first_acts: Vec<Act> = out.acts().copied().collect();
+            out.clear();
+            for a in &first_acts {
+                h.act(a);
+            }
+            ids.0 = ids.0.max(first.entry_id().0);
+            (first, ids)
+        })
+        .collect();
+    h.step(4);
+    for (l, _) in &lots {
+        let id = l.entry_id().0;
+        h.api(
+            0,
+            ok(&format!("n{id}"), result(&text(RUN, id), "NEW", 3, 0, 204)),
+        );
+        h.stream(event(
+            &text(RUN, id),
+            "TRADE",
+            "FILLED",
+            [3, 3, 3],
+            u64::from(id),
+            210,
+        ));
+    }
+    let (mut told, mut seen) = (0, 0);
+    let mut out = Out::default();
+    let (mut all, mut closes) = (Vec::new(), Vec::new());
+    let mut flat_at = None;
+    for ms in 0..90_000 {
+        h.step(1);
+        let at = h.at();
+        while let Some((_, t)) = h.told.get(told).copied() {
+            told += 1;
+            if let Told::Answer(a) = t {
+                for (l, ids) in &mut lots {
+                    if l.on_answer(&a, at, ids, &mut out) {
+                        break;
+                    }
+                }
+            }
+        }
+        for (l, ids) in &mut lots {
+            if ms == 20 {
+                l.flatten(at, ids, &mut out);
+            }
+            for _ in 0..4 {
+                if l.deadline().is_none_or(|d| d > at) {
+                    break;
+                }
+                l.on_clock(at, ids, &mut out);
+            }
+        }
+        let acts: Vec<Act> = out.acts().copied().collect();
+        out.clear();
+        for a in &acts {
+            h.act(a);
+        }
+        for (at, seat, word, t) in written(&h, seen) {
+            seen += 1;
+            if ms < 20 || !(word.starts_with('n') || word.starts_with('x') || word.starts_with('q'))
+            {
+                continue;
+            }
+            all.push(at);
+            if market(&word, &t) {
+                closes.push(at);
+            }
+            h.api(seat, overloaded(&word));
+        }
+        flat_at = flat_at.or((!closes.is_empty() && lots.iter().all(|l| l.0.done())).then_some(ms));
+    }
+    let (ten, minute) = (most(&all, 10_000), most(&all, 60_000));
+    let (orders, shut) = (most(&closes, 10_000), closes.len());
+    println!("MEASURE ten lots: messages most in 10 s {ten}, in 60 s {minute}, closes most in 10 s {orders}, in all {shut} of {} {flat_at:?}", all.len());
+    assert!(orders <= 290, "{orders} closes in 10 s");
+    // here the questions are refused too, and each is asked again: 1 812 measured (1 560 in `faulted.rs`, where they are
+    // answered)
+    assert!(minute < 2_400, "{minute} messages in a minute");
+    // they go on for the whole of it: a ceiling, not a stop
+    assert!(shut > 1_000, "{shut} closes in a minute and a half");
+}
+
+/// Both order connections gone for 3 s and REST says nothing: one sale by REST, and one by a connection as soon as it is back.
+/// REST that surely did not send is told to the core at once.
+#[test]
+fn a_cut_with_rest_down_closes_as_fast_as_without_it() {
+    for not_sent in [false, true] {
+        let mut r = held_ride();
+        {
+            let mut w = r.h.w.borrow_mut();
+            w.net = false;
+            w.rest_ok = false;
+            if not_sent {
+                (w.exchange, w.rest_ok) = (true, true);
+                w.script = Some(Box::new(|_, path| {
+                    path.starts_with("/fapi/v1/order?")
+                        .then_some((0, alpha_bot_hands::link::NOT_SENT))
+                }));
+            }
+            for c in &mut w.conns {
+                c.cut = true;
+            }
+        }
+        r.step(5);
+        let (from, sent) = (r.h.ms(), r.h.n_sent());
+        let at = r.h.at();
+        r.lot.flatten(at, &mut r.ids, &mut r.out);
+        r.acts();
+        r.step(30);
+        let told =
+            r.h.answers()
+                .into_iter()
+                .find(|a| a.0 >= from && a.2 == Said::Rejected { code: 0 });
+        r.step(2_970);
+        r.h.w.borrow_mut().net = true;
+        let up = r.h.ms();
+        let mut left = None;
+        let mut seen = sent;
+        let mut closes = 0;
+        for _ in 0..8_000 {
+            r.step(1);
+            for (ms, seat, word, t) in written(&r.h, seen) {
+                seen += 1;
+                // the exchange never had the sale by REST
+                if word.starts_with('q') {
+                    r.h.api(seat, error(&word, 400, -2013));
+                }
+                if market(&word, &t) {
+                    let qty = t
+                        .split(r#""quantity":""#)
+                        .nth(1)
+                        .and_then(|q| q.split('"').next());
+                    // the lot's own sale is of 2 coins; the take's third goes after its cancel
+                    closes += usize::from(qty == Some("2.000"));
+                    left = left.or(Some(ms - up));
+                    // it sells: the reply and the stream's trade
+                    let n = &word[1..];
+                    let id = format!("r{RUN}-{n}");
+                    r.h.api(seat, ok(&word, result(&id, "NEW", 2, 0, 3_300)));
+                    r.h.stream(event(&id, "TRADE", "FILLED", [2, 2, 2], 7, 3_300));
+                }
+            }
+        }
+        let posts =
+            r.h.w
+                .borrow()
+                .asked
+                .iter()
+                .filter(|a| a.1.starts_with("Rest(true, /fapi/v1/order?"))
+                .count();
+        println!("MEASURE cut 3 s, REST {}: told {told:?}, REST posts {posts}, sales by a connection {closes}, the first {left:?} ms after it is back", if not_sent { "not sent" } else { "silent" });
+        assert_eq!(closes, 1, "never sold twice: the 2 coins are sold once");
+        assert!(left.is_some_and(|ms| ms <= 1_100), "{left:?}");
+        assert_eq!(told.is_some(), not_sent, "{told:?}");
+    }
 }

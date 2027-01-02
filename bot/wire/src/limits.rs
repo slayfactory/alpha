@@ -1,7 +1,7 @@
 //! Our own count of orders against the exchange's 300 in 10 s and 1 200 in 1 min (per account). Counted here: `order.place`. Whether the
 //! exchange counts a cancel or a question too is not written (`wire.md`, open point 7); its own counts, which hold whatever it counts,
-//! come in every reply ([`Limits::told`]). An exit is never held; an entry is held before the counts are full, so that an exit always has
-//! room, and after -1003 or -1015 for as long as the reply said ([`Limits::hold`]). An entry held is not sent: the caller answers the core
+//! come in every reply ([`Limits::told`]). An exit is held only at the ceiling of the orders ([`EXIT_TEN_S`]); an entry is held before the counts are
+//! full, so that an exit always has room, and after -1003 or -1015 for as long as the reply said ([`Limits::hold`]). An entry held is not sent: the caller answers the core
 //! `Said::Rejected { code: -1015 }` for it.
 
 use alpha_bot::types::{Act, Kind, Order};
@@ -10,6 +10,12 @@ const TEN_S: i64 = 10_000;
 const MINUTE: i64 = 60_000;
 /// Sends remembered: more than a minute may hold.
 const KEPT: usize = 2048;
+
+/// An exit stops here: the refused closes of many lots go again and again (`-1008`), and the exchange's 300 in 10 s and the
+/// address's 2 400 a minute are not to be met. Orders alone are counted, never a cancel or a question: those are paced lot by
+/// lot in the core, and a budget shared with them held back the cancels of a busy minute with nothing refused.
+pub const EXIT_TEN_S: u32 = 290;
+pub const EXIT_MINUTE: u32 = 1_150;
 
 /// Entries stop here; the rest of each window is the exits'.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +78,11 @@ impl Limits {
             return true;
         };
         if *kind == Kind::Entry && !self.entry_fits(now_ms) {
+            return false;
+        }
+        if self.count(now_ms, TEN_S, EXIT_TEN_S) >= EXIT_TEN_S
+            || self.count(now_ms, MINUTE, EXIT_MINUTE) >= EXIT_MINUTE
+        {
             return false;
         }
         if let Some(to) = self.sent.get_mut(self.next) {
@@ -158,15 +169,17 @@ mod tests {
     }
 
     #[test]
-    fn entries_stop_at_their_room_and_exits_never() {
+    fn entries_stop_at_their_room_and_exits_at_the_ceiling() {
         let mut l = Limits::new(Room::default());
         for _ in 0..240 {
             assert!(l.take(&order(Kind::Entry), 1_000));
         }
         assert!(!l.take(&order(Kind::Entry), 1_000));
-        for _ in 0..100 {
+        for _ in 0..50 {
             assert!(l.take(&order(Kind::Market), 1_000));
         }
+        // 290 orders: nothing more for 10 s
+        assert!(!l.take(&order(Kind::Market), 1_000));
         // the sends leave the window 10 s later
         assert!(!l.take(&order(Kind::Entry), 10_999));
         assert!(l.take(&order(Kind::Entry), 11_000));

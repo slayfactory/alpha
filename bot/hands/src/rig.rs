@@ -10,6 +10,7 @@ use crate::dummy::{Moment, Shot};
 use crate::link::Maker;
 use crate::own::OwnShot;
 use crate::pulse::Pulse;
+use crate::shots::OrderShot;
 use crate::state::State;
 use crate::trigger::{Fall, TrigShot, BLOW_PCT};
 use crate::{Hands, Sold, Tick, Told, Trouble};
@@ -151,6 +152,8 @@ pub trait Record {
     fn trigger(&mut self, _shot: TrigShot, _at: Ns) {}
     /// [`Told::Own`].
     fn own(&mut self, _shot: OwnShot, _at: Ns) {}
+    /// [`Told::Order`].
+    fn order(&mut self, _shot: OrderShot, _at: Ns) {}
     /// Did the last write succeed? Entries wait while it did not.
     fn disk_ok(&mut self) -> bool {
         true
@@ -246,6 +249,10 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                 }
                 Told::Own(shot) => {
                     record.own(shot, now.at);
+                    continue;
+                }
+                Told::Order(shot) => {
+                    record.order(shot, now.at);
                     continue;
                 }
             };

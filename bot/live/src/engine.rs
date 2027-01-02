@@ -20,6 +20,7 @@ use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
 use alpha_bot_hands::dummy::Shot;
 use alpha_bot_hands::own::OwnShot;
+use alpha_bot_hands::shots::OrderShot;
 use alpha_bot_hands::trigger::TrigShot;
 use alpha_bot_hands::Trouble;
 use alpha_bot_hands::CLOCK_NS;
@@ -237,6 +238,11 @@ pub enum Rec {
         shot: TrigShot,
         at_ns: i64,
     },
+    /// A line of the record of real orders, or its send.
+    Order {
+        shot: OrderShot,
+        at_ns: i64,
+    },
     /// The line of a lot's own stop.
     Own {
         shot: OwnShot,
@@ -367,6 +373,10 @@ impl Sink for Ring<'_> {
 
     fn own(&mut self, shot: OwnShot, at: i64) {
         self.push(Rec::Own { shot, at_ns: at });
+    }
+
+    fn order(&mut self, shot: OrderShot, at: i64) {
+        self.push(Rec::Order { shot, at_ns: at });
     }
 
     fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: i64) {
