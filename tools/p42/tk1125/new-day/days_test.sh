@@ -22,5 +22,10 @@ is "$(month_blocks 2026-12-01 2026-12-31)" 2026-12:2026-12-01:2026-12-31 "one mo
 is "$(month_blocks 2026-12-19 2027-01-01)" 2026-12:2026-12-19:2026-12-31,2027-01:2027-01-01:2027-01-01 "two months"
 is "$(( $(date -u -d 2027-01-01 +%s) / 86400 - $(date -u -d 2026-12-31 +%s) / 86400 ))" 1 "dayno over the turn"
 (cd "$(dirname "$0")" && PYTHONDONTWRITEBYTECODE=1 python3 daily_test.py) || bad=1
+t=$(mktemp -d); mkdir -p $t/old/2026-11 $t/old/2026-12; : > $t/old/2026-12.log
+ids_root $t/old $t/ids 2026-10:a:b,2026-11:a:b,2026-12:a:b,2027-01:a:b
+is "$(ls $t/ids | tr '\n' ' ')" "2026-11 2026-12 2027-01 " "ids: held months and the one after; a hole before them stays"
+is "$(cat $t/ids/2027-01/windows.tsv)" "$(printf 'coin\tsym')" "ids: a month of 2027 holds no number"
+rm -rf "$t"
 [ $bad = 0 ] && echo "days: all cases pass"
 exit $bad

@@ -18,8 +18,8 @@ AT_ONCE=${AT_ONCE:-2}
 mkdir -p $R/list $S; cd $W
 
 list() {
-  s=$(date +%s); ram; lock
-  $ENGINE blow-list --root $STORE --symbols $U/symbols-crypto.txt --blocks $BLOCKS --ids-ctx $OCTX --contracts $U/contracts.csv --out $R/list --threads 8 > list.log 2>&1 || { tail -5 list.log; exit 1; }
+  s=$(date +%s); ram; ids_root $OCTX $W/ids-ctx $BLOCKS; lock
+  $ENGINE blow-list --root $STORE --symbols $U/symbols-crypto.txt --blocks $BLOCKS --ids-ctx $W/ids-ctx --contracts $U/contracts.csv --out $R/list --threads 8 > list.log 2>&1 || { tail -5 list.log; exit 1; }
   unlock
   python3 -I /data/tk1125/thin-window/ctx_db.py $R/list/ctx $R/ctx-db > ctx-db.log
   tail -4 list.log; wall list

@@ -22,3 +22,16 @@ month_blocks() { # <from> <to>
   done
   echo "$out"
 }
+# the old context's coin numbers for the engine's blocks, which it reads a month at a time: the months it holds linked, a month
+# after its last one (January 2027) as an empty table - no number of its own yet; a month missing inside it stays missing and
+# stops the list
+ids_root() { # <old root> <out> <blocks>
+  local m last
+  last=$(ls "$1" | grep -E '^20[0-9]{2}-[0-9]{2}$' | tail -1)
+  rm -rf "${2:?}"; mkdir -p "$2"
+  for m in $(tr ',' '\n' <<<"$3" | cut -d: -f1); do
+    if [[ -d $1/$m ]]; then ln -s "$1/$m" "$2/$m"
+    elif [[ -n $last && $m > $last ]]; then mkdir "$2/$m"; printf 'coin\tsym\n' > "$2/$m/windows.tsv"
+    fi
+  done
+}
