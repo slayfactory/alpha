@@ -24,6 +24,20 @@ const LEAST_USD: i64 = 5;
 /// The flag without which an address that is not this machine's is refused.
 pub const REAL_FLAG: &str = "--send-orders-to-the-real-exchange";
 
+/// `lines`: how the feed's connections share the coins.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Lines {
+    /// Every connection of `--conns` carries our coins (absent, or `lines ours`).
+    #[default]
+    Ours,
+    /// The first of them every contract, the others ours.
+    FullOurs,
+    /// `lines split 2 | 4`: our coins in that many groups, each on two connections of its own.
+    Split(u8),
+    /// `lines split 2+ours | 4+ours`: the same, and one more connection that carries all our coins.
+    SplitOurs(u8),
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
     pub order_usd: i64,
@@ -49,8 +63,7 @@ pub struct Settings {
     pub clock_rtt_ms: i64,
     /// The living list of left-out coins (В-409); without it the program's own names alone are left out.
     pub quiet_list: Option<PathBuf>,
-    /// `lines full+ours`: the first connection of the feed hears every contract, the others ours. Absent = `lines ours`.
-    pub full_line: bool,
+    pub lines: Lines,
 }
 
 fn host(value: &str) -> Option<Host> {
@@ -108,12 +121,16 @@ impl Settings {
                 ))
             }
         };
-        let full_line = match lines {
-            None | Some("ours") => false,
-            Some("full+ours") => true,
+        let lines = match lines {
+            None | Some("ours") => Lines::Ours,
+            Some("full+ours") => Lines::FullOurs,
+            Some("split 2") => Lines::Split(2),
+            Some("split 4") => Lines::Split(4),
+            Some("split 2+ours") => Lines::SplitOurs(2),
+            Some("split 4+ours") => Lines::SplitOurs(4),
             Some(other) => {
                 return Err(format!(
-                    "settings: lines {other} is neither ours nor full+ours"
+                    "settings: lines {other} is not ours, full+ours, split 2|4 or split 2|4+ours"
                 ))
             }
         };
@@ -194,7 +211,7 @@ impl Settings {
             deposit_usd,
             clock_rtt_ms,
             quiet_list: quiet.map(Into::into),
-            full_line,
+            lines,
             own_stop,
             dummies: u32::try_from(dummies).map_err(|_| "settings: dummies")?,
             trigger_dummies: u32::try_from(triggers).map_err(|_| "settings: trigger_dummies")?,
@@ -310,9 +327,29 @@ mod tests {
         assert!(with("order_usd many").is_err());
         assert!(with("max_out_usd 100").is_err(), "twice");
         assert!(with("leverage 20").is_err());
-        assert!(!s.full_line && !with("lines ours").unwrap().full_line);
-        assert!(with("lines full+ours").unwrap().full_line);
-        assert!(with("lines all").is_err());
+        let lines = |l: &str| with(l).map(|s| s.lines);
+        assert_eq!(
+            (s.lines, lines("lines ours")),
+            (Lines::Ours, Ok(Lines::Ours))
+        );
+        assert_eq!(lines("lines full+ours"), Ok(Lines::FullOurs));
+        assert_eq!(lines("lines split 2"), Ok(Lines::Split(2)));
+        assert_eq!(lines("lines split 4"), Ok(Lines::Split(4)));
+        assert_eq!(lines("lines split 2+ours"), Ok(Lines::SplitOurs(2)));
+        assert_eq!(lines("lines split 4+ours"), Ok(Lines::SplitOurs(4)));
+        for bad in [
+            "lines all",
+            "lines split",
+            "lines split 1",
+            "lines split 3",
+            "lines split 8",
+            "lines split 3+ours",
+            "lines split+ours",
+            "lines split 2+full",
+            "lines ours+split 2",
+        ] {
+            assert!(with(bad).is_err(), "{bad}");
+        }
         assert_eq!(s.dummies, 0);
         assert_eq!(with("dummies 300").unwrap().dummies, 300);
         assert!(with("dummies 301").is_err());

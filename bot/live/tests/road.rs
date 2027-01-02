@@ -75,6 +75,13 @@ fn conns() -> usize {
     env(&AT, "ROAD_CONNS", 1) as usize
 }
 
+/// Connections that say nothing, beside the feeds: the other groups' lines of `lines split N` (`ROAD_CONNS=2 ROAD_IDLE=2` is
+/// split 2 with the prints of one group, `ROAD_IDLE=6` split 4; `ROAD_CONNS=3` with them, `+ours`).
+fn idle() -> usize {
+    static AT: OnceLock<u64> = OnceLock::new();
+    env(&AT, "ROAD_IDLE", 0) as usize
+}
+
 /// The feeds write at the same moment.
 fn together() {
     static AT: OnceLock<Barrier> = OnceLock::new();
@@ -472,10 +479,19 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print_with
     let shared = Arc::new(Shared::default());
     let (producer, mut log) = ring::<Rec>(1 << 17);
     let (cmds, rx) = sync_channel(16);
-    let engine = Engine::new(sym, core, producer, shared.clone(), rx, conns(), spin);
+    let lines = conns() + idle();
+    let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, lines, spin);
+    if idle() > 0 {
+        engine = engine.with_split([(0, 0)]);
+    }
     let rules = Rules::new(1_000_000, 100_000, 5 * E8, true, false, Some(1_000_000));
-    let feeds: Vec<Conn> = (0..conns())
-        .map(|_| Conn::open("127.0.0.1", port, "/feed", tls.clone(), true).unwrap())
+    // `ROAD_CONNS=3` beside idle lines is `split N+ours`: a group's pair first, the third feed after every group's lines
+    let pair = if idle() > 0 { conns().min(2) } else { conns() };
+    let feeds: Vec<Conn> = (0..pair)
+        .map(|_| "/feed")
+        .chain((0..idle()).map(|_| "/idle"))
+        .chain((pair..conns()).map(|_| "/feed"))
+        .map(|path| Conn::open("127.0.0.1", port, path, tls.clone(), true).unwrap())
         .collect();
     for cmd in [
         Cmd::Rules {

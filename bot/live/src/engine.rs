@@ -10,7 +10,7 @@ use crate::conn::{Conn, Stamp};
 use crate::core::{LiveCore, Sink};
 use crate::ids::{Ids, Seen};
 use crate::line::{Line, Waiting};
-use crate::lines::{self, LineSec, Tally};
+use crate::lines::{self, LineSec, Listen, Tally};
 use crate::parse::{self, Parsed, Symbols, MAX_COINS};
 use crate::ring::Producer;
 use crate::sound::Sound;
@@ -29,6 +29,11 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::R
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 use std::sync::Mutex;
+
+/// `lines split N`: a coin of no group.
+const NO_GROUP: u8 = u8::MAX;
+/// Lines at most.
+const SLOTS: usize = 9;
 
 /// A print at a hole's edge: its id, the exchange's ms and its price.
 pub type Edge = (u64, i64, i64);
@@ -156,6 +161,14 @@ pub enum Rec {
     Row(Row),
     /// What one line of the feed brought in one second.
     Line(LineSec),
+    /// `lines split N`: both lines of a group are gone, or one stands again. `spare`: they are gone and the `ours` line of
+    /// `+ours` carries the group's coins, so they stay open.
+    Group {
+        group: u8,
+        shut: bool,
+        spare: bool,
+        at_ns: i64,
+    },
     /// No word on any connection: every one is being replaced.
     Deaf {
         secs: i64,
@@ -251,6 +264,11 @@ pub enum Cmd {
     Coin(Vec<u8>),
     /// `lines full+ours`: a new listing our rules never trade.
     Foreign(Coin),
+    /// `lines split N`: a new listing's group.
+    Group {
+        coin: Coin,
+        group: u8,
+    },
     Rules {
         coin: Coin,
         rules: Rules,
@@ -301,6 +319,15 @@ struct Hub<C> {
     full: bool,
     /// Coins whose prints are dropped before the core: heard on the full line only.
     off: Box<[bool]>,
+    /// `lines split N`: the groups (0 = no split) and each coin's; lines `2 g` and `2 g + 1` carry group `g`.
+    groups: u8,
+    group_of: Box<[u8]>,
+    /// A bit for each group that has had a line, and for each whose coins are shut now.
+    born: u32,
+    shut: u32,
+    /// `+ours`: the groups the `ours` line carries alone, and each group's prints it brought first in this second.
+    bare: u32,
+    spare_firsts: [u32; SLOTS / 2],
 }
 
 /// The thread's log as the hands write it.
@@ -464,6 +491,13 @@ impl<C: LiveCore> Hub<C> {
         if let Some(n) = self.tally.get_mut(usize::from(slot)) {
             n.first();
         }
+        // `+ours`: the line after the groups' brought it; its group's `first_share` counts it too
+        if self.groups > 0 && slot == 2 * self.groups {
+            let group = self.group_of.get(usize::from(t.coin));
+            if let Some(f) = group.and_then(|&g| self.spare_firsts.get_mut(usize::from(g))) {
+                *f += 1;
+            }
+        }
         let mut opened = false;
         if gap > 0 {
             if c.open == 0 {
@@ -618,6 +652,54 @@ impl<C: LiveCore> Hub<C> {
         any
     }
 
+    fn is_shut(&self, coin: u16) -> bool {
+        let group = self.group_of.get(usize::from(coin));
+        group.is_some_and(|&g| g != NO_GROUP && self.shut & (1 << g) != 0)
+    }
+
+    /// `alive` = a bit for each group with a line of its own standing, `spare` = the `ours` line of `+ours` stands. A group
+    /// that has lost both of its lines sends nothing until one stands again, unless the spare carries it; the prints lost
+    /// meanwhile are then found by each coin's ids, as after any other gap. The other groups go on.
+    fn groups_alive(&mut self, alive: u32, spare: bool, now: i64) {
+        self.born |= alive;
+        if spare {
+            self.born |= (1 << self.groups) - 1;
+        }
+        let gone = self.born & !alive;
+        let (shut, bare) = if spare { (0, gone) } else { (gone, 0) };
+        let changed = shut ^ self.shut;
+        let told = changed | (bare ^ self.bare);
+        if told == 0 {
+            return;
+        }
+        (self.shut, self.bare) = (shut, bare);
+        for (coin, &group) in (0u16..).zip(self.group_of.iter()) {
+            if group == NO_GROUP || changed & (1 << group) == 0 {
+                continue;
+            }
+            // a hole still open holds the coin by itself
+            let open = self
+                .coins
+                .get(usize::from(coin))
+                .is_some_and(|c| c.open > 0);
+            let on = shut & (1 << group) != 0;
+            if on || !open {
+                self.core.gap(Coin(coin), on);
+            }
+        }
+        let at_ns = now + self.shared.offset_ns.load(Relaxed);
+        for group in 0..self.groups {
+            if told & (1 << group) != 0 {
+                self.push(Rec::Group {
+                    group,
+                    shut: shut & (1 << group) != 0,
+                    spare: bare & (1 << group) != 0,
+                    at_ns,
+                });
+            }
+        }
+    }
+
     /// Ids of a coin are lost: it is blind for a warm-up, and no longer held by its gap.
     fn lose(&mut self, coin: u16, now: i64) {
         let Some(c) = self.coins.get_mut(usize::from(coin)) else {
@@ -627,7 +709,9 @@ impl<C: LiveCore> Hub<C> {
         let (from, to) = (c.before_gap, c.after_gap);
         let at_ns = now + self.shared.offset_ns.load(Relaxed);
         self.core.hole(Coin(coin), at_ns);
-        self.core.gap(Coin(coin), false);
+        if !self.is_shut(coin) {
+            self.core.gap(Coin(coin), false);
+        }
         if self.core.reads_past(Coin(coin)).is_some() {
             if let Ok(mut wanted) = self.shared.wanted.lock() {
                 if !wanted.contains(&coin) {
@@ -741,6 +825,12 @@ impl<C: LiveCore> Engine<C> {
                 sec_end: 0,
                 full: false,
                 off: vec![false; MAX_COINS].into_boxed_slice(),
+                groups: 0,
+                group_of: vec![NO_GROUP; MAX_COINS].into_boxed_slice(),
+                born: 0,
+                shut: 0,
+                bare: 0,
+                spare_firsts: [0; SLOTS / 2],
             },
             links: (0..conns).map(|_| Link::default()).collect(),
             cmds,
@@ -793,14 +883,62 @@ impl<C: LiveCore> Engine<C> {
         self
     }
 
+    /// `lines split N`, with `2 N` connections: lines `2 g` and `2 g + 1` carry the coins of group `g`, given as `(coin, g)`.
+    /// One connection more (`+ours`) carries all of them.
+    pub fn with_split(mut self, of: impl IntoIterator<Item = (u16, u8)>) -> Engine<C> {
+        self.hub.groups = u8::try_from(self.links.len().min(SLOTS) / 2).unwrap_or(0);
+        for (coin, group) in of {
+            if let Some(g) = self.hub.group_of.get_mut(usize::from(coin)) {
+                *g = group;
+            }
+        }
+        self
+    }
+
+    /// The groups whose lines are gone are shut, those with a line again opened. The dry run's delay line holds its own gaps.
+    fn watch_groups(&mut self) {
+        if self.hub.groups == 0 || self.hub.line.is_some() {
+            return;
+        }
+        let groups = usize::from(self.hub.groups);
+        let (mut alive, mut spare) = (0, false);
+        for (slot, link) in self.links.iter().enumerate() {
+            if link.now.is_some() {
+                if slot / 2 < groups {
+                    alive |= 1 << (slot / 2);
+                } else {
+                    spare = true;
+                }
+            }
+        }
+        self.hub.groups_alive(alive, spare, now_ns());
+    }
+
     /// Each line's second to the record; `at` is on the exchange's scale, in the second that begins.
     fn second(&mut self, at: i64) {
-        let first_all = self.hub.tally.iter().map(Tally::firsts).sum();
+        // `first_all`: of all lines; of a group's line, of the group's two and of what `+ours` brought first for its coins
+        let groups = usize::from(self.hub.groups);
+        let total: u32 = self.hub.tally.iter().map(Tally::firsts).sum();
+        let mut firsts = self.hub.spare_firsts;
+        self.hub.spare_firsts = [0; SLOTS / 2];
+        for (slot, n) in self.hub.tally.iter().enumerate().take(2 * groups) {
+            if let Some(f) = firsts.get_mut(slot / 2) {
+                *f += n.firsts();
+            }
+        }
         let mut slot = 0u8;
         for (n, l) in self.hub.tally.iter_mut().zip(&self.links) {
             let port = l.now.as_ref().map_or(0, |c| c.port());
-            let full = self.hub.full && slot == 0;
-            if let Some(r) = n.take(self.hub.sec, slot, full, port, first_all) {
+            let group = usize::from(slot / 2);
+            let (listen, first_all) = if group < groups {
+                let of_group = firsts.get(group).copied().unwrap_or(0);
+                (Listen::Group(slot / 2), of_group)
+            } else if self.hub.full && slot == 0 {
+                (Listen::Full, total)
+            } else {
+                (Listen::Ours, total)
+            };
+            if let Some(r) = n.take(self.hub.sec, slot, listen, port, first_all) {
                 if !self.hub.ring.push(Rec::Line(r)) {
                     self.hub.shared.ring_lost.fetch_add(1, Relaxed);
                 }
@@ -836,6 +974,14 @@ impl<C: LiveCore> Engine<C> {
             Cmd::Foreign(coin) => {
                 if let Some(o) = self.hub.off.get_mut(usize::from(coin.0)) {
                     *o = self.hub.full;
+                }
+            }
+            Cmd::Group { coin, group } => {
+                if let Some(g) = self.hub.group_of.get_mut(usize::from(coin.0)) {
+                    *g = group;
+                }
+                if self.hub.is_shut(coin.0) {
+                    self.hub.core.gap(coin, true);
                 }
             }
             Cmd::Rules { coin, rules, old } => self.hub.core.rules(coin, rules, old),
@@ -1025,6 +1171,8 @@ impl<C: LiveCore> Engine<C> {
                 Self::link_event(hub, slot, LinkWhat::Lost(Why::of(&e)), now_ns());
             }
         }
+        // before any act of the clock: a cut group's coins are silent for want of a line, not of trades
+        self.watch_groups();
         self.hub.core.wall_read(mono_ns());
         let now = now_ns();
         let at = now + self.hub.shared.offset_ns.load(Relaxed);

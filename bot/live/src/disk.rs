@@ -973,6 +973,27 @@ impl Disk {
                     "{at_ns}\tposition asked\t{name}\tnot answered: the simulator keeps no account"
                 ))
             }
+            Rec::Group {
+                group,
+                shut,
+                spare,
+                at_ns,
+            } => {
+                if shut {
+                    eprintln!("ALARM: group {group}: both lines gone");
+                    self.day(at_ns)?.events.line(format_args!(
+                        "{at_ns}\talarm\tgroup {group}: both lines gone: its coins send nothing"
+                    ))
+                } else if spare {
+                    self.day(at_ns)?.events.line(format_args!(
+                        "{at_ns}\tgroup {group}\tboth its own lines are gone: its coins are open on the line `ours`"
+                    ))
+                } else {
+                    self.day(at_ns)?.events.line(format_args!(
+                        "{at_ns}\tgroup {group}\ta line stands again: its coins are open, each after its own gap"
+                    ))
+                }
+            }
             Rec::Link { slot, what, at_ns } => {
                 self.totals.lost_links += u64::from(matches!(
                     what,

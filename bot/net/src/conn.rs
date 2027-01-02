@@ -261,6 +261,19 @@ impl Conn {
         Conn::open_at(addr, host, path, config, stamps)
     }
 
+    /// [`Conn::open`] to another address than `not`, while the name has one.
+    pub fn open_apart(
+        host: &str,
+        port: u16,
+        path: &str,
+        config: Arc<ClientConfig>,
+        stamps: bool,
+        not: Option<SocketAddr>,
+    ) -> io::Result<Conn> {
+        let addr = crate::addr::of_apart(host, port, not)?;
+        Conn::open_at(addr, host, path, config, stamps)
+    }
+
     /// [`Conn::open`] to an address the caller has chosen.
     pub fn open_at(
         addr: SocketAddr,
