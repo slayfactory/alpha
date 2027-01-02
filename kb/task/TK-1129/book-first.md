@@ -24,8 +24,7 @@ Lead = print's arrival less quote's, ms (above 0 = book first); 10 / 50 / 90 of 
 | extreme | 7 / 5 / 4 | 0 / 0 / 0 |
 | 2 % back | 14 / 10 / 7 | 11 / 2 / 1 |
 
-- Bid **and** ask at the price is later than the print: middles −3.9 (5 %), −7.2 (extreme), −1.4 ms (back). No use.
-- The print is first by over 1 ms at the 5 % in 18 of 100 crowd moments.
+- Bid **and** ask at the price is later than the print: middles −3.9 (5 %), −7.2 (extreme), −1.4 ms (back). No use. The print is first by over 1 ms at the 5 % in 18 of 100 crowd moments.
 
 ## False starts (a quote that spoke before any print heard did; bid or ask)
 
@@ -36,9 +35,7 @@ Lead = print's arrival less quote's, ms (above 0 = book first); 10 / 50 / 90 of 
 
 In a crowd the unconfirmed give-back shows stand 2 % from the last print (middle 212 bps): the bid left and nothing traded there.
 
-## Money
-
-None counted: the crowd's middle lead is under 1 ms. A gain here would be hearing, not the exchange's queue, so the rate that
+**Money:** none counted: the crowd's middle lead is under 1 ms. A gain here would be hearing, not the exchange's queue, so the rate that
 applies is news and road (424 $ a year a ms, model), not the crowd's wait (350 $).
 
 ## What the tape is, and limits
@@ -59,6 +56,4 @@ coins in seconds round sticks: a coin 12 (trade) + 27 KB (quote) a second in the
 twice on 5 coins: 0.4 MB/s usual, 6.4 MB/s (51 Mbit/s) if all peak at once, under the 70 Mbit/s already reckoned for the
 machine (`lines.md` § 2). Ten coins would double it: not on the live machine.
 
-## Files
-
-`book-first/book_first.rs` (the reading; srv, 132 s, 4 threads under nice), `tables.md` (all classes), `moments.tsv` (a row a moment).
+Files: `book-first/book_first.rs` (the reading; srv, 132 s, 4 threads under nice), `tables.md` (all classes), `moments.tsv` (a row a moment).
