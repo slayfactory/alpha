@@ -3,6 +3,7 @@
 //! closed. Orders go by the hands (`bot/hands`) as the bot sends them: there is no second road to the exchange. What the drill asks
 //! beside them are lists and settings, all `GET`s. Every message of the exchange and every request (keys left out) goes to a file.
 
+mod exits;
 mod own;
 pub mod probe;
 
@@ -14,7 +15,7 @@ use alpha_bot::types::{
     usd_of, Act, Answer, Coin, Kind, Ns, Order, OrderId, OwnStop, Px, Qty, Said, Side, Usd, E8,
     NS_IN_MS,
 };
-use alpha_bot_hands::link::{Got, Link, Maker, Want};
+use alpha_bot_hands::link::{Got, Link, Maker, Text, Want};
 use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::state::State;
@@ -167,6 +168,9 @@ pub struct Record {
     clock: Clock,
     api_key: String,
     pub messages: Vec<Message>,
+    /// The stop-unfilled case: how far past its level, on the side where it cannot fill, the limit of an own stop goes out.
+    /// 0 = as the hands wrote it.
+    wrong_limit: Px,
 }
 
 impl Record {
@@ -176,6 +180,7 @@ impl Record {
             clock,
             api_key: String::from_utf8_lossy(api_key).into_owned(),
             messages: Vec::new(),
+            wrong_limit: 0,
         }))
     }
 
@@ -242,6 +247,27 @@ impl<M: Maker> Maker for Tap<M> {
     }
 
     fn want(&mut self, what: Want) -> bool {
+        let off = self.record.borrow().wrong_limit;
+        let what = match what {
+            // the hands write these unsigned: the lane signs what it is given
+            Want::Rest {
+                post: true,
+                path,
+                key,
+                at_ms,
+                queued,
+            } if off != 0 => {
+                let moved = moved_limit(path.as_bytes(), off).and_then(|p| Text::new(&p));
+                Want::Rest {
+                    post: true,
+                    path: moved.unwrap_or(path),
+                    key,
+                    at_ms,
+                    queued,
+                }
+            }
+            other => other,
+        };
         self.inner.want(what)
     }
 
@@ -289,6 +315,42 @@ impl<M: Maker> Maker for Tap<M> {
     }
 }
 
+/// The request of a limit own stop with its limit `off` past its level: over it for a long's sale, under it for a short's
+/// buy, so that the order the exchange makes of it rests. `None` = not such a request.
+fn moved_limit(path: &[u8], off: Px) -> Option<Vec<u8>> {
+    let text = std::str::from_utf8(path).ok()?;
+    if !text.contains("&type=STOP&") {
+        return None;
+    }
+    let from = text.find("&price=")? + "&price=".len();
+    let len = text.get(from..)?.find('&')?;
+    let was = text.get(from..from + len)?;
+    let px = fixed(was.as_bytes(), &mut 0)?;
+    let px = if text.contains("positionSide=LONG") {
+        px + off
+    } else {
+        px - off
+    };
+    let places = was.split('.').nth(1).map_or(0, str::len).min(8);
+    let mut moved = (px / E8).to_string();
+    if places > 0 {
+        let frac = format!("{:08}", px % E8);
+        moved.push('.');
+        moved.push_str(frac.get(..places)?);
+    }
+    let (head, tail) = (text.get(..from)?, text.get(from + len..)?);
+    Some(format!("{head}{moved}{tail}").into_bytes())
+}
+
+/// The account's word of the hands, kept for the exit paths' lot.
+struct Held {
+    coin: Coin,
+    side: Side,
+    qty: Qty,
+    stamp_ms: i64,
+    asked: Ns,
+}
+
 pub struct Plan {
     pub symbol: String,
     pub coin: Coin,
@@ -329,6 +391,9 @@ pub struct Drill<M: Maker, P: Pulse, A: Around> {
     /// `--own-stop`: the drill is the own stop's step (`drill/own.rs`), and the lines of the stops that have ended.
     own: Option<OwnStop>,
     owns: Vec<OwnShot>,
+    /// `--stop-unfilled`, `--spare-stop`: the drill is these exit paths (`drill/exits.rs`), and the account's words they read.
+    exits: Vec<exits::Case>,
+    words: Vec<Held>,
 }
 
 fn side_name(side: Side) -> &'static str {
@@ -383,6 +448,8 @@ where
             mine: false,
             own: None,
             owns: Vec::new(),
+            exits: Vec::new(),
+            words: Vec::new(),
         }
     }
 
@@ -432,6 +499,10 @@ where
     fn steps(&mut self) -> Result<(), Found> {
         self.account().map_err(|e| ("(i)", e))?;
         self.links()?;
+        if !self.exits.is_empty() {
+            self.exit_road().map_err(|e| ("(exit)", e))?;
+            return self.check();
+        }
         if let Some(kind) = self.own {
             self.own_road(kind).map_err(|e| ("(own)", e))?;
             return self.check();
@@ -516,8 +587,24 @@ where
                     let line = format!("the list of stops asked {ms} ms after taken, named {on}");
                     self.record.borrow_mut().add("line", line.as_bytes());
                 }
-                Told::Position { .. } => {}
-                // the drill reads the positions itself
+                // the drill reads the positions itself; the exit paths' lot is told them as the bot's is
+                Told::Position {
+                    coin,
+                    side,
+                    qty,
+                    stamp_ms,
+                    asked,
+                } => {
+                    if !self.exits.is_empty() {
+                        self.words.push(Held {
+                            coin,
+                            side,
+                            qty,
+                            stamp_ms,
+                            asked,
+                        });
+                    }
+                }
                 Told::Own(s) => self.owns.push(s),
                 Told::Sold(_) | Told::Dummy(_) | Told::Trigger(_) => {}
             }
