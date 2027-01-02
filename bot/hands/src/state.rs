@@ -60,10 +60,11 @@ fn side(s: Side) -> &'static str {
     }
 }
 
-const KINDS: [(Kind, &str); 4] = [
+const KINDS: [(Kind, &str); 5] = [
     (Kind::Entry, "entry"),
     (Kind::Take, "take"),
     (Kind::StopLimit, "stop"),
+    (Kind::OwnStop, "own"),
     (Kind::Market, "market"),
 ];
 

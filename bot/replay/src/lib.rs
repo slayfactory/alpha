@@ -3,6 +3,7 @@
 //! [`live`] sets the dry run's record beside them; [`sticks`] counts how late an order would have reached the variant C's sticks;
 //! [`road`] sets the live record beside the exchange's stamps; [`dummies`] reads the exchange's wait off the dummy orders.
 
+pub mod beside;
 pub mod drive;
 pub mod dummies;
 pub mod engine;
@@ -14,6 +15,7 @@ pub mod rows;
 pub mod spoil;
 pub mod sticks;
 pub mod tape;
+pub mod troubles;
 
 use alpha_bot::types::{Out, Timed};
 

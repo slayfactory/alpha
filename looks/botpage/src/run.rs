@@ -296,7 +296,11 @@ impl Run {
 
 /// An alarm of the bot in a man's words.
 fn words(text: &str) -> String {
-    const KNOWN: [(&str, &str); 28] = [
+    const KNOWN: [(&str, &str); 29] = [
+        (
+            "both lines gone",
+            "оборвались обе линии одной группы монет: входы по ней закрыты, пока линия не вернётся",
+        ),
         (
             "Stop(",
             "биржа ответила отказом, после которого новые входы закрыты",

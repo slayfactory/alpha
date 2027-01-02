@@ -144,6 +144,64 @@ before the stop goes live.
 - **A start** cancels the bot's old conditional orders of its runs, as it learns them from its list now.
 - **Order limits.** An entry becomes three requests (order, two stops) and a cancelled one six. Three of them count in `ORDERS` (300 in 10 s), cancels do not; the peak of entries in 10 s with this doubling is **not counted** yet.
 
+## Built (1.01.2027, branch `t3/tk1129-own-stop`, setting `own_stop off|market|limit`, absent = off)
+
+Form A, on the made-up exchange only: nothing of it has run on the exchange. Off = no own stop is made, the bytes sent are as before.
+
+- **Send.** With the entry the core makes two closing orders `OwnStop` at the level (1/3 and 2/3; one where a third is under the
+  smallest order). `market` = `STOP_MARKET`, `limit` = `STOP` with the limit at the level and the market sale 100 ms after the
+  trigger. `clientAlgoId` = the order's id `r<run>-<n>`. **They go by REST (`/fapi/v1/algoOrder`, the resting 10 % stop's door and
+  signing), behind the entry, not by the order connections**: the brief names both, and only the REST door was probed;
+  `algoOrder.place` over WebSocket was never tried.
+- **Level.** Until the stream says `NEW` the bot's sale at the level is armed. After it the bot waits; after `OWN_STOP_WAIT_MS` = 60
+  (not measured in a rush) it cancels, and sells on the answer. `-2011` to the cancel = it has fired, the fill is waited for. A cancel
+  with no answer holds the coins 60 ms more, then the sale goes anyway (added here: the exchange refuses what is over).
+- **Nothing filled**: both cancelled, again until confirmed; while a 429 / 418 pause runs nothing leaves. **Rejected or expired before
+  the fill**: the bot's sale is armed again, one new stop per part at the first fill (not where the refusal is heard after
+  the fill: then the bot's sale alone covers the lot).
+- **Third sold**: only the 1/3 stop is cancelled. **Any other exit**: both cancelled, the sale leaves beside the cancel (the core holds
+  one lot a coin and side, so no lot sells another's coins).
+- **Around.** Guard: its `algoOpenOrders` of a coin takes them too. Spare stop: they are not counted as it. Start: a dead run's are
+  cancelled as the list shows them. `cancel_all` and the countdown take them. Limits: each stop counts one order; none leaves when the
+  entries' room (240 in 10 s, 960 a minute) is gone, the entry still goes.
+- **Record.** `own-stops-DATE.tsv`: our send, answer, `NEW`, the first print through the level and when heard, trigger, match, cancel
+  and its answer, status. The reader `road` shows an own stop's exit as `stop`, its print the touching one.
+
+**Repaired after the verifier's walks of 2.01** (`docs/research/reviews/tk1129-verifier-2027-01-02-own-stop.md`):
+
+- **A held entry** (our own limit; code 0 or -1015, the order never left): each of its stops ends on the hands' word that it never
+  left, also when that word comes after its cancel was made; nothing more is cancelled or asked.
+- **A stop the core has given up** and the exchange's list still shows: the hands cancel it (alive = its ledger row is open).
+- **408, -1006, -1007 to a stop's POST** are no refusal: the exchange may have taken it; the stream and the list decide.
+
+**The drill step** (`--own-stop`, `bot/live/src/drill/own.rs`), one calm coin, at most 17 $ a lot, run once with `own_stop market` and
+once with `limit` in a copy of the settings; the bot stopped, the account flat, the safety program running, as in the commands below:
+
+```
+./alpha-bot-live-probe drill --coin XRPUSDT --settings settings-own --key bot.key --dir own-drill --own-stop --send-orders-to-the-real-exchange
+```
+
+First an entry 3 % under the price with its stops: all cancelled, none left. Then an entry at the ask less one tick (repriced, up to
+10 min); the level is 3 ticks under the entry (under the bid where the spread is wider), not version 4's distance, and the third's sale
+rests at + 2.5 %. The level is waited for 120 s, then the step cancels and sells by itself. It prints for each stop: send, `NEW`,
+touching print (from `aggTrades`), trigger, match, our hearing, cancel, status; the last line is `own stop: PASS` or
+`own stop: FAIL <why>`. Where a third is under the smallest order it says so and sends one stop.
+
+**Two more exit paths** (`drill/exits.rs`, long then short, a 6 $ lot each; same conditions, no `own_stop` setting needed):
+`./alpha-bot-live-probe drill --coin XRPUSDT --settings settings-own --key bot.key --dir exit-drill --stop-unfilled --send-orders-to-the-real-exchange`
+and the same with `--spare-stop`. PASS = one line a side, `stop-unfilled long: PASS ms after the trigger print: triggered +a, match +b,
+known +c, position zero +d …; market sent +e after the trigger` (e ≥ 100); `spare-stop long: PASS …; the bot sent no sale`. Any FAIL
+cancels all of the coin, sells by market, exit code 1. Cost (estimate, not measured): four round trips of 6 $, under 0.05 $.
+
+**Way back:** the same build with `own_stop off` and a restart: the start cancels what stands and sells the lot. Do not go back to the
+older build directly: it refuses the line `own_stop`, and a `state.txt` with a row `own` reads as not whole.
+
+**A dead machine:** a `limit` stop that the price jumps over stays unfilled; what covers the lot then is the exchange's 10 % market
+stop and the safety program, and a lot just filled may not have the 10 % stop yet. `limit` needs a living bot, `market` does not.
+
+**Measured since:** the triggered order's `clientOrderId` is the `clientAlgoId` (8 of 8). **Not measured:** REST `DELETE` under load; the 60 ms wait in a rush; Form A's whole road (send to fill) on the exchange; the money of a market
+order at the level against version 4's limit.
+
 ## Tonight, as commands (on the Tokyo machine, user `bot`, `/home/bot`)
 
 Build on srv from the branch head, copy beside the running binary, do not overwrite it:
@@ -162,3 +220,11 @@ bash /root/launch.sh guard                     # 2. only after «guard: Flat»: 
 
 The flag of 5 is needed because the probe's trades are of no lot the bot's state knows: without it the start stops. The probe itself
 refuses to start unless the account is flat with no order.
+
+## Exit drills on the real exchange, 2.01 05:37 - 05:43 UTC (measured; XRPUSDT, 8.4 coins ≈ 6 $, `bot-live` stopped)
+- Safety program, a hand's lot: bought 1798868231841, sold 1798868234092 (2.25 s), client id `g…-1`; `guard.log`: `Fired(Silence)`, `Flat`.
+- `--stop-unfilled` long PASS, ms after the trigger print: triggered +0, market sent +102, match +102, position zero +103.
+- `--stop-unfilled` short: level not touched in 60 s (no fault). `--spare-stop` long: price did not come in 60 s (level 0.7164, lowest public print 0.7166).
+- `--spare-stop` short PASS: match +14, position zero +15 ms; the bot sent no sale. Logs: Tokyo `/home/bot/run/exit-drill/`, srv `run/exit-drill/`.
+- Guard at 05:45:02, once: `Failing("the positions: 400 -1021")` (stamp refused). By the code (`bot/guard/src/lib.rs`): asks `/fapi/v1/time`, sends nothing signed until it answers, reads the positions at once after.
+- Blind for one round trip of the time plus one read (model: ≈ 10 ms at the drills' 5 ms; not measured); a time request unanswered or refused: again 1 s later. Why the stamp was off: not established.

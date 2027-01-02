@@ -11,6 +11,7 @@ use alpha_bot::main_loop::Bot;
 use alpha_bot::types::{Coin, Note, Ns, Out, Px, Qty, Side, Timed, Why, NS_IN_MS};
 use alpha_bot_hands::dummy::Shot;
 use alpha_bot_hands::link::Maker;
+use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::real;
 use alpha_bot_hands::rig::{self, Record, Rig};
@@ -159,6 +160,10 @@ impl<K: Keep> Record for Turned<'_, K> {
         self.sink.trigger(shot, at);
     }
 
+    fn own(&mut self, shot: OwnShot, at: Ns) {
+        self.sink.own(shot, at);
+    }
+
     fn state(&mut self, state: &State) -> bool {
         self.keep.offer(state)
     }
@@ -227,7 +232,9 @@ impl<M: Maker, P: Pulse, K: Keep> Core for Live<M, P, K> {
             }
         }
         // after every act of the core: nothing stands before a real order
+        rig::crowd_counts(&mut self.rig.hands, &t.ev);
         rig::dummies(&mut self.rig.hands, &self.rig.core, out, now);
+        rig::crowds(&mut self.rig.hands, &self.rig.core, &t.ev, now);
         rig::triggers(&mut self.rig.hands, &self.rig.core, &t.ev, now);
     }
 

@@ -4,6 +4,7 @@
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
+use alpha_bot::exits::Exit;
 use alpha_bot::sim::Sim;
 use alpha_bot::types::{
     Act, Coin, Event, Kind, Note, Order, OrderId, Out, Print, Said, Side, Timed, Why, E8, NS_IN_MS,
@@ -36,6 +37,8 @@ struct Sent {
     order: Order,
     /// The send of the entry this order belongs to.
     send_ms: i64,
+    /// Why the core sold, of a market exit.
+    why: Option<Exit>,
 }
 
 struct Run<'a> {
@@ -88,7 +91,7 @@ impl Run<'_> {
         }
     }
 
-    fn take<B: Walk>(&mut self, out: &Out, sim: &mut Sim<B>) -> Result<()> {
+    fn take<B: Walk>(&mut self, out: &Out, sim: &mut Sim<B>, core: &dyn Core) -> Result<()> {
         ensure!(!out.spilt, "the core's `Out` spilt");
         for act in out.acts() {
             if let Act::Send(o) = *act {
@@ -112,7 +115,15 @@ impl Run<'_> {
                     );
                     self.rows.push(r);
                 }
-                self.sent.push((o.id, Sent { order: o, send_ms }));
+                let why = (o.kind == Kind::Market)
+                    .then(|| core.closing(o.coin, o.side))
+                    .flatten();
+                let sent = Sent {
+                    order: o,
+                    send_ms,
+                    why,
+                };
+                self.sent.push((o.id, sent));
             }
             sim.act(act);
         }
@@ -268,7 +279,7 @@ impl Run<'_> {
         let Some((_, s)) = self.sent.iter().rev().find(|(id, _)| *id == a.id) else {
             return;
         };
-        let (o, send_ms) = (s.order, s.send_ms);
+        let (o, send_ms, why) = (s.order, s.send_ms, s.why);
         if !self.day.contains(&send_ms) {
             return;
         }
@@ -289,7 +300,14 @@ impl Run<'_> {
                     let mut flags = match o.kind {
                         Kind::Take => "take",
                         Kind::StopLimit => "limit",
-                        Kind::Entry | Kind::Market => "market",
+                        Kind::OwnStop => "own",
+                        // the live log's words
+                        Kind::Entry | Kind::Market => match why {
+                            Some(Exit::Colour) => "market colour",
+                            Some(Exit::Silence) => "market silence",
+                            Some(Exit::Stop) => "market stop",
+                            None => "market",
+                        },
                     }
                     .to_string();
                     if sim.stood_in().contains(&o.id) {
@@ -303,7 +321,8 @@ impl Run<'_> {
             | Said::Rejected { .. }
             | Said::Cancelled { .. }
             | Said::State { .. }
-            | Said::Unknown => {}
+            | Said::Unknown
+            | Said::Triggered => {}
         }
     }
 }
@@ -374,7 +393,7 @@ pub fn run<B: Walk>(
                 run.answer(&ev, sim);
                 out.clear();
                 core.on(ev, &mut out);
-                run.take(&out, sim)?;
+                run.take(&out, sim, core)?;
                 second.1 += 1;
             }
         } else if print.is_some_and(|t| t <= now) {
@@ -397,7 +416,7 @@ pub fn run<B: Walk>(
                 };
                 out.clear();
                 core.on(ev, &mut out);
-                run.take(&out, sim)?;
+                run.take(&out, sim, core)?;
                 second.1 += 1;
             }
         } else if core.deadline().is_some_and(|t| t <= now) {
@@ -412,7 +431,7 @@ pub fn run<B: Walk>(
             };
             out.clear();
             core.on(ev, &mut out);
-            run.take(&out, sim)?;
+            run.take(&out, sim, core)?;
             second.1 += 1;
         }
     }

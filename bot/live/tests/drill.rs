@@ -8,7 +8,7 @@ mod fake;
 #[path = "../../wire/tests/made_key/mod.rs"]
 mod made_key;
 
-use alpha_bot::types::{Coin, Ns, Px, Qty, Side, E8, NS_IN_MS};
+use alpha_bot::types::{Coin, Ns, OwnStop, Px, Qty, Side, E8, NS_IN_MS};
 use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{Beat, NoGuard, Pulse, Reply};
@@ -67,6 +67,11 @@ struct World {
     /// The made time of each post-only refused, once the crossing step has had its own.
     refused: RefCell<Vec<i64>>,
     crossed: Cell<bool>,
+    /// The drill's own stop's step, and whether the price is let down to the stops' level once a lot is held.
+    own: Cell<Option<OwnStop>>,
+    touched: Cell<bool>,
+    /// The drill's exit paths: (stop-unfilled, spare-stop).
+    exits: Cell<(bool, bool)>,
 }
 
 struct GuardRest(
@@ -102,6 +107,9 @@ fn world(spoil: Spoil) -> Rc<World> {
         spoil: Cell::new(spoil),
         refused: RefCell::new(Vec::new()),
         crossed: Cell::new(false),
+        own: Cell::new(None),
+        touched: Cell::new(true),
+        exits: Cell::default(),
         beats: RefCell::default(),
         replies: RefCell::default(),
         guard: RefCell::new(Guard::new(
@@ -133,7 +141,18 @@ impl World {
         {
             let mut x = self.x.borrow_mut();
             x.advance(ms);
-            if ms % 5 == 0 {
+            // the spare stop's level lies a tick from the middle: while its lot is held the price stays at the entry's, and
+            // only `idle` takes it to the level
+            let calm = if !self.exits.get().1 {
+                None
+            } else if x.positions[0][0].qty > 0 {
+                Some(ASK - TICK)
+            } else {
+                (x.positions[0][1].qty > 0).then_some(BID + TICK)
+            };
+            if let Some(px) = calm {
+                x.print(0, px);
+            } else if ms % 5 == 0 {
                 let side = if ms % 10 == 0 { 12 } else { -12 };
                 x.print(0, MID + side * TICK);
             }
@@ -362,6 +381,18 @@ struct Made(Rc<World>);
 impl Around for Made {
     fn idle(&mut self, _: &mut Vec<libc::pollfd>) {
         self.0.ms();
+        let mut x = self.0.x.borrow_mut();
+        // a lot's own stop; for the spare stop's path, the side's close-all one
+        let own = x.owns.iter().find(|o| o.due.is_none());
+        let spare = x.algos.first().filter(|_| self.0.exits.get().1);
+        let level = own
+            .map(|o| (o.trigger, o.long))
+            .or_else(|| spare.map(|a| (a.trigger, a.long)));
+        if let Some((level, long)) = level {
+            if self.0.touched.get() && x.positions[0][usize::from(!long)].qty > 0 {
+                x.print(0, if long { level - TICK } else { level + TICK });
+            }
+        }
     }
 
     fn get(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
@@ -380,6 +411,10 @@ impl Around for Made {
                 dec(BID),
                 dec(ASK)
             ),
+            "/fapi/v1/aggTrades" => {
+                let x = w.x.borrow();
+                format!(r#"[{{"p":"{}","T":{}}}]"#, dec(TICK), x.now)
+            }
             _ => {
                 let mut body = w.x.borrow_mut().rest("GET", path).1;
                 let both = body.contains("LONG") && body.contains("SHORT");
@@ -474,6 +509,11 @@ fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
         plan,
         say,
     );
+    if let Some(kind) = w.own.get() {
+        drill.own_stop(kind);
+    }
+    let (unfilled, spare) = w.exits.get();
+    drill.exit_paths(unfilled, spare);
     let result = drill.run();
     let ledger = *drill.ledger();
     let left = drill.left(start);
@@ -498,6 +538,122 @@ fn drill(spoil: Spoil) -> Ran {
     let w = world(spoil);
     let pulse = FakePulse(w.clone());
     drill_with(w, pulse, false)
+}
+
+fn own_drill(kind: OwnStop, touched: bool) -> Ran {
+    let w = world(Spoil::Nothing);
+    w.own.set(Some(kind));
+    w.touched.set(touched);
+    let pulse = FakePulse(w.clone());
+    drill_with(w, pulse, false)
+}
+
+#[test]
+fn the_own_stops_whole_road_ends_flat_with_nothing_standing() {
+    made_key::both(the_own_stops_whole_road_ends_flat_with_nothing_standing_with);
+}
+
+fn the_own_stops_whole_road_ends_flat_with_nothing_standing_with() {
+    for kind in [OwnStop::Market, OwnStop::Limit] {
+        let r = own_drill(kind, true);
+        assert_eq!(r.result, Ok(()), "{kind:?} {:#?}", r.lines);
+        for line in &r.lines {
+            println!("{line}");
+        }
+        assert!(
+            r.lines.iter().any(|l| l == "own stop: PASS"),
+            "{:#?}",
+            r.lines
+        );
+        let x = r.w.x.borrow();
+        assert!(x.flat() && r.ledger.flat() && x.owns.is_empty(), "{kind:?}");
+        // a touched market stop fills at once and is counted; a limit one rests at the level and fills by a later print
+        let at_once = if kind == OwnStop::Market { 2 } else { 0 };
+        assert_eq!(
+            (x.own_rest[0], x.own_tally[0]),
+            (4, at_once),
+            "{:#?}",
+            r.lines
+        );
+        assert_eq!((x.guard_orders, r.w.fired.get()), (0, 0));
+    }
+}
+
+#[test]
+fn a_level_never_touched_ends_the_own_stops_step_flat_and_says_fail() {
+    made_key::in_use(a_level_never_touched_ends_the_own_stops_step_flat_and_says_fail_with);
+}
+
+fn a_level_never_touched_ends_the_own_stops_step_flat_and_says_fail_with() {
+    let r = own_drill(OwnStop::Market, false);
+    assert!(r.result.is_err(), "{:#?}", r.lines);
+    let said = |part: &str| r.lines.iter().any(|l| l.contains(part));
+    assert!(
+        said("own stop: FAIL the level was not touched"),
+        "{:#?}",
+        r.lines
+    );
+    let x = r.w.x.borrow();
+    assert!(x.flat() && r.ledger.flat() && x.owns.is_empty());
+}
+
+fn exit_drill(unfilled: bool, spare: bool, touched: bool) -> Ran {
+    let w = world(Spoil::Nothing);
+    w.exits.set((unfilled, spare));
+    w.touched.set(touched);
+    let pulse = FakePulse(w.clone());
+    drill_with(w, pulse, false)
+}
+
+#[test]
+fn a_stop_not_filled_is_sold_by_market_and_the_spare_stop_sells_alone() {
+    made_key::both(a_stop_not_filled_is_sold_by_market_and_the_spare_stop_sells_alone_with);
+}
+
+fn a_stop_not_filled_is_sold_by_market_and_the_spare_stop_sells_alone_with() {
+    for (unfilled, spare, name) in [(true, false, "stop-unfilled"), (false, true, "spare-stop")] {
+        let r = exit_drill(unfilled, spare, true);
+        for line in &r.lines {
+            println!("{line}");
+        }
+        assert_eq!(r.result, Ok(()), "{name} {:#?}", r.lines);
+        for side in ["long", "short"] {
+            let head = format!("{name} {side}: PASS");
+            assert!(
+                r.lines.iter().any(|l| l.starts_with(&head)),
+                "{:#?}",
+                r.lines
+            );
+        }
+        let x = r.w.x.borrow();
+        assert!(x.flat() && r.ledger.flat() && x.owns.is_empty() && x.algos.is_empty());
+        // the moved limit filled nothing; the spare stop sold both lots
+        assert_eq!(x.own_tally[0], 0, "{:#?}", r.lines);
+        assert_eq!(x.stops_hit, if spare { 2 } else { 0 }, "{:#?}", r.lines);
+        assert_eq!((x.guard_orders, r.w.fired.get()), (0, 0));
+    }
+}
+
+#[test]
+fn an_exchange_that_never_triggers_ends_both_exit_paths_flat_and_says_fail() {
+    made_key::in_use(an_exchange_that_never_triggers_ends_both_exit_paths_flat_and_says_fail_with);
+}
+
+fn an_exchange_that_never_triggers_ends_both_exit_paths_flat_and_says_fail_with() {
+    for (unfilled, spare, name) in [(true, false, "stop-unfilled"), (false, true, "spare-stop")] {
+        let r = exit_drill(unfilled, spare, false);
+        assert!(r.result.is_err(), "{:#?}", r.lines);
+        for side in ["long", "short"] {
+            let head = format!("{name} {side}: FAIL");
+            assert!(
+                r.lines.iter().any(|l| l.starts_with(&head)),
+                "{:#?}",
+                r.lines
+            );
+        }
+        let x = r.w.x.borrow();
+        assert!(x.flat() && r.ledger.flat() && x.owns.is_empty() && x.algos.is_empty());
+    }
 }
 
 #[test]

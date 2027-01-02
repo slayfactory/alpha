@@ -174,6 +174,7 @@ fn word(flag: &str) -> &'static str {
         "take" => "тейк",
         "limit" | "market stop" => "стоп",
         "stop" => "стоп на бирже",
+        "own stop" => "свой стоп",
         "market colour" | "blend" => "по цвету",
         "market silence" => "тишина",
         "market restart" => "после перезапуска",

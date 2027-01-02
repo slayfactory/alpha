@@ -12,7 +12,9 @@ use alpha_bot::bars::Colour;
 use alpha_bot::coin::Rules;
 use alpha_bot::exits::{Ids, Lot, Plan};
 use alpha_bot::size::stop_share;
-use alpha_bot::types::{Act, Coin, Kind, Ns, Order, OrderId, Out, Print, Said, Side, E8, NS_IN_MS};
+use alpha_bot::types::{
+    Act, Coin, Kind, Ns, Order, OrderId, Out, OwnStop, Print, Said, Side, E8, NS_IN_MS,
+};
 use alpha_bot_hands::dummy::{Moment, Shot};
 use alpha_bot_hands::lane;
 use alpha_bot_hands::ledger::{Holding, Ledger};
@@ -75,6 +77,8 @@ struct World {
     /// The made exchange keeps the resting stops: (client id, coin, long); its list of them is what it keeps.
     exchange: bool,
     algos: Algos,
+    /// The own stops it keeps, by client id.
+    owns: Vec<String>,
     /// A number it has had is not taken again; those it has had.
     once: bool,
     had: Vec<String>,
@@ -97,6 +101,19 @@ impl World {
             words.find(|w| w.0 == k).map_or("", |w| w.1).to_string()
         };
         match (name, post) {
+            // an own stop of the bot's has a quantity and closes nothing whole
+            ("/fapi/v1/algoOrder", true) if p("clientAlgoId").starts_with('r') => {
+                self.owns.push(p("clientAlgoId"));
+            }
+            ("/fapi/v1/algoOrder", false) if p("clientAlgoId").starts_with('r') => {
+                let (id, before) = (p("clientAlgoId"), self.owns.len());
+                let listed = self.algos.len();
+                self.owns.retain(|o| *o != id);
+                self.algos.retain(|a| a.0 != id);
+                if self.owns.len() == before && self.algos.len() == listed {
+                    return (400, -2011);
+                }
+            }
             ("/fapi/v1/algoOrder", true) => {
                 let (id, coin, long) =
                     (p("clientAlgoId"), p("symbol"), p("positionSide") == "LONG");
@@ -180,6 +197,7 @@ fn world() -> W {
         guard: 0,
         exchange: false,
         algos: Vec::new(),
+        owns: Vec::new(),
         once: false,
         had: Vec::new(),
         lag_ms: 0,
@@ -3614,4 +3632,434 @@ fn without_the_trigger_setting_there_is_no_byte_of_one() {
         "{:?}",
         h.sent(0)
     );
+}
+
+// ---- the lot's own stops (`own_stop`, В-410; TK-1129) ----
+
+fn own_order(id: u32, qty: i64) -> Act {
+    order(id, Kind::OwnStop, qty)
+}
+
+/// The hands with the setting on, an entry of 3 coins gone and its stop of 1: (hands, entry, stop).
+fn with_an_own_stop(kind: OwnStop) -> (H, u32, u32) {
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().exchange = true;
+    h.step(200);
+    h.calm();
+    h.hands.own_stop(Some(kind));
+    let entry = h.hands.floor() + 1;
+    h.act(&order(entry, Kind::Entry, 3));
+    h.act(&own_order(entry + 1, 1));
+    h.step(30);
+    (h, entry, entry + 1)
+}
+
+fn own_algo(id: u32, state: &str, ms: i64) -> String {
+    let t = T0 + ms;
+    format!(
+        r#"{{"e":"ALGO_UPDATE","E":{t},"T":{t},"o":{{"s":"BTCUSDT","caid":"r{RUN}-{id}","X":"{state}","ai":"7","rm":""}}}}"#
+    )
+}
+
+/// The requests about own stops: the `POST`s or the `DELETE`s.
+fn own_said(h: &H, post: bool) -> Vec<String> {
+    let w = h.w.borrow();
+    let ours = |r: &&(i64, bool, String)| r.1 == post && r.2.contains(&format!("=r{RUN}-"));
+    w.rest.iter().filter(ours).map(|r| r.2.clone()).collect()
+}
+
+fn own_answers(h: &H, id: u32) -> Vec<Said> {
+    let all = h.answers().into_iter();
+    all.filter_map(|a| (a.1 == id).then_some(a.2)).collect()
+}
+
+fn own_ends(h: &H) -> Vec<&'static str> {
+    h.told
+        .iter()
+        .filter_map(|(_, t)| match t {
+            Told::Own(s) => Some(s.status),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn an_own_stop_goes_by_the_resting_stops_door_and_the_streams_words_are_told() {
+    let (mut h, _, id) = with_an_own_stop(OwnStop::Limit);
+    let text = own_said(&h, true).pop().expect("no POST");
+    for part in [
+        "/fapi/v1/algoOrder?".to_string(),
+        "algoType=CONDITIONAL&".into(),
+        format!("clientAlgoId=r{RUN}-{id}&"),
+        "positionSide=LONG&side=SELL&symbol=BTCUSDT&".into(),
+        "price=100".into(),
+        "quantity=1".into(),
+        "triggerPrice=100".into(),
+        "type=STOP&workingType=CONTRACT_PRICE&".into(),
+        "recvWindow=".into(),
+    ] {
+        assert!(text.contains(&part), "{part} in {text}");
+    }
+    assert!(own_answers(&h, id).is_empty(), "the 200 says nothing");
+    h.stream(own_algo(id, "NEW", 300));
+    h.stream(own_algo(id, "TRIGGERED", 400));
+    h.step(5);
+    assert_eq!(own_answers(&h, id), [Said::Accepted, Said::Triggered]);
+}
+
+#[test]
+fn an_own_market_stop_has_no_price() {
+    let (h, _, _) = with_an_own_stop(OwnStop::Market);
+    let text = own_said(&h, true).pop().expect("no POST");
+    assert!(text.contains("type=STOP_MARKET&"), "{text}");
+    assert!(!text.contains("&price="), "{text}");
+}
+
+#[test]
+fn a_stop_touched_with_nothing_held_is_over_with_all_it_had() {
+    let (mut h, _, id) = with_an_own_stop(OwnStop::Market);
+    h.stream(own_algo(id, "NEW", 300));
+    h.stream(own_algo(id, "REJECTED", 400));
+    h.step(5);
+    assert_eq!(
+        own_answers(&h, id),
+        [Said::Accepted, Said::Cancelled { left: E8 }]
+    );
+    assert_eq!(own_ends(&h), ["rejected"]);
+}
+
+#[test]
+fn the_cancel_of_a_stop_goes_by_delete_and_a_429_is_waited_out() {
+    let (mut h, _, id) = with_an_own_stop(OwnStop::Market);
+    let mut refused = false;
+    h.w.borrow_mut().script = Some(Box::new(move |post, _| {
+        (!post && !std::mem::replace(&mut refused, true)).then_some((429, -1003))
+    }));
+    let cancel = Act::Cancel {
+        coin: Coin(0),
+        id: OrderId(id),
+        sig_ms: T0,
+    };
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(own_said(&h, false).len(), 1);
+    // the exchange said to stay away: said again by the core, nothing leaves
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(own_said(&h, false).len(), 1, "sent during the pause");
+    h.skip(130_000);
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(own_said(&h, false).len(), 2);
+    assert_eq!(own_answers(&h, id), [Said::Cancelled { left: E8 }]);
+}
+
+#[test]
+fn unknown_order_to_a_stops_cancel_says_it_has_fired_and_twice_says_it_is_gone() {
+    let (mut h, _, id) = with_an_own_stop(OwnStop::Market);
+    h.w.borrow_mut().owns.clear();
+    let cancel = Act::Cancel {
+        coin: Coin(0),
+        id: OrderId(id),
+        sig_ms: T0,
+    };
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(own_answers(&h, id), [Said::Rejected { code: -2011 }]);
+    assert!(own_ends(&h).is_empty());
+    h.step(1_100);
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(
+        own_answers(&h, id).last(),
+        Some(&Said::Cancelled { left: E8 })
+    );
+    assert_eq!(own_ends(&h), ["gone"]);
+}
+
+#[test]
+fn a_dead_runs_own_stop_is_cancelled_at_the_start() {
+    let mut h = H::new(None, false);
+    {
+        let mut w = h.w.borrow_mut();
+        w.exchange = true;
+        w.algos.push(("r3-5".into(), "BTCUSDT".into(), true));
+    }
+    h.step(500);
+    let sent: Vec<String> = {
+        let w = h.w.borrow();
+        let ours = |r: &&(i64, bool, String)| !r.1 && r.2.contains("clientAlgoId=r3-5&");
+        w.rest.iter().filter(ours).map(|r| r.2.clone()).collect()
+    };
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert!(h.w.borrow().algos.is_empty());
+}
+
+#[test]
+fn without_the_setting_no_own_stop_leaves() {
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().exchange = true;
+    h.step(200);
+    h.calm();
+    let entry = h.hands.floor() + 1;
+    h.act(&order(entry, Kind::Entry, 3));
+    h.act(&own_order(entry + 1, 1));
+    h.step(30);
+    assert!(own_said(&h, true).is_empty());
+    assert_eq!(own_answers(&h, entry + 1), [Said::Rejected { code: 0 }]);
+}
+
+#[test]
+fn a_timeout_to_a_stops_post_is_no_refusal() {
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().exchange = true;
+    h.step(200);
+    h.calm();
+    h.w.borrow_mut().script = Some(Box::new(|post, path| {
+        (post && path.contains(&format!("=r{RUN}-"))).then_some((408, -1007))
+    }));
+    h.hands.own_stop(Some(OwnStop::Market));
+    let entry = h.hands.floor() + 1;
+    h.act(&order(entry, Kind::Entry, 3));
+    h.act(&own_order(entry + 1, 1));
+    h.step(30);
+    assert_eq!(own_said(&h, true).len(), 1);
+    assert!(
+        own_answers(&h, entry + 1).is_empty(),
+        "the exchange may have taken it"
+    );
+    assert!(own_ends(&h).is_empty());
+}
+
+/// `n` prints of `coin` in this millisecond, falling from 101 to 100, then what the live path asks of a crowd.
+fn crowd(h: &mut H, coin: u16, n: u32) {
+    let (t, now) = (T0 + h.ms(), h.tick());
+    for i in 0..n {
+        let px = if i == 0 { 101 * E8 } else { 100 * E8 };
+        // each the other side's: none is joined to the one before
+        h.hands.crowd_print(Coin(coin), t, px, i % 2 == 0);
+    }
+    if h.hands.crowd_due(Coin(coin), now) {
+        h.hands.crowd_dummy(Coin(coin), AT_100, now);
+    }
+    let ms = h.ms();
+    while let Some(t) = h.hands.told() {
+        h.told.push((ms, t));
+    }
+}
+
+/// The crowd dummies that left: (coin, prints of the window).
+fn crowded(h: &mut H) -> Vec<(u16, u32)> {
+    h.step(3_100);
+    let mut all: Vec<Shot> = shots(h);
+    h.told.clear();
+    all.retain(|s| s.why.is_empty() && s.moment == Moment::Crowd);
+    let seen = |s: &Shot| (s.coin.0, s.aggs_10ms.unwrap_or(0));
+    all.iter().map(seen).collect()
+}
+
+fn crowd_hands(most: u32) -> H {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.crowd_dummies(most, &[]);
+    h
+}
+
+#[test]
+fn a_crowd_dummy_goes_once_at_each_level_and_keeps_its_pace() {
+    let mut h = crowd_hands(200);
+    crowd(&mut h, 0, 294);
+    assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
+    h.step(20);
+    crowd(&mut h, 0, 295);
+    // a fall of the window: sold 3 % above, as at a falling stick
+    let text = last_text(&h, 0);
+    for part in [
+        r#""positionSide":"SHORT""#,
+        r#""side":"SELL""#,
+        r#""price":"103.00""#,
+    ] {
+        assert!(text.contains(part), "{part} in {text}");
+    }
+    // one in all in a second
+    crowd(&mut h, 1, 295);
+    assert_eq!(h.sent(0).len(), 1, "{:?}", h.sent(0));
+    assert_eq!(crowded(&mut h), [(0, 295)]);
+    crowd(&mut h, 1, 295);
+    assert_eq!(crowded(&mut h), [(1, 295)]);
+    // the coin's minute
+    crowd(&mut h, 0, 661);
+    assert!(crowded(&mut h).is_empty());
+    h.skip(60_000);
+    // it has had a low one: the next is a high one
+    crowd(&mut h, 0, 400);
+    assert!(crowded(&mut h).is_empty());
+    crowd(&mut h, 0, 661);
+    assert_eq!(crowded(&mut h), [(0, 661)]);
+}
+
+#[test]
+fn a_crowd_dummy_keeps_its_half_of_the_day_and_its_hour() {
+    let mut h = crowd_hands(2);
+    crowd(&mut h, 0, 295);
+    assert_eq!(crowded(&mut h), [(0, 295)]);
+    // `most / 12` an hour, one at least
+    crowd(&mut h, 1, 661);
+    assert!(crowded(&mut h).is_empty());
+    h.skip(3_600_000);
+    // the low half of the day is used, the high one is not
+    crowd(&mut h, 1, 295);
+    assert!(crowded(&mut h).is_empty());
+    crowd(&mut h, 1, 661);
+    assert_eq!(crowded(&mut h), [(1, 661)]);
+    // what an earlier start of the day sent is counted
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands
+        .crowd_dummies(2, &[(None, 295, false), (None, 661, false)]);
+    crowd(&mut h, 0, 661);
+    assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
+}
+
+#[test]
+fn no_crowd_dummy_with_a_lot_a_real_order_or_entries_shut() {
+    let mut h = crowd_hands(200);
+    h.act(&order(41, Kind::Entry, 3));
+    h.calm();
+    // the order of coin 0 is a lot of the coin
+    crowd(&mut h, 0, 295);
+    assert_eq!(whys(&h), ["lot"]);
+    // written once: the coin's minute runs for a moment not sent too
+    h.told.clear();
+    crowd(&mut h, 0, 295);
+    assert!(h.told.is_empty(), "{:?}", whys(&h));
+    assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
+
+    let mut h = crowd_hands(200);
+    h.act(&order(41, Kind::Entry, 3));
+    h.api(0, error("n41", 400, -2010));
+    h.step(2);
+    h.told.clear();
+    crowd(&mut h, 0, 295);
+    assert_eq!(whys(&h), ["real order"]);
+
+    let mut h = crowd_hands(200);
+    h.hands.hold_entries(Some("made"));
+    crowd(&mut h, 0, 295);
+    assert_eq!(whys(&h), ["entries shut"]);
+    assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
+}
+
+/// A stick's own dummy is not held by a crowd one; with no `dummies` setting a stick sends and writes nothing.
+#[test]
+fn a_crowd_dummy_takes_nothing_from_the_sticks() {
+    let mut h = crowd_hands(200);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    assert!(h.told.is_empty() && h.sent(0).is_empty());
+    h.hands.dummies(1, 0);
+    h.hands.crowd_dummies(200, &[]);
+    crowd(&mut h, 0, 295);
+    h.step(20);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    assert_eq!(h.sent(0).len(), 2, "{:?}", whys(&h));
+    // and a stick's holds the crowd's for the coin's minute
+    h.step(30_000);
+    crowd(&mut h, 0, 661);
+    assert_eq!(h.sent(0).len(), 2, "{:?}", h.sent(0));
+}
+
+#[test]
+fn a_crowd_dummy_that_fills_is_sold_and_ends_only_the_crowd_ones_for_the_day() {
+    let mut h = crowd_hands(200);
+    h.hands.dummies(10, 0);
+    h.hands.crowd_dummies(200, &[]);
+    crowd(&mut h, 0, 295);
+    let client = format!("d{RUN}-1");
+    h.stream(event(&client, "TRADE", "FILLED", [1, 1, 1], 5, 205));
+    h.api(1, ok("d1", result(&client, "FILLED", 1, 1, 205)));
+    h.step(5);
+    let sale = last_text(&h, 0);
+    assert!(
+        sale.contains(&format!("dc{RUN}-1")) && sale.contains(r#""type":"MARKET""#),
+        "{sale}"
+    );
+    assert_eq!(h.alarms().iter().map(|a| a.1).collect::<Vec<_>>(), {
+        vec![Trouble::DummyFilled(Coin(0))]
+    });
+    h.step(61_000);
+    h.calm();
+    h.told.clear();
+    let sent = h.sent(0).len();
+    crowd(&mut h, 1, 661);
+    assert!(h.told.is_empty(), "{:?}", whys(&h));
+    assert_eq!(h.sent(0).len(), sent, "{:?}", h.sent(0));
+    // a stick's goes on
+    dummy(&mut h, 1, Side::Long, AT_100);
+    assert_eq!(h.sent(0).len(), sent + 1, "{:?}", whys(&h));
+}
+
+#[test]
+fn six_crowd_dummies_a_coin_a_day_at_each_level() {
+    let mut h = crowd_hands(200);
+    for i in 0..8 {
+        crowd(&mut h, 0, 661);
+        assert_eq!(crowded(&mut h).len(), usize::from(i < 6), "high {i}");
+        h.skip(60_000);
+        h.calm();
+    }
+    // the low level has its own six, and another coin its own
+    crowd(&mut h, 0, 295);
+    assert_eq!(crowded(&mut h), [(0, 295)]);
+    crowd(&mut h, 1, 661);
+    assert_eq!(crowded(&mut h), [(1, 661)]);
+}
+
+#[test]
+fn an_earlier_start_of_the_day_counts_against_the_coin_and_a_fill_of_it_holds() {
+    let six = [(Some(Coin(0)), 661, false); 6];
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.crowd_dummies(200, &six);
+    crowd(&mut h, 0, 661);
+    assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
+    crowd(&mut h, 1, 661);
+    assert_eq!(crowded(&mut h), [(1, 661)]);
+
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.crowd_dummies(200, &[(Some(Coin(0)), 295, true)]);
+    crowd(&mut h, 1, 661);
+    assert!(h.sent(0).is_empty(), "{:?}", h.sent(0));
+}
+
+/// Three hundred prints of one stamp, price and side are one: no crowd.
+#[test]
+fn a_run_of_one_print_is_no_crowd() {
+    let mut h = crowd_hands(200);
+    let (t, now) = (T0 + h.ms(), h.tick());
+    for _ in 0..2_000 {
+        h.hands.crowd_print(Coin(0), t, 100 * E8, true);
+    }
+    assert!(!h.hands.crowd_due(Coin(0), now));
+}
+
+#[test]
+fn without_the_crowd_setting_there_is_no_byte_of_one() {
+    let run = |most: Option<u32>| {
+        let mut h = H::start(None, true);
+        h.calm();
+        h.hands.dummies(10, 0);
+        if let Some(most) = most {
+            h.hands.crowd_dummies(most, &[]);
+        }
+        crowd(&mut h, 1, 900);
+        dummy(&mut h, 0, Side::Long, AT_100);
+        h.step(3_100);
+        let seen: Vec<Option<u32>> = shots(&h).iter().map(|s| s.aggs_10ms).collect();
+        (h.sent(0), seen)
+    };
+    let (off, seen) = run(None);
+    assert_eq!(run(Some(0)), (off.clone(), seen.clone()));
+    assert_eq!((off.len(), seen), (1, vec![None]));
+    assert_eq!(run(Some(10)).0.len(), 2);
 }

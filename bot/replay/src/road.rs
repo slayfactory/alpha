@@ -8,6 +8,9 @@
 //! `book_from` is the latest print through our price on the taker's side between `received` and `matched`: the order was
 //! not in the book then. `queue` is the exchange's: `lo-hi` for an order that waited in the book, one number for an order
 //! that crossed (its match is its arrival), `lo-` for one never filled whole.
+//!
+//! A lot's own stop (`own-stops-DATE.tsv`) is an exit of the kind `stop`: its print is the first heard through its level, so that
+//! `print`, `received` and `matched` show its wait beside a sale of the bot's.
 
 use std::collections::BTreeMap;
 
@@ -156,8 +159,27 @@ fn after(ns: i64, base_ms: i64) -> String {
     )
 }
 
-/// The table: [`HEAD`] and a row an order, in the order the exchange received them.
-pub fn table(sends: &str, events: &str, orders: &str) -> Result<String> {
+/// The touching print of each own stop of a day: (coin, order) to its stamp and when it was heard.
+fn own_stops(text: &str) -> BTreeMap<(&str, u32), (i64, i64)> {
+    let row = |line: &str| {
+        let c: Vec<&str> = line.split('\t').collect();
+        let number = |i: usize| c.get(i)?.parse::<i64>().ok();
+        let id = u32::try_from(number(2)?).ok()?;
+        Some((id, number(14)?, number(15)?))
+    };
+    text.lines()
+        .filter_map(|l| {
+            let coin = l.split('\t').next()?;
+            let (id, touch_ms, heard_ns) = row(l)?;
+            Some(((coin, id), (touch_ms, heard_ns)))
+        })
+        .collect()
+}
+
+/// The table: [`HEAD`] and a row an order, in the order the exchange received them. `own` = the day's `own-stops` file, empty
+/// without one.
+pub fn table(sends: &str, events: &str, orders: &str, own: &str) -> Result<String> {
+    let stops = own_stops(own);
     let (sent, prints) = record(sends)?;
     let mut all = Vec::new();
     let real = |l: &&str| !l.trim().is_empty() && !of_dummy(l);
@@ -205,6 +227,14 @@ pub fn table(sends: &str, events: &str, orders: &str) -> Result<String> {
             });
             (stop.map(|p| p.t_ms), stop.map(|p| p.heard_ns))
         };
+        let own_stop = stops
+            .get(&(o.coin.as_str(), o.id))
+            .copied()
+            .filter(|_| o.exit);
+        let (print_ms, heard_ns) = match own_stop {
+            Some((touch_ms, heard_ns)) if touch_ms > 0 => (Some(touch_ms), Some(heard_ns)),
+            _ => (print_ms, heard_ns),
+        };
         let filled = o.executed > 0;
         let through = coin_prints()
             .filter(|p| {
@@ -230,7 +260,12 @@ pub fn table(sends: &str, events: &str, orders: &str) -> Result<String> {
         let row = [
             o.coin.clone(),
             o.id.to_string(),
-            if o.exit { "exit" } else { "entry" }.to_string(),
+            match own_stop {
+                Some(_) => "stop",
+                None if o.exit => "exit",
+                None => "entry",
+            }
+            .to_string(),
             o.status.clone(),
             send.map_or_else(dash, |s| s.sig_ms.to_string()),
             print_ms.map_or_else(dash, |t| (t - base).to_string()),

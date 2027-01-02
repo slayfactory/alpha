@@ -102,21 +102,28 @@ pub struct Tally {
     changes: u16,
 }
 
+/// What a line asks for: ours, every contract (`lines full+ours`), or a group of ours (`lines split N`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Listen {
+    Ours,
+    Full,
+    Group(u8),
+}
+
 /// One line's second, as the record carries it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LineSec {
     /// Second of the exchange's clock in which it was heard.
     pub sec: i64,
     pub slot: u8,
-    /// The line hears every contract of the table, not ours alone.
-    pub full: bool,
+    pub listen: Listen,
     /// Our end of the line's socket; 0 = no line stands.
     pub port: u16,
     /// Times the line was replaced, lost or silent.
     pub changes: u16,
     pub prints: u32,
     pub first: u32,
-    /// `first` of all lines in this second.
+    /// `first` of all lines in this second; of a group's line, of the group's two.
     pub first_all: u32,
     pub bytes: u32,
     /// From the exchange's `T` to the kernel's receive stamp: 50, 90, 99 %, the most.
@@ -166,7 +173,7 @@ impl Tally {
         &mut self,
         sec: i64,
         slot: u8,
-        full: bool,
+        listen: Listen,
         port: u16,
         first_all: u32,
     ) -> Option<LineSec> {
@@ -177,7 +184,7 @@ impl Tally {
         let line = LineSec {
             sec,
             slot,
-            full,
+            listen,
             port,
             changes: self.changes,
             prints: self.prints,
@@ -226,7 +233,11 @@ pub fn row(l: &LineSec, kernel: Option<Kernel>) -> String {
         of_day / 60 % 60,
         of_day % 60,
         l.slot,
-        if l.full { "full" } else { "ours" },
+        match l.listen {
+            Listen::Ours => "ours".into(),
+            Listen::Full => "full".into(),
+            Listen::Group(g) => format!("g{g}"),
+        },
         l.prints,
         l.first,
         l.bytes,
@@ -320,14 +331,14 @@ mod tests {
     #[test]
     fn a_second_sums_and_starts_anew() {
         let mut t = Tally::default();
-        assert_eq!(t.take(7, 0, false, 1, 0), None);
+        assert_eq!(t.take(7, 0, Listen::Ours, 1, 0), None);
         for v in 1..=100 {
             t.print(v * 10, v);
         }
         t.first();
         t.first();
         t.bytes(700);
-        let l = t.take(7, 1, true, 5, 8).unwrap();
+        let l = t.take(7, 1, Listen::Full, 5, 8).unwrap();
         assert_eq!((l.prints, l.first, l.first_all, l.bytes), (100, 2, 8, 700));
         let near = |got: u32, want: u32| got.abs_diff(want) <= want / 16;
         assert!(near(l.late_us[0], 500) && near(l.late_us[1], 900) && near(l.late_us[2], 990));
@@ -338,8 +349,10 @@ mod tests {
             written.starts_with("00:00:07\t1\tfull\t-\t100\t2\t0.250\t700\t"),
             "{written}"
         );
-        assert_eq!(t.take(8, 1, true, 5, 0), None);
+        assert_eq!(t.take(8, 1, Listen::Full, 5, 0), None);
         t.print(3, 3);
-        assert_eq!(t.take(9, 1, true, 5, 0).unwrap().late_us, [3, 3, 3, 3]);
+        let l = t.take(9, 1, Listen::Group(3), 5, 0).unwrap();
+        assert_eq!(l.late_us, [3, 3, 3, 3]);
+        assert_eq!(row(&l, None).split('\t').nth(2), Some("g3"));
     }
 }

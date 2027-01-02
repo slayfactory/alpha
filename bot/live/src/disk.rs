@@ -15,6 +15,7 @@ use crate::trades::{Row, What};
 use alpha_bot::main_loop::Settings;
 use alpha_bot::types::{Note, Side, E8, NS_IN_MS};
 use alpha_bot_hands::dummy::{Moment, Shot};
+use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::trigger::TrigShot;
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
@@ -116,6 +117,9 @@ pub const TRIGGERS_HEAD: &str = "coin\tside\tblow_bps\twhy\tsig_ms\tsent_ns\toff
 /// The prints in this long before the touch tell how busy the coin was; the words for it (the thirds of the crowd page, and
 /// under them the calm of the dummies' table).
 const BEFORE_TOUCH_MS: i64 = 10;
+/// A line of `own-stops-DATE.tsv`: a lot's own stop as it ended (`bot/hands`, `own`); `touch` = the first print heard through its
+/// level after the exchange took it.
+pub const OWN_STOPS_HEAD: &str = "coin\tside\torder\tkind\tlevel_e8\tqty_e8\tfilled_e8\tsig_ms\tsent_ns\toffset_ns\treply_ns\tcode\tnew_ms\tnew_ns\ttouch_ms\ttouch_heard_ns\ttriggered_ms\ttriggered_ns\tmatch_ms\tfill_ns\tcancel_ns\tcancel_reply_ns\tcancel_code\tstatus";
 fn reading(prints: usize) -> &'static str {
     match prints {
         0..=10 => "calm",
@@ -131,9 +135,33 @@ pub fn triggers_sent(dir: &Path, day: i64) -> u32 {
 }
 
 fn sent_lines(path: &Path) -> u32 {
+    count_sent(path, |l| l.split('\t').nth(2) != Some("crowd"))
+}
+
+fn count_sent(path: &Path, counted: impl Fn(&str) -> bool) -> u32 {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let sent = text.lines().filter(|l| l.split('\t').nth(3) == Some("-"));
-    u32::try_from(sent.count()).unwrap_or(u32::MAX)
+    u32::try_from(sent.filter(|l| counted(l)).count()).unwrap_or(u32::MAX)
+}
+
+/// The crowd dummies the day's record says were sent: the coin's name, the count in the line's last column, whether it filled.
+pub fn crowd_sent(dir: &Path, day: i64) -> Vec<(String, u32, bool)> {
+    let path = dir.join(format!("dummies-{}.tsv", date_of_day(day)));
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    text.lines()
+        .filter_map(|l| {
+            let c: Vec<&str> = l.split('\t').collect();
+            let sent = c.get(2) == Some(&"crowd") && c.get(3) == Some(&"-");
+            let n = c.last()?.parse().ok()?;
+            sent.then(|| {
+                (
+                    c.first().map_or_else(String::new, |n| n.to_string()),
+                    n,
+                    c.get(11) == Some(&"filled"),
+                )
+            })
+        })
+        .collect()
 }
 
 /// How many dummies the record of the exchange's day `day` says were sent.
@@ -190,6 +218,7 @@ struct Day {
     dummy_prints: Option<Counted>,
     triggers: Option<Counted>,
     trigger_prints: Option<Counted>,
+    own_stops: Option<Counted>,
 }
 
 impl Day {
@@ -206,6 +235,7 @@ impl Day {
             dummy_prints: None,
             triggers: None,
             trigger_prints: None,
+            own_stops: None,
         })
     }
 
@@ -215,6 +245,7 @@ impl Day {
             &self.dummy_prints,
             &self.triggers,
             &self.trigger_prints,
+            &self.own_stops,
         ];
         let more: u64 = more.into_iter().flatten().map(|c| c.bytes).sum();
         let rows = self.minutes.bytes + self.missing.bytes + self.events.bytes + self.sends.bytes;
@@ -236,6 +267,7 @@ impl Day {
             &mut self.dummy_prints,
             &mut self.triggers,
             &mut self.trigger_prints,
+            &mut self.own_stops,
         ];
         for f in more.into_iter().flatten() {
             f.out.flush()?;
@@ -612,6 +644,11 @@ impl Disk {
         let moment = match s.moment {
             Moment::Stick => "stick",
             Moment::Bounce => "bounce",
+            Moment::Crowd => "crowd",
+        };
+        let (head, tail) = match s.aggs_10ms {
+            Some(n) => ("\taggs_10ms", format!("\t{n}")),
+            None => ("", String::new()),
         };
         let side = match s.side {
             Side::Long => "LONG",
@@ -625,13 +662,17 @@ impl Disk {
         let date = date_of_day(day.day);
         if day.dummies.is_none() {
             let name = format!("dummies-{date}.tsv");
-            day.dummies = Some(Counted::open(&dir, &name, DUMMIES_HEAD)?);
+            day.dummies = Some(Counted::open(
+                &dir,
+                &name,
+                &format!("{DUMMIES_HEAD}{head}"),
+            )?);
         }
         let Some(file) = day.dummies.as_mut() else {
             return Ok(());
         };
         file.line(format_args!(
-            "{name}\t{side}\t{moment}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{name}\t{side}\t{moment}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}{tail}",
             dash(s.why),
             s.sig_ms,
             s.sent_ns,
@@ -777,6 +818,68 @@ impl Disk {
         Ok(())
     }
 
+    /// One line of the record of own stops.
+    fn own(&mut self, s: OwnShot, at_ns: i64) -> io::Result<()> {
+        let name = self.name(s.coin).to_string();
+        let dir = self.dir.clone();
+        self.day(at_ns)?;
+        let from_ms = if s.new_ms > 0 {
+            s.new_ms
+        } else {
+            s.sent_ns.saturating_add(s.offset_ns) / 1_000_000
+        };
+        let reached = |px: i64| {
+            if s.short {
+                px >= s.level
+            } else {
+                px <= s.level
+            }
+        };
+        let kept = self.history.get(usize::from(s.coin));
+        let touch = kept
+            .into_iter()
+            .flatten()
+            .find(|p| p.t_ms >= from_ms && reached(p.px))
+            .copied();
+        let Some(day) = self.day.as_mut() else {
+            return Ok(());
+        };
+        if day.own_stops.is_none() {
+            let file = format!("own-stops-{}.tsv", date_of_day(day.day));
+            day.own_stops = Some(Counted::open(&dir, &file, OWN_STOPS_HEAD)?);
+        }
+        let Some(file) = day.own_stops.as_mut() else {
+            return Ok(());
+        };
+        file.line(format_args!(
+            "{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            if s.short { "SHORT" } else { "LONG" },
+            s.id,
+            if s.limit { "limit" } else { "market" },
+            s.level,
+            s.qty,
+            s.filled,
+            s.sig_ms,
+            s.sent_ns,
+            s.offset_ns,
+            s.reply_ns,
+            s.code,
+            s.new_ms,
+            s.new_ns,
+            touch.map_or(0, |t| t.t_ms),
+            touch.map_or(0, |t| t.heard_ns),
+            s.triggered_ms,
+            s.triggered_ns,
+            s.match_ms,
+            s.fill_ns,
+            s.cancel_ns,
+            s.cancel_reply_ns,
+            s.cancel_code,
+            s.status,
+        ))?;
+        file.out.flush()
+    }
+
     /// One row of a lot into the file of its send's day, on the disk at once: there are few.
     fn row(&mut self, r: Row) -> io::Result<()> {
         let of = if r.send_ms > 0 { r.send_ms } else { r.ms };
@@ -884,6 +987,7 @@ impl Disk {
             }
             Rec::Dummy { shot, at_ns } => self.dummy(shot, at_ns),
             Rec::Trigger { shot, at_ns } => self.trigger(shot, at_ns),
+            Rec::Own { shot, at_ns } => self.own(shot, at_ns),
             Rec::Listed {
                 coin,
                 ms,
@@ -901,6 +1005,27 @@ impl Disk {
                 self.day(at_ns)?.events.line(format_args!(
                     "{at_ns}\tposition asked\t{name}\tnot answered: the simulator keeps no account"
                 ))
+            }
+            Rec::Group {
+                group,
+                shut,
+                spare,
+                at_ns,
+            } => {
+                if shut {
+                    eprintln!("ALARM: group {group}: both lines gone");
+                    self.day(at_ns)?.events.line(format_args!(
+                        "{at_ns}\talarm\tgroup {group}: both lines gone: its coins send nothing"
+                    ))
+                } else if spare {
+                    self.day(at_ns)?.events.line(format_args!(
+                        "{at_ns}\tgroup {group}\tboth its own lines are gone: its coins are open on the line `ours`"
+                    ))
+                } else {
+                    self.day(at_ns)?.events.line(format_args!(
+                        "{at_ns}\tgroup {group}\ta line stands again: its coins are open, each after its own gap"
+                    ))
+                }
             }
             Rec::Link { slot, what, at_ns } => {
                 self.totals.lost_links += u64::from(matches!(

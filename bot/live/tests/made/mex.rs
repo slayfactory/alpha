@@ -258,6 +258,8 @@ impl W {
                 let rows: Vec<String> = (0..241).rev().map(|k| { let o = m - k * 60_000; format!(r#"[{o},"0.98501","0.98501","0.98501","0.98501","9",{},"9",5,"1","1","0"]"#, o + 59_999) }).collect();
                 (200, format!("[{}]", rows.join(",")))
             }
+            // the later the coin, the fewer its trades
+            ("GET", "/fapi/v1/ticker/24hr") => (200, format!("[{}]", self.coins.iter().enumerate().map(|(i, c)| format!(r#"{{"symbol":"{}","count":{}}}"#, c.name, 1_000 - i)).collect::<Vec<_>>().join(","))),
             ("GET", "/fapi/v1/ticker/price") => (200, format!("[{}]", self.coins.iter().map(|c| format!(r#"{{"symbol":"{}","price":"0.98501"}}"#, c.name)).collect::<Vec<_>>().join(","))),
             // the book stands round the last print, two ticks a side
             ("GET", "/fapi/v1/ticker/bookTicker") => {
@@ -630,6 +632,11 @@ pub fn not_ours(s: &S, i: usize) {
     if let Some(c) = w.coins.get_mut(i) {
         c.under = "EQUITY";
     }
+}
+
+/// From here on a feed's connection is sent only what it asked for.
+pub fn only_asked(s: &S) {
+    lock(s).only_asked = true;
 }
 
 /// The feed's first connection still standing is cut.

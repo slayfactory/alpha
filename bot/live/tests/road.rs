@@ -75,6 +75,13 @@ fn conns() -> usize {
     env(&AT, "ROAD_CONNS", 1) as usize
 }
 
+/// Connections that say nothing, beside the feeds: the other groups' lines of `lines split N` (`ROAD_CONNS=2 ROAD_IDLE=2` is
+/// split 2 with the prints of one group, `ROAD_IDLE=6` split 4; `ROAD_CONNS=3` with them, `+ours`).
+fn idle() -> usize {
+    static AT: OnceLock<u64> = OnceLock::new();
+    env(&AT, "ROAD_IDLE", 0) as usize
+}
+
 /// The feeds write at the same moment.
 fn together() {
     static AT: OnceLock<Barrier> = OnceLock::new();
@@ -472,10 +479,19 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print_with
     let shared = Arc::new(Shared::default());
     let (producer, mut log) = ring::<Rec>(1 << 17);
     let (cmds, rx) = sync_channel(16);
-    let engine = Engine::new(sym, core, producer, shared.clone(), rx, conns(), spin);
+    let lines = conns() + idle();
+    let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, lines, spin);
+    if idle() > 0 {
+        engine = engine.with_split([(0, 0)]);
+    }
     let rules = Rules::new(1_000_000, 100_000, 5 * E8, true, false, Some(1_000_000));
-    let feeds: Vec<Conn> = (0..conns())
-        .map(|_| Conn::open("127.0.0.1", port, "/feed", tls.clone(), true).unwrap())
+    // `ROAD_CONNS=3` beside idle lines is `split N+ours`: a group's pair first, the third feed after every group's lines
+    let pair = if idle() > 0 { conns().min(2) } else { conns() };
+    let feeds: Vec<Conn> = (0..pair)
+        .map(|_| "/feed")
+        .chain((0..idle()).map(|_| "/idle"))
+        .chain((pair..conns()).map(|_| "/feed"))
+        .map(|path| Conn::open("127.0.0.1", port, path, tls.clone(), true).unwrap())
         .collect();
     for cmd in [
         Cmd::Rules {
@@ -559,11 +575,17 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print_with
     );
 }
 
-/// Hears what the trigger dummies wrote.
+/// Hears what the trigger dummies wrote, and the crowd dummies.
 #[derive(Default)]
-struct Unheard(Vec<(&'static str, &'static str)>);
+struct Unheard(
+    Vec<(&'static str, &'static str)>,
+    Vec<(&'static str, Option<u32>)>,
+);
 
 impl Sink for Unheard {
+    fn dummy(&mut self, shot: alpha_bot_hands::dummy::Shot, _: Ns) {
+        self.1.push((shot.why, shot.aggs_10ms));
+    }
     fn trigger(&mut self, shot: alpha_bot_hands::trigger::TrigShot, _: Ns) {
         self.0.push((shot.why, shot.status));
     }
@@ -576,6 +598,11 @@ impl Sink for Unheard {
 
 /// A fall of 4 % through the live program's own path, [`Core::on`] (TK-1129): how many trigger dummies the exchange received.
 fn a_fall_with(most: u32, dir: &str) -> u32 {
+    through_live(most, 0, dir).0
+}
+
+/// The same path with `crowd` crowd dummies and, after the fall, 295 prints of one millisecond, the taking side turning: what was written of them.
+fn through_live(most: u32, crowd: u32, dir: &str) -> (u32, Vec<(&'static str, Option<u32>)>) {
     let before = TRIGGERS.load(Relaxed);
     let (port, tls) = exchange();
     let host = ("127.0.0.1".to_string(), port);
@@ -597,6 +624,7 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
     if most > 0 {
         hands.trigger_dummies(most, 0);
     }
+    hands.crowd_dummies(crowd, &[]);
     let dir = std::env::temp_dir().join(format!("alpha-bot-{dir}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let keep = OnDisk::new(dir.clone(), coins).unwrap();
@@ -624,8 +652,9 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
     }
     // 1.2 s of prints at 100, then 95.9
     let (t0, mut out) = (wall_ms(), Out::default());
-    for i in 0..=12 {
-        let t_ms = t0 + i * 100;
+    let burst = if crowd > 0 { 295 } else { 0 };
+    for i in 0..=12 + burst {
+        let t_ms = t0 + i.min(13) * 100;
         let px = if i == 12 { 959 * E8 / 10 } else { 100 * E8 };
         let print = alpha_bot::types::Print {
             coin: Coin(0),
@@ -633,7 +662,8 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
             qty: E8,
             t_ms,
             id: u64::try_from(i).unwrap() + 1,
-            taker_buy: false,
+            // the burst is not joined to one print
+            taker_buy: i > 12 && i % 2 == 0,
         };
         let ev = Event::Print(print);
         live.on(
@@ -646,7 +676,9 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
         out.clear();
     }
     let sent = Instant::now();
-    while sent.elapsed() < Duration::from_millis(700) {
+    // a sent dummy with no answer is written down after three seconds
+    let wait = if crowd > 0 { 3_500 } else { 700 };
+    while sent.elapsed() < Duration::from_millis(wait) {
         live.clock(true, 0);
         live.turn(wall_ns(), &mut heard);
         std::thread::sleep(Duration::from_millis(1));
@@ -663,7 +695,13 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
         })
     );
     std::fs::remove_dir_all(dir).ok();
-    TRIGGERS.load(Relaxed) - before
+    (TRIGGERS.load(Relaxed) - before, heard.1)
+}
+
+#[test]
+fn a_crowd_of_prints_through_the_live_path_sends_one_crowd_dummy() {
+    assert_eq!(through_live(0, 0, "no-crowd").1, []);
+    assert_eq!(through_live(0, 24, "crowd").1, [("", Some(295))]);
 }
 
 #[test]

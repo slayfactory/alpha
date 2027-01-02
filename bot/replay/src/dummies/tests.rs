@@ -80,3 +80,12 @@ fn trigger_dummies_by_the_crowd_before_the_touch() {
          sent and not: trigger too near 1\n"
     );
 }
+
+#[test]
+fn a_crowd_dummy_stands_in_its_band_by_the_records_last_column() {
+    let line = |aggs: u32| dummy("crowd", "-", T + 104, 4).replace('\n', &format!("\t{aggs}\n"));
+    let text = line(295) + &line(660) + &line(661);
+    let table = table(&text, "", "", None).unwrap();
+    assert!(table.contains("\ncrowd\taggs 295-660\t2\t"), "{table}");
+    assert!(table.contains("\ncrowd\taggs 661+\t1\t"), "{table}");
+}

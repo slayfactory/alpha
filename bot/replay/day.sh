@@ -6,13 +6,30 @@
 # env: REC = the record (/root/tk1129-dry), LOAD = the chain's run directory (searched if unset), OUT,
 # COUNT = the running total (REC/dry-count.tsv: beside the record, not in a copy of the tree); a COUNT with no start gets START_MS,
 # START_BUILD, START_WHY. BUILDS = the builds that count (builds.tsv beside this script). ARCHIVE = a directory of
-# <SYM>-trades-<DATE>.csv or <SYM>-aggTrades-<DATE>.csv, the only proof of a claimed hole.
+# <SYM>-trades-<DATE>.csv or <SYM>-aggTrades-<DATE>.csv, the only proof of a claimed hole. ORDER_USD = every order is this flat
+# one. A record with no sends- file is the real account's (REC=/root/bot-page/run/live): its sends are its rows- lines, ORDER_USD
+# is 20, and its count is its own (OUT's folder/live-count.tsv, from the first live start of 1.01).
 set -euo pipefail
 B=$1
 D=$2
 REC=${REC:-/root/tk1129-dry}
 OUT=${OUT:-/root/tk1129-day/$D}
-COUNT=${COUNT:-$REC/dry-count.tsv}
+if [ -f "$REC/sends-$D.tsv" ]; then
+  COUNT=${COUNT:-$REC/dry-count.tsv}
+  ORDER_USD=${ORDER_USD:-}
+  START_MS=${START_MS:-1798770373278}
+  START_BUILD=${START_BUILD:-271e21b7977be37c6df2e2ada6ea636491909e45}
+  START_WHY=${START_WHY:-the joined program, its start line of 1.01 02:26:13 UTC}
+else
+  # the real account's folder is a pulled copy: nothing is written into it
+  COUNT=${COUNT:-$(dirname "$OUT")/live-count.tsv}
+  ORDER_USD=${ORDER_USD:-20}
+  START_MS=${START_MS:-1798806034885}
+  START_BUILD=${START_BUILD:-c5b132d00fd88ec25c649f6c07bbe1671529121d}
+  START_WHY=${START_WHY:-real money, the first start line, 1.01 12:20:34 UTC}
+fi
+order=()
+[ -n "$ORDER_USD" ] && order=(--order-usd "$ORDER_USD")
 BEFORE=$(date -u -d "$D -1 day" +%F)
 AFTER=$(date -u -d "$D +1 day" +%F)
 
@@ -45,7 +62,8 @@ if [ -z "$L" ] || ! loaded "$L"; then
   echo "  pass/all/sn/p0/blow-orders.tsv, pass/list1.tsv"
   exit 3
 fi
-[ -s "$REC/events-$D.log" ] && [ -f "$REC/sends-$D.tsv" ] || { echo "NO RECORD of $D in $REC"; exit 3; }
+[ -s "$REC/events-$D.log" ] && { [ -f "$REC/sends-$D.tsv" ] || [ -f "$REC/rows-$D.tsv" ]; } ||
+  { echo "NO RECORD of $D in $REC"; exit 3; }
 echo "day $D, loaded in $L, record $REC"
 
 mkdir -p "$OUT/record"
@@ -108,13 +126,11 @@ echo "== replay vs engine (whole report: $OUT/replay-engine.txt)"
   echo "replay vs engine: not compared"
 head -n 7 "$OUT/replay-engine.txt"
 grep -q $'^start\t' "$COUNT" 2>/dev/null ||
-  "$B" start --count "$COUNT" --at "${START_MS:-1798770373278}" \
-    --build "${START_BUILD:-271e21b7977be37c6df2e2ada6ea636491909e45}" \
-    --why "${START_WHY:-the joined program, its start line of 1.01 02:26:13 UTC}"
+  "$B" start --count "$COUNT" --at "$START_MS" --build "$START_BUILD" --why "$START_WHY"
 TK1129_DRY_DAY=$D "$B" live --day "$D" --sends "${sends[@]}" --events "${events[@]}" --rows "${rows[@]}" \
   --ticks "${ticks[@]}" --store "$L/store" \
   --books "${books[@]}" \
   --replay "$OUT/bot.tsv" --engine "$OUT/engine.tsv" --archive "${archive[@]}" --count "$COUNT" \
-  --money --builds "${BUILDS:-$(dirname "$0")/builds.tsv}" >"$OUT/live.txt"
+  --money "${order[@]}" --builds "${BUILDS:-$(dirname "$0")/builds.tsv}" >"$OUT/live.txt"
 cat "$OUT/live.txt"
 echo "wall $(($(date +%s) - start)) s; running total: $COUNT"

@@ -250,17 +250,44 @@ fn silences_and_the_240_minutes_have_their_own_clock() {
             ns(at + k * MINUTE_MS)
         );
     }
-    let record = Record::read(&[], &[events], &[]).unwrap();
+    // the bot's own notes of the three blows: off the list its word is `Blind`
+    let note = |t: i64, why: &str| {
+        let p = 2 * E8;
+        format!(
+            "{}\tnote\tBounce {{ coin: Coin(0), side: Long, sig_ms: {t}, reference: {p}, extreme: {p}, sent: Err({why}) }}\n",
+            ns(t)
+        )
+    };
+    let noted = |why: &str| {
+        let mut all = events.clone();
+        all.push_str(&note(at + 50 * MINUTE_MS, why));
+        Record::read(&[], &[all], &[]).unwrap()
+    };
+    let record = noted("Blind");
     // off the list: its step is 1 % of the price
     let mut still = send("AUSDT", at + 50 * MINUTE_MS);
     still.step = 2_000_000;
     let listed_long = send("BUSDT", at + 50 * MINUTE_MS);
     let after_silence = send("BUSDT", at + 101 * MINUTE_MS);
     let table = [still, listed_long, after_silence];
-    let verdicts = |tape: &mut dyn Tape| -> Vec<Verdict> {
-        let out = compare_replay(&table, &record, DAY, tape, None);
+    let read = |record: &Record, tape: &mut dyn Tape| -> Vec<Verdict> {
+        let out = compare_replay(&table, record, DAY, tape, None);
         out.items.iter().map(|i| i.verdict.clone()).collect()
     };
+    // any other word of the bot wins and is said; with no note it is the backtest's alone
+    let late = read(&noted("Late"), &mut Hush);
+    assert_eq!(
+        late.first(),
+        Some(&Verdict::Unexplained(
+            "the live core refused it: Late".to_string()
+        ))
+    );
+    let silent = Record::read(&[], std::slice::from_ref(&events), &[]).unwrap();
+    assert_eq!(
+        read(&silent, &mut Hush).first(),
+        Some(&Verdict::Unexplained("only the backtest".to_string()))
+    );
+    let verdicts = |tape: &mut dyn Tape| read(&record, tape);
     let deaf = |why: &str| Verdict::Deaf(why.to_string());
     let alone = Verdict::Unexplained("only the backtest".to_string());
     assert_eq!(
@@ -845,4 +872,44 @@ fn behind_a_file_finer_than_the_grid_the_price_is_held_to_the_grid() {
         fine.text("replay")
     );
     assert_eq!(run(price(1_000_000)).unexplained(), 0);
+}
+
+#[test]
+fn the_real_accounts_rows_and_notes_hold_each_other() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let p = 2 * E8;
+    let note = |t: i64, order: u32| {
+        format!(
+            "{t}000000\tnote\tBounce {{ coin: Coin(0), side: Long, sig_ms: {t}, reference: {p}, extreme: {p}, sent: Ok(OrderId({order})) }}\n"
+        )
+    };
+    let events = format!(
+        "{}000000\tstart\tpid 1 commit abc\n{}{}",
+        at - 2_000_000,
+        note(at, 1),
+        note(at + 10_000, 2)
+    );
+    let one = send("AUSDT", at);
+    let unexplained = |rows: &[Row]| -> Vec<String> {
+        let record =
+            Record::read(&[], std::slice::from_ref(&events), &[rows::write(rows)]).unwrap();
+        let out = compare_replay(std::slice::from_ref(&one), &record, DAY, &mut Hush, None);
+        out.items
+            .iter()
+            .filter_map(|i| match &i.verdict {
+                Verdict::Unexplained(why) => Some(why.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    // the second note has no row of its send
+    assert_eq!(
+        unexplained(std::slice::from_ref(&one)),
+        ["the bot's note says sent, no send row of it"]
+    );
+    // and the first blow has two rows
+    let both = [one.clone(), one.clone(), send("BUSDT", at + 10_000)];
+    assert!(unexplained(&both)
+        .iter()
+        .any(|w| w == "sent twice: two send rows of one blow"));
 }
