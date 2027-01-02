@@ -230,7 +230,7 @@ impl Ledger {
                 }
             }
             // never by the hands' own count of these: the core says when it is dead ([`Ledger::forget`])
-            Said::Unknown => {}
+            Said::Unknown | Said::Triggered => {}
         }
         let delta = r.filled - before;
         let (coin, side, kind) = (r.coin, r.side, r.kind);

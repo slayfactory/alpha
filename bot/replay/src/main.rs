@@ -613,7 +613,8 @@ fn road_day(f: &Flags) -> Result<()> {
     let sends = read(dir.join(format!("sends-{date}.tsv")))?;
     let events = read(dir.join(format!("events-{date}.log")))?;
     let orders = texts(many(f, "orders"))?.concat();
-    print!("{}", road::table(&sends, &events, &orders)?);
+    let own = read(dir.join(format!("own-stops-{date}.tsv"))).unwrap_or_default();
+    print!("{}", road::table(&sends, &events, &orders, &own)?);
     Ok(())
 }
 

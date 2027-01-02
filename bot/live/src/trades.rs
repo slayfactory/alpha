@@ -178,6 +178,7 @@ impl Rows {
                 Kind::Entry => "",
                 Kind::Take => "take",
                 Kind::StopLimit => "limit",
+                Kind::OwnStop => "own stop",
                 Kind::Market if send_ms == 0 => "market restart",
                 Kind::Market => match bot.closing(o.coin, o.side) {
                     Some(Exit::Colour) => "market colour",

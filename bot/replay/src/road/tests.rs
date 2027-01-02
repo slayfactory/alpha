@@ -21,6 +21,7 @@ fn the_first_trade() {
         include_str!("real/sends-2027-01-01.tsv"),
         include_str!("real/events-2027-01-01.log"),
         include_str!("real/orders-2027-01-01.jsonl"),
+        "",
     )
     .unwrap();
     let r = rows(&t);
@@ -73,7 +74,7 @@ fn a_made_day_of_entries_that_did_not_fill() {
     sends += &print_row("BUSDT", 80, "900000000", 4, 1);
     let orders = order_line(1, "SELL", "GTX", "CANCELED", "2.00000000", "0", [5, 1005])
         + &order_line(2, "SELL", "GTX", "EXPIRED", "2.00000000", "0", [20, 27]);
-    let r = rows(&table(&sends, "", &orders).unwrap());
+    let r = rows(&table(&sends, "", &orders, "").unwrap());
     assert_eq!(road(&r[0]), ["0", "5", "35-"]);
     assert_eq!(r[0][8..10], ["40", "-"]);
     // refused by the book's side: met at once
@@ -93,7 +94,7 @@ fn a_stop_is_read_from_the_fill_on_and_a_take_has_no_print() {
     let orders = order_line(1, "SELL", "GTX", "FILLED", "2.00000000", "1", [2, 13])
         + &order_line(2, "BUY", "GTC", "NEW", "1.95000000", "0", [16, 16])
         + &order_line(3, "BUY", "GTC", "FILLED", "2.03000000", "1", [42, 48]);
-    let r = rows(&table(&sends, "", &orders).unwrap());
+    let r = rows(&table(&sends, "", &orders, "").unwrap());
     assert_eq!(road(&r[1]), ["-", "-", "0-"]);
     assert_eq!(road(&r[2]), ["40", "2", "0-6"]);
 }

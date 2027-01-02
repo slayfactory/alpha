@@ -328,6 +328,8 @@ impl<B: Book> Sim<B> {
                 Some(tape) => self.market(i, l, ms, tape),
                 None => false,
             },
+            // no replay runs with an own stop
+            Kind::OwnStop => false,
             Kind::Take | Kind::StopLimit => {
                 if step <= 0 {
                     self.broken = true;

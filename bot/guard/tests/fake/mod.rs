@@ -45,6 +45,31 @@ pub struct Faults {
     pub parts: bool,
     /// A post-only order fills at a print of its coin that does not go through it (the queue ahead was taken).
     pub chance_fill: u64,
+    /// Own stops (the verifier's): out of 1 000 requests. The `POST`'s or `DELETE`'s answer never comes, carried out by a toss.
+    pub own_lost: u64,
+    /// `408`, `-1007`, carried out by a toss. `503` the same.
+    pub own_408: u64,
+    pub own_503: u64,
+    pub own_429: u64,
+    /// An `ALGO_UPDATE` is never said.
+    pub word_lost: u64,
+    /// A touched stop waits up to this long for its match, ms.
+    pub queue_ms: u64,
+}
+
+/// A lot's own stop.
+#[derive(Clone)]
+pub struct Own {
+    pub client: String,
+    pub coin: usize,
+    pub long: bool,
+    pub trigger: Px,
+    pub limit: Option<Px>,
+    pub qty: Qty,
+    /// Touched: when it reaches the matching engine.
+    pub due: Option<i64>,
+    /// No lot of the core's since.
+    pub ghost: i64,
 }
 
 pub const HARD: Faults = Faults {
@@ -58,6 +83,12 @@ pub const HARD: Faults = Faults {
     stream_cut: 30,
     parts: true,
     chance_fill: 150,
+    own_lost: 0,
+    own_408: 0,
+    own_503: 0,
+    own_429: 0,
+    word_lost: 0,
+    queue_ms: 0,
 };
 
 #[derive(Clone)]
@@ -127,6 +158,15 @@ pub struct Exchange {
     pub last: Vec<Px>,
     pub orders: Vec<Order>,
     pub algos: Vec<Algo>,
+    /// The bot's own stops, with a quantity: (client id, coin). None of them triggers here. And how many were placed.
+    pub owns: Vec<Own>,
+    pub cash: i128,
+    /// (filled, rejected with nothing held, expired over what was held, -2022 to the bot's own sales)
+    pub own_tally: [u64; 4],
+    /// The `POST`s and `DELETE`s of own stops.
+    pub own_rest: [u64; 2],
+    pub stuck: Vec<String>,
+    pub owns_placed: u64,
     /// The rows of the account's commissions.
     pub income: String,
     /// Whether a stop's number once taken is refused for ever (-4116), and the numbers taken.
@@ -155,6 +195,10 @@ pub struct Exchange {
     pub placed: u64,
     pub guard_orders: u64,
     pub cuts: u64,
+    /// place, cancel, status by the order connections.
+    pub reqs: [u32; 3],
+    /// The size a part fill is cut to: `STEP`, or the walk's own.
+    pub step: Qty,
     /// Requests a fault has taken, and when.
     pub hit: Vec<i64>,
     /// `order.status` as it arrived: (the order's text, when).
@@ -183,6 +227,12 @@ impl Exchange {
             last: vec![0; n],
             orders: Vec::new(),
             algos: Vec::new(),
+            owns: Vec::new(),
+            cash: 0,
+            own_tally: [0; 4],
+            own_rest: [0; 2],
+            stuck: Vec::new(),
+            owns_placed: 0,
             income: "[]".into(),
             spent: false,
             had: Vec::new(),
@@ -203,6 +253,8 @@ impl Exchange {
             placed: 0,
             guard_orders: 0,
             cuts: 0,
+            reqs: [0; 3],
+            step: STEP,
             hit: Vec::new(),
             asked: Vec::new(),
             most_cost: 0,
@@ -292,6 +344,15 @@ impl Exchange {
             self.cancel_coin(Some(coin));
             // the conditional ones go with it: seen on the exchange on 1 January 2027
             self.algos.retain(|a| a.coin != coin);
+            self.drop_owns(|o| o.coin == coin && o.due.is_none());
+        }
+        while let Some(i) = self
+            .owns
+            .iter()
+            .position(|o| o.due.is_some_and(|d| d <= now))
+        {
+            let o = self.owns.remove(i);
+            self.own_match(o);
         }
         if self.faults.stream_cut > 0 && self.rng.below(1_000_000) < self.faults.stream_cut {
             self.stream = None;
@@ -326,6 +387,25 @@ impl Exchange {
         self.reply(conn, id, status, &format!(r#""code":{code},"msg":"made""#));
     }
 
+    /// A fault of a request about an own stop: (the answer it gives, whether it is carried out). Status 0 = no answer comes.
+    fn own_fault(&mut self) -> (Option<(u16, String)>, bool) {
+        let f = self.faults;
+        let toss = self.rng.below(2) == 0;
+        if self.roll(f.own_lost) {
+            return (Some((0, "{}".into())), toss);
+        }
+        if self.roll(f.own_408) {
+            return (Some((408, r#"{"code":-1007}"#.into())), toss);
+        }
+        if self.roll(f.own_503) {
+            return (Some((503, r#"{"code":-1000}"#.into())), toss);
+        }
+        if self.roll(f.own_429) {
+            return (Some((429, r#"{"code":-1003}"#.into())), false);
+        }
+        (None, true)
+    }
+
     fn roll(&mut self, chance: u64) -> bool {
         chance > 0 && self.rng.below(1_000) < chance
     }
@@ -342,6 +422,18 @@ impl Exchange {
         let id = text(v.get(b"id"));
         let method = text(v.get(b"method"));
         let params = v.get(b"params").expect("params");
+        for (n, m) in ["order.place", "order.cancel", "order.status"]
+            .iter()
+            .enumerate()
+        {
+            self.reqs[n] += u32::from(method == *m);
+        }
+        if std::env::var_os("DBG").is_some() {
+            eprintln!(
+                "REQ {} conn {conn} {method} {id} {request}",
+                self.now - 1_800_000_000_000
+            );
+        }
         if let Err(code) = made_key::check_ws(&v, self.now, self.conns[conn].logged) {
             self.refused_keys.push(code);
             return self.error(conn, &id, 401, code);
@@ -427,6 +519,7 @@ impl Exchange {
                 let held = self.positions[coin][usize::from(!long)].qty;
                 // hedge mode: a close larger than the position is refused
                 if long != buy && qty > held {
+                    self.own_tally[3] += 1;
                     return self.error(conn, id, 400, -2022);
                 }
                 let last = self.last[coin];
@@ -559,6 +652,23 @@ impl Exchange {
                     px >= a.trigger
                 }
         };
+        let (now, queue) = (self.now, self.faults.queue_ms);
+        for i in 0..self.owns.len() {
+            let o = &self.owns[i];
+            let touched = if o.long {
+                px <= o.trigger
+            } else {
+                px >= o.trigger
+            };
+            if o.coin == coin && o.due.is_none() && touched {
+                let wait = if queue > 0 {
+                    self.rng.below(queue) as i64
+                } else {
+                    0
+                };
+                self.owns[i].due = Some(now + 1 + wait);
+            }
+        }
         while let Some(i) = self.algos.iter().position(hit) {
             let a = self.algos.remove(i);
             let qty = self.positions[coin][usize::from(!a.long)].qty;
@@ -595,6 +705,78 @@ impl Exchange {
         }
     }
 
+    /// A touched own stop in the matching engine: with nothing held it is refused, else it sells what is there.
+    fn own_match(&mut self, o: Own) {
+        let held = self.positions[o.coin][usize::from(!o.long)].qty;
+        if held == 0 {
+            self.own_tally[1] += 1;
+            self.algo_event(&o.client, o.coin, "REJECTED", 5);
+            return;
+        }
+        let last = self.last[o.coin];
+        let at = self.orders.len();
+        self.take_over(Order {
+            stop: false,
+            number: at as u64 + 1,
+            client: o.client.clone(),
+            coin: o.coin,
+            long: o.long,
+            buy: !o.long,
+            market: o.limit.is_none(),
+            gtx: false,
+            px: o.limit.unwrap_or(0),
+            qty: o.qty,
+            filled: 0,
+            cost: 0,
+            status: "NEW",
+        });
+        self.event(at, "NEW", 0, 0);
+        let crosses = o
+            .limit
+            .is_none_or(|l| if o.long { last >= l } else { last <= l });
+        if crosses {
+            self.fill(at, o.qty, last);
+            if self.orders[at].filled > 0 {
+                self.own_tally[0] += 1;
+            }
+            if self.orders[at].filled < o.qty {
+                self.own_tally[2] += 1;
+                if o.limit.is_some() && self.orders[at].open() {
+                    // over what is held: nothing of it can rest
+                    self.orders[at].status = "EXPIRED";
+                    self.event(at, "EXPIRED", 0, 0);
+                }
+            }
+        }
+        self.algo_event(&o.client, o.coin, "TRIGGERED", 5);
+    }
+
+    /// `ALGO_UPDATE` of one of the bot's own stops, `late` ms behind the other news.
+    fn algo_event(&mut self, client: &str, coin: usize, state: &str, late: i64) {
+        let (now, mut due) = (self.now, self.now + self.road + late);
+        if self.roll(self.faults.word_lost) {
+            return;
+        }
+        // one stream: nothing overtakes
+        if let Some(s) = self.stream.as_ref().and_then(|s| s.back()) {
+            due = due.max(s.0);
+        }
+        let text = format!(
+            r#"{{"e":"ALGO_UPDATE","E":{now},"T":{now},"o":{{"s":"{}","caid":"{client}","X":"{state}","ai":"","rm":""}}}}"#,
+            self.names[coin]
+        );
+        if let Some(s) = self.stream.as_mut() {
+            s.push_back((due, text));
+        }
+    }
+
+    fn drop_owns(&mut self, which: impl Fn(&Own) -> bool) {
+        while let Some(i) = self.owns.iter().position(&which) {
+            let o = self.owns.remove(i);
+            self.algo_event(&o.client, o.coin, "CANCELED", 5);
+        }
+    }
+
     pub fn list_algos(&self) -> String {
         let rows: Vec<String> = self
             .algos
@@ -609,6 +791,16 @@ impl Exchange {
                     a.trigger % E8
                 )
             })
+            .chain(self.owns.iter().filter(|o| o.due.is_none()).map(|o| {
+                format!(
+                    r#"{{"symbol":"{}","clientAlgoId":"{}","positionSide":"{}","orderType":"STOP_MARKET","closePosition":false,"triggerPrice":"{}","quantity":"{}"}}"#,
+                    self.names[o.coin],
+                    o.client,
+                    if o.long { "LONG" } else { "SHORT" },
+                    dec(o.trigger),
+                    dec(o.qty)
+                )
+            }))
             .collect();
         format!("[{}]", rows.join(","))
     }
@@ -656,6 +848,8 @@ impl Exchange {
                 p.cost -= p.cost * i128::from(qty) / i128::from(p.qty);
                 p.qty -= qty;
             }
+            let usd = i128::from(px) * i128::from(qty) / i128::from(E8);
+            self.cash += if buy { -usd } else { usd };
             let id = self.trades.last().map_or(0, |t| t.id) + 1;
             self.trades.push(Trade {
                 id,
@@ -699,7 +893,11 @@ impl Exchange {
                 continue;
             }
             let part = self.faults.parts && self.rng.below(3) == 0;
-            let qty = if part { left / 2 / STEP * STEP } else { left };
+            let qty = if part {
+                left / 2 / self.step * self.step
+            } else {
+                left
+            };
             self.fill(at, qty, limit);
         }
     }
@@ -786,6 +984,48 @@ impl Exchange {
             ("POST", "/fapi/v1/algoOrder") => {
                 let coin = self.coin(&param("symbol")).expect("a symbol");
                 let long = param("positionSide") == "LONG";
+                if param("closePosition").is_empty() {
+                    assert!(matches!(&*param("type"), "STOP_MARKET" | "STOP"));
+                    assert_ne!(param("quantity"), "");
+                    let client = param("clientAlgoId");
+                    self.own_rest[0] += 1;
+                    assert_eq!(param("side"), if long { "SELL" } else { "BUY" });
+                    let num = |k: &str| parse_dec_cut(param(k).as_bytes());
+                    let trigger = num("triggerPrice").expect("a price");
+                    let limit = num("price");
+                    assert_eq!(limit.is_some(), param("type") == "STOP");
+                    let qty = num("quantity").expect("a quantity");
+                    let (answer, done) = self.own_fault();
+                    if !done {
+                        return answer.expect("an answer");
+                    }
+                    if self.owns.iter().any(|o| o.client == client) {
+                        return (400, r#"{"code":-4116}"#.into());
+                    }
+                    let last = self.last[coin];
+                    if last > 0
+                        && if long {
+                            last <= trigger
+                        } else {
+                            last >= trigger
+                        }
+                    {
+                        return answer.unwrap_or((400, r#"{"code":-2021}"#.into()));
+                    }
+                    self.owns.push(Own {
+                        client: client.clone(),
+                        coin,
+                        long,
+                        trigger,
+                        limit,
+                        qty,
+                        due: None,
+                        ghost: 0,
+                    });
+                    self.owns_placed += 1;
+                    self.algo_event(&client, coin, "NEW", 5);
+                    return answer.unwrap_or((200, "{}".into()));
+                }
                 assert_eq!(param("closePosition"), "true");
                 assert_eq!(param("type"), "STOP_MARKET");
                 assert_eq!(param("side"), if long { "SELL" } else { "BUY" });
@@ -822,6 +1062,22 @@ impl Exchange {
             }
             ("DELETE", "/fapi/v1/algoOrder") => {
                 let client = param("clientAlgoId");
+                if client.starts_with('r') {
+                    self.own_rest[1] += 1;
+                    let (answer, done) = self.own_fault();
+                    if !done {
+                        return answer.expect("an answer");
+                    }
+                    if self
+                        .owns
+                        .iter()
+                        .any(|o| o.client == client && o.due.is_none())
+                    {
+                        self.drop_owns(|o| o.client == client && o.due.is_none());
+                        return answer.unwrap_or((200, "{}".into()));
+                    }
+                    return answer.unwrap_or((400, r#"{"code":-2011}"#.into()));
+                }
                 let before = self.algos.len();
                 self.algos.retain(|a| a.client != client);
                 if self.algos.len() == before {
@@ -832,6 +1088,7 @@ impl Exchange {
             ("DELETE", "/fapi/v1/algoOpenOrders") => {
                 let coin = self.coin(&param("symbol"));
                 self.algos.retain(|a| Some(a.coin) != coin);
+                self.drop_owns(|o| Some(o.coin) == coin && o.due.is_none());
                 (200, "{}".into())
             }
             ("DELETE", "/fapi/v1/allOpenOrders") => {

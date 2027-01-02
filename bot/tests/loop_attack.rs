@@ -412,6 +412,7 @@ impl Run {
                         Said::Cancelled { .. } => "cancelled",
                         Said::State { .. } => "state",
                         Said::Unknown => "unknown",
+                        Said::Triggered => "triggered",
                     };
                     *self.strange.entry(w.into()).or_default() += 1;
                 }

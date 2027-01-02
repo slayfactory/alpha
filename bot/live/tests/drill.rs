@@ -8,7 +8,7 @@ mod fake;
 #[path = "../../wire/tests/made_key/mod.rs"]
 mod made_key;
 
-use alpha_bot::types::{Coin, Ns, Px, Qty, Side, E8, NS_IN_MS};
+use alpha_bot::types::{Coin, Ns, OwnStop, Px, Qty, Side, E8, NS_IN_MS};
 use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{Beat, NoGuard, Pulse, Reply};
@@ -67,6 +67,9 @@ struct World {
     /// The made time of each post-only refused, once the crossing step has had its own.
     refused: RefCell<Vec<i64>>,
     crossed: Cell<bool>,
+    /// The drill's own stop's step, and whether the price is let down to the stops' level once a lot is held.
+    own: Cell<Option<OwnStop>>,
+    touched: Cell<bool>,
 }
 
 struct GuardRest(
@@ -102,6 +105,8 @@ fn world(spoil: Spoil) -> Rc<World> {
         spoil: Cell::new(spoil),
         refused: RefCell::new(Vec::new()),
         crossed: Cell::new(false),
+        own: Cell::new(None),
+        touched: Cell::new(true),
         beats: RefCell::default(),
         replies: RefCell::default(),
         guard: RefCell::new(Guard::new(
@@ -362,6 +367,11 @@ struct Made(Rc<World>);
 impl Around for Made {
     fn idle(&mut self, _: &mut Vec<libc::pollfd>) {
         self.0.ms();
+        let mut x = self.0.x.borrow_mut();
+        let level = x.owns.iter().find(|o| o.due.is_none()).map(|o| o.trigger);
+        if let Some(level) = level.filter(|_| self.0.touched.get() && x.positions[0][0].qty > 0) {
+            x.print(0, level - TICK);
+        }
     }
 
     fn get(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
@@ -380,6 +390,10 @@ impl Around for Made {
                 dec(BID),
                 dec(ASK)
             ),
+            "/fapi/v1/aggTrades" => {
+                let x = w.x.borrow();
+                format!(r#"[{{"p":"{}","T":{}}}]"#, dec(TICK), x.now)
+            }
             _ => {
                 let mut body = w.x.borrow_mut().rest("GET", path).1;
                 let both = body.contains("LONG") && body.contains("SHORT");
@@ -474,6 +488,9 @@ fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
         plan,
         say,
     );
+    if let Some(kind) = w.own.get() {
+        drill.own_stop(kind);
+    }
     let result = drill.run();
     let ledger = *drill.ledger();
     let left = drill.left(start);
@@ -498,6 +515,63 @@ fn drill(spoil: Spoil) -> Ran {
     let w = world(spoil);
     let pulse = FakePulse(w.clone());
     drill_with(w, pulse, false)
+}
+
+fn own_drill(kind: OwnStop, touched: bool) -> Ran {
+    let w = world(Spoil::Nothing);
+    w.own.set(Some(kind));
+    w.touched.set(touched);
+    let pulse = FakePulse(w.clone());
+    drill_with(w, pulse, false)
+}
+
+#[test]
+fn the_own_stops_whole_road_ends_flat_with_nothing_standing() {
+    made_key::both(the_own_stops_whole_road_ends_flat_with_nothing_standing_with);
+}
+
+fn the_own_stops_whole_road_ends_flat_with_nothing_standing_with() {
+    for kind in [OwnStop::Market, OwnStop::Limit] {
+        let r = own_drill(kind, true);
+        assert_eq!(r.result, Ok(()), "{kind:?} {:#?}", r.lines);
+        for line in &r.lines {
+            println!("{line}");
+        }
+        assert!(
+            r.lines.iter().any(|l| l == "own stop: PASS"),
+            "{:#?}",
+            r.lines
+        );
+        let x = r.w.x.borrow();
+        assert!(x.flat() && r.ledger.flat() && x.owns.is_empty(), "{kind:?}");
+        // a touched market stop fills at once and is counted; a limit one rests at the level and fills by a later print
+        let at_once = if kind == OwnStop::Market { 2 } else { 0 };
+        assert_eq!(
+            (x.own_rest[0], x.own_tally[0]),
+            (4, at_once),
+            "{:#?}",
+            r.lines
+        );
+        assert_eq!((x.guard_orders, r.w.fired.get()), (0, 0));
+    }
+}
+
+#[test]
+fn a_level_never_touched_ends_the_own_stops_step_flat_and_says_fail() {
+    made_key::in_use(a_level_never_touched_ends_the_own_stops_step_flat_and_says_fail_with);
+}
+
+fn a_level_never_touched_ends_the_own_stops_step_flat_and_says_fail_with() {
+    let r = own_drill(OwnStop::Market, false);
+    assert!(r.result.is_err(), "{:#?}", r.lines);
+    let said = |part: &str| r.lines.iter().any(|l| l.contains(part));
+    assert!(
+        said("own stop: FAIL the level was not touched"),
+        "{:#?}",
+        r.lines
+    );
+    let x = r.w.x.borrow();
+    assert!(x.flat() && r.ledger.flat() && x.owns.is_empty());
 }
 
 #[test]

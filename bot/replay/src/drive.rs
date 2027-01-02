@@ -289,6 +289,7 @@ impl Run<'_> {
                     let mut flags = match o.kind {
                         Kind::Take => "take",
                         Kind::StopLimit => "limit",
+                        Kind::OwnStop => "own",
                         Kind::Entry | Kind::Market => "market",
                     }
                     .to_string();
@@ -303,7 +304,8 @@ impl Run<'_> {
             | Said::Rejected { .. }
             | Said::Cancelled { .. }
             | Said::State { .. }
-            | Said::Unknown => {}
+            | Said::Unknown
+            | Said::Triggered => {}
         }
     }
 }

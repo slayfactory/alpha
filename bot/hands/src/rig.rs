@@ -8,6 +8,7 @@ use alpha_bot_wire::send::urgent;
 
 use crate::dummy::{Moment, Shot};
 use crate::link::Maker;
+use crate::own::OwnShot;
 use crate::pulse::Pulse;
 use crate::state::State;
 use crate::trigger::{Fall, TrigShot, BLOW_PCT};
@@ -126,6 +127,8 @@ pub trait Record {
     fn dummy(&mut self, _shot: Shot, _at: Ns) {}
     /// [`Told::Trigger`].
     fn trigger(&mut self, _shot: TrigShot, _at: Ns) {}
+    /// [`Told::Own`].
+    fn own(&mut self, _shot: OwnShot, _at: Ns) {}
     /// Did the last write succeed? Entries wait while it did not.
     fn disk_ok(&mut self) -> bool {
         true
@@ -215,6 +218,10 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                 }
                 Told::Trigger(shot) => {
                     record.trigger(shot, now.at);
+                    continue;
+                }
+                Told::Own(shot) => {
+                    record.own(shot, now.at);
                     continue;
                 }
             };

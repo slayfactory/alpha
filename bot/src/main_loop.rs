@@ -24,8 +24,8 @@ use crate::coin::{listed, toward_extreme, Rules, Still};
 use crate::exits::{Exit, Ids, Lot, Plan};
 use crate::size::{self, coins, fits, stop_share, Risk, StopShare};
 use crate::types::{
-    usd_of, Act, Alarm, Answer, Coin, Event, Note, Ns, OrderId, Out, Print, Px, Qty, Said, Side,
-    Timed, Usd, Why, NO_COIN, NS_IN_MS,
+    usd_of, Act, Alarm, Answer, Coin, Event, Note, Ns, OrderId, Out, OwnStop, Print, Px, Qty, Said,
+    Side, Timed, Usd, Why, NO_COIN, NS_IN_MS,
 };
 
 /// 1.6: completed minutes before the stick's minute that a still coin needs behind it.
@@ -54,6 +54,8 @@ pub struct Settings {
     pub min_list: Usd,
     /// Write down the 3 - 5 % sticks (never sent).
     pub sticks: bool,
+    /// Every lot's stop lies on the exchange from its entry on ([`Lot::arm`]); `None` = the bot sells at the level itself.
+    pub own_stop: Option<OwnStop>,
 }
 
 impl Default for Settings {
@@ -66,6 +68,7 @@ impl Default for Settings {
             silence_ms: Some(1_000),
             min_list: 0,
             sticks: true,
+            own_stop: None,
         }
     }
 }
@@ -892,8 +895,11 @@ impl<D: Depth> Bot<D> {
             takes: list,
             sig_ms: b.sig_ms,
         };
-        let lot = Lot::send(plan, colour, &mut self.ids, out);
+        let mut lot = Lot::send(plan, colour, &mut self.ids, out);
         let id = lot.entry_id();
+        if let Some(kind) = self.set.own_stop {
+            lot.arm(kind, at, &mut self.ids, out);
+        }
         *slot = Some(Held {
             lot,
             sent: size.sent,

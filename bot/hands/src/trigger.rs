@@ -52,7 +52,7 @@ const HIDE_FILLED_NS: Ns = 10_000 * NS_IN_MS;
 
 /// Is `key` of the lane's a trigger dummy's? Its number (the countdowns and the time's question have their high bits).
 pub(crate) fn is_key(key: u32) -> bool {
-    (FIRST..1 << 30).contains(&key)
+    (FIRST..crate::own::KEY).contains(&key)
 }
 
 /// A coin that has moved [`BLOW_PCT`] % inside the blow window.
