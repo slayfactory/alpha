@@ -30,6 +30,8 @@ Cells: fall % / risk-reward / $, one 500 $ deposit, 1.02 - 31.12.2026, **model**
 4. **Our sale waits 0.1 - 1 s after the touch, a stop 2 - 3 % out behind it** (+606 | +1 148 $ at 1 s, on both spans; R:R falls to 1.19 | 1.14): one scenario, about 6 min, judged with the share won.
 5. **Only calm sends: the largest cut of the fall** (own sale 7.39 / 1.89 / 2 800, 8.07 / 1.67 / 5 608 with half the lots); loses its sense if item 1 says 6 ms. **Stop ahead of the entry: no $ in it** (standing from 5 ms is 130 | 550 $ worse); my earlier path 3 falls.
 ## Record lines
-- Scope vs owner words: fall, risk-reward and $ beside every row; «сколько реально очередь» is answered for dummies, not yet for real orders. Speed first: no tape pass, 26 deals in 2 - 3 processes of one thread at `nice 15`.
+- Scope vs owner words: fall, risk-reward and $ beside every row; «сколько реально очередь» is answered for dummies, not yet for real orders.
+- Speed first: no tape pass, 26 deals in 2 - 3 processes of one thread at `nice 15`.
 - Drop basis: 1 conditions, 1 checked as detectors, 0 only label (PS-1583's «R:R no worse»: ours, rejects the cell, punishes small wins). Fix: show it with the share won.
-- False positive: the best variant has 10 % of its $ in the last quarter, 21 % in June; top-10 not counted (tables gone). False negative: v4 calm only, 1.89 and 7.39 %, costs 684 $ against all its sends.
+- False positive: the best variant has 10 % of its $ in the last quarter, 21 % in June; top-10 not counted (tables gone).
+- False negative: v4 calm only, 1.89 and 7.39 %, costs 684 $ against all its sends.
