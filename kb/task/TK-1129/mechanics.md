@@ -220,3 +220,11 @@ bash /root/launch.sh guard                     # 2. only after «guard: Flat»: 
 
 The flag of 5 is needed because the probe's trades are of no lot the bot's state knows: without it the start stops. The probe itself
 refuses to start unless the account is flat with no order.
+
+## Exit drills on the real exchange, 2.01 05:37 - 05:43 UTC (measured; XRPUSDT, 8.4 coins ≈ 6 $, `bot-live` stopped)
+- Safety program, a hand's lot: bought 1798868231841, sold 1798868234092 (2.25 s), client id `g…-1`; `guard.log`: `Fired(Silence)`, `Flat`.
+- `--stop-unfilled` long PASS, ms after the trigger print: triggered +0, market sent +102, match +102, position zero +103.
+- `--stop-unfilled` short: level not touched in 60 s (no fault). `--spare-stop` long: price did not come in 60 s (level 0.7164, lowest public print 0.7166).
+- `--spare-stop` short PASS: match +14, position zero +15 ms; the bot sent no sale. Logs: Tokyo `/home/bot/run/exit-drill/`, srv `run/exit-drill/`.
+- Guard at 05:45:02, once: `Failing("the positions: 400 -1021")` (stamp refused). By the code (`bot/guard/src/lib.rs`): asks `/fapi/v1/time`, sends nothing signed until it answers, reads the positions at once after.
+- Blind for one round trip of the time plus one read (model: ≈ 10 ms at the drills' 5 ms; not measured); a time request unanswered or refused: again 1 s later. Why the stamp was off: not established.
