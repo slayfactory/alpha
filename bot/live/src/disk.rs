@@ -974,14 +974,16 @@ impl Disk {
                 ))
             }
             Rec::Group { group, shut, at_ns } => {
-                let said = if shut {
-                    "both lines gone: its coins send nothing"
+                if shut {
+                    eprintln!("ALARM: group {group}: both lines gone");
+                    self.day(at_ns)?.events.line(format_args!(
+                        "{at_ns}\talarm\tgroup {group}: both lines gone: its coins send nothing"
+                    ))
                 } else {
-                    "a line stands again: its coins are open, each after its own gap"
-                };
-                self.day(at_ns)?
-                    .events
-                    .line(format_args!("{at_ns}\tgroup {group}\t{said}"))
+                    self.day(at_ns)?.events.line(format_args!(
+                        "{at_ns}\tgroup {group}\ta line stands again: its coins are open, each after its own gap"
+                    ))
+                }
             }
             Rec::Link { slot, what, at_ns } => {
                 self.totals.lost_links += u64::from(matches!(

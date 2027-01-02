@@ -261,7 +261,10 @@ fn split(groups: usize, cut: usize) {
         // only the coins of the cut group lost anything, and they alone were shut
         assert!(!lost.is_empty(), "{events}");
         assert!(lost.iter().all(|c| group_of[c.as_str()] == "0"), "{lost:?}");
-        assert!(events.contains("\tgroup 0\tboth lines gone"), "{events}");
+        assert!(
+            events.contains("\talarm\tgroup 0: both lines gone"),
+            "{events}"
+        );
         assert!(
             events.contains("\tgroup 0\ta line stands again"),
             "{events}"
