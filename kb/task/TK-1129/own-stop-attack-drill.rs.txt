@@ -1,0 +1,766 @@
+// The verifier's attack on the drill step --own-stop (TK-1129, 2 January 2027): bot/live/tests/own_kill.rs of 0ce6b0f88; its tests are at the end.
+// Record: docs/research/reviews/tk1129-verifier-2027-01-02-own-stop.md
+//! The drill against the made exchange, in made time: all steps as written; one spoiled answer per step is found, and the drill
+//! ends with the exchange flat by its own count.
+
+#![cfg(target_os = "linux")]
+
+#[path = "../../guard/tests/fake/mod.rs"]
+mod fake;
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
+
+use alpha_bot::types::{Coin, Ns, OwnStop, Px, Qty, Side, E8, NS_IN_MS};
+use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said};
+use alpha_bot_hands::link::{Got, Link, Maker, Want};
+use alpha_bot_hands::pulse::{Beat, NoGuard, Pulse, Reply};
+use alpha_bot_hands::state::State;
+use alpha_bot_hands::{Hands, Tick, Told};
+use alpha_bot_live::drill::{Around, Clock, Drill, Plan, Record, Tap};
+use alpha_bot_live::live::Waited;
+use alpha_bot_wire::{recover, Account, Coins, Contract, Symbol, Writer};
+use fake::{Exchange, Faults, HARD};
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::io;
+use std::rc::Rc;
+
+const TICK: Px = 1_000;
+const STEP: Qty = E8 / 10;
+const NAME: &str = "QQQUSDT";
+const START_MS: i64 = 1_800_000_000_000;
+/// The made book: ten steps each side of 1.00000; its prints go through both sides of it.
+const MID: Px = E8;
+const BID: Px = MID - 10 * TICK;
+const ASK: Px = MID + 10 * TICK;
+
+/// One answer of one step, spoiled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Spoil {
+    Nothing,
+    /// (i)
+    OneWay,
+    /// (ii): another code for a question about no order.
+    RoadCode,
+    /// (iii): the stream says nothing of the cancel.
+    NoStreamWord,
+    /// (iv)
+    OtherCode,
+    /// (v), (vii): the exchange's list holds more than our ledger, once.
+    PositionDiffers,
+    /// (vi): the small close is refused.
+    SmallRefused,
+    /// (ix): the exchange's list shows something else than a stop.
+    OtherStop,
+    /// (x): the countdown is taken and never runs out.
+    CountdownDead,
+    /// (v): from the crossing step on every post-only is refused.
+    PostOnlyAlways,
+}
+
+thread_local! {
+    static SEED: Cell<u64> = const { Cell::new(1) };
+}
+
+struct Killed;
+
+/// Where the price goes once the step has begun.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Road {
+    /// To the level as soon as a lot is held.
+    Touched,
+    Never,
+    /// Over the level, 60 ticks under it for 3 s, then back.
+    Gap,
+    /// The print that fills the entry goes through the level too.
+    Through,
+    /// No print reaches the entry.
+    NoFill,
+}
+
+struct World {
+    kill_at: Cell<i64>,
+    faults: Cell<Option<Faults>>,
+    road: Cell<Road>,
+    own_from: Cell<i64>,
+    gap_from: Cell<i64>,
+    x: RefCell<Exchange>,
+    now: Cell<Ns>,
+    spoil: Cell<Spoil>,
+    beats: RefCell<VecDeque<Vec<u8>>>,
+    replies: RefCell<VecDeque<Reply>>,
+    guard: RefCell<Guard<GuardRest>>,
+    fired: Cell<u32>,
+    /// The made time of each post-only refused, once the crossing step has had its own.
+    refused: RefCell<Vec<i64>>,
+    crossed: Cell<bool>,
+    /// The drill's own stop's step, and whether the price is let down to the stops' level once a lot is held.
+    own: Cell<Option<OwnStop>>,
+    touched: Cell<bool>,
+}
+
+struct GuardRest(
+    Rc<RefCell<Option<Rc<World>>>>,
+    VecDeque<(Lane, io::Result<Answer>)>,
+);
+
+impl Rest for GuardRest {
+    fn start(&mut self, lane: Lane, method: &'static str, path: String) {
+        let world = self.0.borrow().clone().expect("a world");
+        let (status, body) = world.x.borrow_mut().rest(method, &path);
+        let answer = Answer {
+            status,
+            body: body.into_bytes(),
+            ..Answer::default()
+        };
+        self.1.push_back((lane, Ok(answer)));
+    }
+
+    fn done(&mut self) -> Option<(Lane, io::Result<Answer>)> {
+        self.1.pop_front()
+    }
+}
+
+fn world(spoil: Spoil) -> Rc<World> {
+    let mut x = Exchange::new(vec![NAME.to_string()], SEED.with(Cell::get));
+    x.now = START_MS;
+    x.print(0, MID);
+    let back = Rc::new(RefCell::new(None));
+    let world = Rc::new(World {
+        x: RefCell::new(x),
+        now: Cell::new(START_MS * NS_IN_MS),
+        spoil: Cell::new(spoil),
+        refused: RefCell::new(Vec::new()),
+        crossed: Cell::new(false),
+        kill_at: Cell::new(0),
+        faults: Cell::new(None),
+        road: Cell::new(Road::Touched),
+        own_from: Cell::new(0),
+        gap_from: Cell::new(0),
+        own: Cell::new(None),
+        touched: Cell::new(true),
+        beats: RefCell::default(),
+        replies: RefCell::default(),
+        guard: RefCell::new(Guard::new(
+            GuardRest(back.clone(), VecDeque::new()),
+            made_key::account(),
+            500 * E8,
+        )),
+        fired: Cell::new(0),
+    });
+    *back.borrow_mut() = Some(world.clone());
+    world
+}
+
+impl World {
+    /// The spoiled answer is given once.
+    fn spoils(&self, what: Spoil) -> bool {
+        let yes = self.spoil.get() == what;
+        if yes {
+            self.spoil.set(Spoil::Nothing);
+        }
+        yes
+    }
+
+    /// One millisecond: the exchange, a print every fifth, the safety program.
+    fn ms(&self) {
+        self.now.set(self.now.get() + NS_IN_MS);
+        let at = self.now.get();
+        let ms = at / NS_IN_MS;
+        {
+            let mut x = self.x.borrow_mut();
+            x.advance(ms);
+            if ms % 5 == 0 {
+                let side = if ms % 10 == 0 { 12 } else { -12 };
+                let held = x.positions[0][0].qty > 0;
+                if self.road.get() == Road::Gap && held && self.gap_from.get() == 0 {
+                    self.gap_from.set(ms);
+                }
+                let gap = self.gap_from.get();
+                let side = match self.road.get() {
+                    Road::Gap if gap > 0 && (ms - gap > 50 && ms - gap < 3_000) => -80,
+                    Road::Through if self.own_from.get() > 0 && side < 0 => -40,
+                    Road::NoFill => 12,
+                    _ => side,
+                };
+                x.print(0, MID + side * TICK);
+            }
+        }
+        let beats: Vec<Vec<u8>> = self.beats.borrow_mut().drain(..).collect();
+        let mut guard = self.guard.borrow_mut();
+        for beat in beats {
+            if let Some(reply) = guard.beat(&beat, at) {
+                self.replies.borrow_mut().push_back(reply);
+            }
+        }
+        guard.tick(tick(at), &mut |said| match said {
+            Said::Fired(_) => self.fired.set(self.fired.get() + 1),
+            Said::Flat => {}
+            Said::Failing(what) => panic!("the guard: {what}"),
+        });
+    }
+}
+
+/// The made world has one clock for both.
+fn tick(at: Ns) -> Tick {
+    Tick { at, mono: at }
+}
+
+struct FakeLink {
+    w: Rc<World>,
+    /// `None` = the account's stream.
+    conn: Option<usize>,
+    /// Replies the spoil has made up.
+    made: VecDeque<String>,
+}
+
+impl Waited for FakeLink {
+    fn waited(&self) -> Option<std::os::fd::RawFd> {
+        None
+    }
+}
+
+impl Link for FakeLink {
+    fn send(&mut self, text: &[u8]) -> io::Result<()> {
+        let conn = self.conn.expect("nothing is sent on the stream");
+        let text = std::str::from_utf8(text).unwrap();
+        // the only close under 5 $: a market order for a handful of coins
+        let small = text.contains("\"type\":\"MARKET\"");
+        if small && text.contains("\"quantity\":\"4.") && self.w.spoils(Spoil::SmallRefused) {
+            let id = text
+                .split("\"id\":\"")
+                .nth(1)
+                .and_then(|r| r.split('"').next());
+            self.made.push_back(format!(
+                r#"{{"id":"{}","status":400,"error":{{"code":-4164,"msg":"made"}}}}"#,
+                id.unwrap()
+            ));
+            return Ok(());
+        }
+        if self.w.spoil.get() == Spoil::PostOnlyAlways
+            && self.w.crossed.get()
+            && text.contains("\"timeInForce\":\"GTX\"")
+        {
+            let id = text
+                .split("\"id\":\"")
+                .nth(1)
+                .and_then(|r| r.split('"').next());
+            self.w
+                .refused
+                .borrow_mut()
+                .push(self.w.now.get() / NS_IN_MS);
+            self.made.push_back(format!(
+                r#"{{"id":"{}","status":400,"error":{{"code":-5022,"msg":"made"}}}}"#,
+                id.unwrap()
+            ));
+            return Ok(());
+        }
+        self.w.x.borrow_mut().send(conn, text);
+        Ok(())
+    }
+
+    fn ping(&mut self) -> io::Result<()> {
+        if let Some(conn) = self.conn {
+            self.w.x.borrow_mut().ping(conn);
+        }
+        Ok(())
+    }
+
+    fn poll(&mut self, mut on: impl FnMut(&[u8])) -> io::Result<bool> {
+        let got = {
+            let mut x = self.w.x.borrow_mut();
+            match self.conn {
+                Some(c) => x.receive(c),
+                None => {
+                    let now = x.now;
+                    x.events().map(|mut e| {
+                        if now % 500 == 0 {
+                            e.push("{\"e\":\"pong\"}".into());
+                        }
+                        e
+                    })
+                }
+            }
+        };
+        let mut got = got.ok_or(io::ErrorKind::ConnectionReset)?;
+        got.extend(self.made.drain(..));
+        let mut any = false;
+        for mut text in got {
+            if self.conn.is_none()
+                && text.contains("\"x\":\"CANCELED\"")
+                && self.w.spoils(Spoil::NoStreamWord)
+            {
+                continue;
+            }
+            if text.contains("\"id\":\"q900003\"") && self.w.spoils(Spoil::RoadCode) {
+                text = text.replace("-2013", "-1021");
+            }
+            if text.contains("-5022") {
+                self.w.crossed.set(true);
+            }
+            if text.contains("-5022") && self.w.spoils(Spoil::OtherCode) {
+                text = text.replace("-5022", "-2010");
+            }
+            any = true;
+            on(text.as_bytes());
+        }
+        Ok(any)
+    }
+}
+
+/// Connections take 20 ms to make, lists 10 ms to come.
+struct FakeMaker {
+    signer: Option<&'static Account>,
+    w: Rc<World>,
+    asked: VecDeque<(i64, Want)>,
+}
+
+impl Maker for FakeMaker {
+    type Link = FakeLink;
+
+    fn signer(&mut self, account: &'static Account) {
+        self.signer = Some(account);
+    }
+
+    fn want(&mut self, what: Want) -> bool {
+        let wait = if matches!(what, Want::Get(..) | Want::Rest { .. }) {
+            10
+        } else {
+            20
+        };
+        let due = self.w.x.borrow().now + wait;
+        self.asked.push_back((due, what));
+        true
+    }
+
+    fn got(&mut self) -> Option<Got<FakeLink>> {
+        let now = self.w.x.borrow().now;
+        let at = self.asked.iter().position(|a| a.0 <= now)?;
+        let (_, want) = self.asked.remove(at)?;
+        let link = |conn| FakeLink {
+            w: self.w.clone(),
+            conn,
+            made: VecDeque::new(),
+        };
+        Some(match want {
+            Want::Api(i) => {
+                let c = self.w.x.borrow_mut().connect();
+                Got::Api(i, link(Some(c)))
+            }
+            Want::Stream(_) => {
+                self.w.x.borrow_mut().open_stream();
+                Got::Stream(link(None))
+            }
+            Want::Get(list, path, round) => {
+                let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
+                let (status, body) = self.w.x.borrow_mut().rest("GET", &path);
+                assert_eq!(status, 200);
+                Got::List(list, round, body.into_bytes())
+            }
+            Want::Rest {
+                post,
+                path,
+                key,
+                at_ms,
+                ..
+            } => {
+                let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
+                let method = if post { "POST" } else { "DELETE" };
+                // the exchange's time is asked unsigned, its answer comes as the code
+                let (status, code) = if path == alpha_bot_net::skew::PATH {
+                    (200, self.w.x.borrow().now)
+                } else {
+                    // the real maker stamps and signs as it sends
+                    let mut signed = path.clone().into_bytes();
+                    let at = u64::try_from(at_ms).unwrap();
+                    recover::stamp(self.signer.unwrap(), at, &mut signed);
+                    let signed = String::from_utf8(signed).unwrap();
+                    let (status, body) = self.w.x.borrow_mut().rest(method, &signed);
+                    let code = serde_json::from_str::<serde_json::Value>(&body)
+                        .ok()
+                        .and_then(|v| v["code"].as_i64());
+                    (status, if status == 200 { 0 } else { code.unwrap_or(-1) })
+                };
+                Got::Rest {
+                    key,
+                    post,
+                    status,
+                    code,
+                }
+            }
+        })
+    }
+}
+
+struct FakePulse(Rc<World>);
+
+impl Pulse for FakePulse {
+    fn beat(&mut self, beat: &[u8]) -> Beat {
+        self.0.beats.borrow_mut().push_back(beat.to_vec());
+        Beat::Sent
+    }
+
+    fn reply(&mut self) -> Option<Reply> {
+        self.0.replies.borrow_mut().pop_front()
+    }
+}
+
+struct Made(Rc<World>);
+
+impl Around for Made {
+    fn idle(&mut self, _: &mut Vec<libc::pollfd>) {
+        let kill = self.0.kill_at.get();
+        if kill > 0 && self.0.now.get() / NS_IN_MS >= kill {
+            std::panic::panic_any(Killed);
+        }
+        self.0.ms();
+        let mut x = self.0.x.borrow_mut();
+        let level = x.owns.iter().find(|o| o.due.is_none()).map(|o| o.trigger);
+        if let Some(level) = level.filter(|_| self.0.road.get() == Road::Touched && x.positions[0][0].qty > 0) {
+            x.print(0, level - TICK);
+        }
+    }
+
+    fn get(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        let w = &self.0;
+        let name = path.split('?').next().unwrap_or(path);
+        let body = match name {
+            "/fapi/v1/positionSide/dual" => {
+                format!(r#"{{"dualSidePosition":{}}}"#, !w.spoils(Spoil::OneWay))
+            }
+            "/fapi/v1/symbolConfig" => {
+                format!(r#"[{{"symbol":"{NAME}","marginType":"CROSSED","leverage":10}}]"#)
+            }
+            "/fapi/v3/balance" => r#"[{"asset":"USDT","availableBalance":"100.0"}]"#.into(),
+            "/fapi/v1/ticker/bookTicker" => format!(
+                r#"{{"symbol":"{NAME}","bidPrice":"{}","askPrice":"{}"}}"#,
+                dec(BID),
+                dec(ASK)
+            ),
+            "/fapi/v1/aggTrades" => {
+                let x = w.x.borrow();
+                format!(r#"[{{"p":"{}","T":{}}}]"#, dec(TICK), x.now)
+            }
+            _ => {
+                let mut body = w.x.borrow_mut().rest("GET", path).1;
+                let both = body.contains("LONG") && body.contains("SHORT");
+                if name == "/fapi/v1/openAlgoOrders" && body != "[]" && w.spoils(Spoil::OtherStop) {
+                    body = body.replace("STOP_MARKET", "TAKE_PROFIT_MARKET");
+                }
+                if name == "/fapi/v3/positionRisk" && both && w.spoils(Spoil::PositionDiffers) {
+                    body = body.replacen("\"positionAmt\":\"", "\"positionAmt\":\"1", 1);
+                }
+                body
+            }
+        };
+        Ok((200, body.into_bytes()))
+    }
+
+    fn post(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        if path.contains("countdown") && self.0.spoils(Spoil::CountdownDead) {
+            return Ok((200, b"{}".to_vec()));
+        }
+        let (status, body) = self.0.x.borrow_mut().rest("POST", path);
+        Ok((status, body.into_bytes()))
+    }
+
+    fn delete(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        let (status, body) = self.0.x.borrow_mut().rest("DELETE", path);
+        Ok((status, body.into_bytes()))
+    }
+}
+
+fn dec(v: i64) -> String {
+    format!("{}.{:08}", v / E8, v % E8)
+}
+
+/// The drill's coin and a contract nobody has set to 10x cross: the margin list lacks it, the hands say `Mode` of it.
+fn coins() -> Coins {
+    let contract = |name: &str| Contract {
+        symbol: Symbol::new(name.as_bytes()).unwrap(),
+        tick: TICK,
+        step: STEP,
+    };
+    Coins::new(vec![contract(NAME), contract("SHAREUSDT")])
+}
+
+struct Ran {
+    w: Rc<World>,
+    result: Result<(), String>,
+    lines: Vec<String>,
+    messages: Vec<String>,
+    ledger: alpha_bot_hands::ledger::Ledger,
+    left: State,
+}
+
+fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
+    let at = w.clone();
+    let clock: Clock = Rc::new(move || at.now.get());
+    let record = Record::new(None, clock.clone(), made_key::api_key());
+    let maker = FakeMaker {
+        signer: None,
+        w: w.clone(),
+        asked: VecDeque::new(),
+    };
+    let start = 7;
+    let hands = Hands::new(
+        start,
+        made_key::account(),
+        coins(),
+        Tap::new(maker, record.clone()),
+        pulse,
+        None,
+    );
+    let plan = Plan {
+        symbol: NAME.to_string(),
+        coin: Coin(0),
+        tick: TICK,
+        step: STEP,
+        entry: 20 * E8,
+        max_out: 45 * E8,
+        offset_ms: 0,
+        clock_error: NS_IN_MS,
+        leave,
+    };
+    let lines: Rc<RefCell<Vec<String>>> = Rc::default();
+    let told = lines.clone();
+    let begun = w.clone();
+    let say = Box::new(move |line: &str| {
+        if line.starts_with("own stop (") {
+            begun.own_from.set(begun.now.get() / NS_IN_MS);
+            if let Some(f) = begun.faults.get() {
+                begun.x.borrow_mut().faults = f;
+            }
+        }
+        told.borrow_mut().push(line.to_string());
+    });
+    let signer = Writer::new(start, made_key::account());
+    let mut drill = Drill::new(
+        hands,
+        Made(w.clone()),
+        signer,
+        record.clone(),
+        clock,
+        plan,
+        say,
+    );
+    if let Some(kind) = w.own.get() {
+        drill.own_stop(kind);
+    }
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| drill.run()))
+        .unwrap_or_else(|e| {
+            if e.is::<Killed>() {
+                Err("KILLED".into())
+            } else {
+                std::panic::resume_unwind(e)
+            }
+        });
+    let ledger = *drill.ledger();
+    let left = drill.left(start);
+    let messages = record
+        .borrow()
+        .messages
+        .iter()
+        .map(|m| m.text.clone())
+        .collect();
+    let lines = lines.borrow().clone();
+    Ran {
+        w,
+        result,
+        lines,
+        messages,
+        ledger,
+        left,
+    }
+}
+
+// ---- the verifier's attack on `--own-stop` (TK-1129, 2 January 2027) ----
+
+fn own_run(seed: u64, kind: OwnStop, road: Road, faults: Option<Faults>, kill_at: i64) -> Ran {
+    SEED.with(|s| s.set(seed));
+    let w = world(Spoil::Nothing);
+    w.own.set(Some(kind));
+    w.road.set(road);
+    w.faults.set(faults);
+    w.kill_at.set(kill_at);
+    let pulse = FakePulse(w.clone());
+    drill_with(w, pulse, false)
+}
+
+/// (coins held, entries and closes open, own stops, 10 % stops).
+fn state(w: &World) -> (Qty, usize, usize, usize) {
+    let x = w.x.borrow();
+    let held: Qty = x.positions.iter().flatten().map(|p| p.qty).sum();
+    (held, x.open_orders(), x.owns.len(), x.algos.len())
+}
+
+/// The program is gone: its pulse too. The safety program alone, and the ms until nothing is left (None = something is).
+fn guard_alone(w: &World, ms: i64) -> Option<i64> {
+    let from = w.now.get() / NS_IN_MS;
+    let mut clean: Option<i64> = None;
+    for _ in 0..ms {
+        w.ms();
+        // clean for 3 s on end is clean
+        if clean.is_some_and(|c| w.now.get() / NS_IN_MS - from - c > 3_000) {
+            break;
+        }
+        if state(w) == (0, 0, 0, 0) {
+            clean.get_or_insert(w.now.get() / NS_IN_MS - from);
+        } else {
+            clean = None;
+        }
+    }
+    clean
+}
+
+#[test]
+fn seen_each_road() {
+    made_key::in_use(|| {
+        for kind in [OwnStop::Market, OwnStop::Limit] {
+            for road in [Road::Touched, Road::Never, Road::Gap, Road::Through] {
+                let r = own_run(1, kind, road, None, 0);
+                let (from, to) = (r.w.own_from.get(), r.w.now.get() / NS_IN_MS);
+                let x = r.w.x.borrow();
+                println!("{kind:?} {road:?}: {:?}, {} ms, tally {:?} rest {:?}", r.result, to - from, x.own_tally, x.own_rest);
+                drop(x);
+                println!("   left (held, orders, own stops, 10 % stops) {:?}, ledger flat {}", state(&r.w), r.ledger.flat());
+                for line in r.lines.iter().filter(|l| l.contains("own stop") || l.contains("stopped")) {
+                    println!("   {line}");
+                }
+            }
+        }
+    });
+}
+
+/// No print ever fills the entry: the time limit.
+#[test]
+fn nofill_ends_by_the_time_limit() {
+    made_key::in_use(|| {
+        for kind in [OwnStop::Market, OwnStop::Limit] {
+            let r = own_run(1, kind, Road::NoFill, None, 0);
+            let (from, to) = (r.w.own_from.get(), r.w.now.get() / NS_IN_MS);
+            let rest = r.w.x.borrow().own_rest;
+            println!(
+                "NOFILL {kind:?}: {:?} after {} s, own stops POST DELETE {rest:?}, left {:?}, ledger flat {}",
+                r.result,
+                (to - from) / 1_000,
+                state(&r.w),
+                r.ledger.flat()
+            );
+            assert_eq!(state(&r.w), (0, 0, 0, 0));
+        }
+    });
+}
+
+fn kills(kind: OwnStop, road: Road) {
+    std::panic::set_hook(Box::new(|e| {
+        if !e.payload().is::<Killed>() {
+            println!("PANIC {e}");
+        }
+    }));
+    let clean = own_run(1, kind, road, None, 0);
+    let (from, to) = (clean.w.own_from.get(), clean.w.now.get() / NS_IN_MS);
+    // every ms of the first 4 s and around the lot, each 250 ms of a long wait
+    let mut points: Vec<i64> = (from..to.min(from + 4_000)).step_by(6).collect();
+    points.extend((from + 4_000..to).step_by(1_000));
+    points.extend((to - 1_000..to).step_by(9));
+    let (mut with_lot, mut entry_only, mut stops_only, mut nothing) = (0, 0, 0, 0);
+    let (mut worst, mut bad) = (0, Vec::new());
+    for &at in &points {
+        let r = own_run(1, kind, road, None, at);
+        assert_eq!(r.result, Err("KILLED".into()));
+        let before = state(&r.w);
+        match before {
+            (q, ..) if q > 0 => with_lot += 1,
+            (_, n, ..) if n > 0 => entry_only += 1,
+            (_, _, n, m) if n + m > 0 => stops_only += 1,
+            _ => nothing += 1,
+        }
+        match guard_alone(&r.w, 20_000) {
+            Some(ms) => worst = worst.max(ms),
+            None => bad.push((at - from, before, state(&r.w))),
+        }
+    }
+    println!(
+        "KILL {kind:?} {road:?}: {} kills over {} ms; with a lot {with_lot}, entry out {entry_only}, stops alone {stops_only}, nothing {nothing}; \
+         the longest until nothing is left {worst} ms; something left after 20 s: {} {:?}",
+        points.len(),
+        to - from,
+        bad.len(),
+        bad.iter().take(6).collect::<Vec<_>>()
+    );
+    assert!(bad.is_empty());
+}
+
+fn faulty(kind: OwnStop, road: Road, runs: u64) {
+    let faults = Faults {
+        own_lost: 80,
+        own_408: 80,
+        own_503: 60,
+        own_429: 20,
+        word_lost: 80,
+        queue_ms: 60,
+        ..HARD
+    };
+    let (mut pass, mut fail, mut pass_left, mut word_wrong, mut guard_left) = (0, 0, 0, 0, 0);
+    let (mut left_at_end, mut worst, mut seen) = (0, 0, Vec::new());
+    let mut pass_then = Vec::new();
+    for seed in 1..=runs {
+        let r = own_run(seed, kind, road, Some(faults), 0);
+        let end = state(&r.w);
+        let left = end != (0, 0, 0, 0);
+        left_at_end += u32::from(left);
+        let said = |p: &str| r.lines.iter().any(|l| l.contains(p));
+        if r.result.is_ok() {
+            pass += 1;
+            pass_left += u32::from(left);
+        } else {
+            fail += 1;
+        }
+        if said("own stop: PASS") && r.result.is_err() {
+            pass_then.push(format!("{:?}", r.result));
+        }
+        if left && said("all cancelled and closed") {
+            word_wrong += 1;
+            if seen.len() < 4 {
+                let why = r.lines.iter().find(|l| l.contains("FAIL") || l.contains("DIFFERENT"));
+                seen.push(format!("seed {seed} {end:?} {why:?}"));
+            }
+        }
+        r.w.x.borrow_mut().faults = Faults::default();
+        match guard_alone(&r.w, 20_000) {
+            Some(ms) => worst = worst.max(ms),
+            None => guard_left += 1,
+        }
+    }
+    println!(
+        "FAULTS {kind:?} {road:?}: {runs} runs, PASS {pass} (of them something left {pass_left}), FAIL {fail}; left at the drill's end {left_at_end}, \
+         of them «all cancelled and closed» was said {word_wrong}; after the safety program left {guard_left}, longest {worst} ms; PASS said, then a difference {}: {:?}",
+        pass_then.len(),
+        pass_then.iter().take(3).collect::<Vec<_>>()
+    );
+    assert_eq!((pass_left, guard_left), (0, 0));
+}
+
+macro_rules! each {
+    ($($name:ident $what:expr;)*) => {$(
+        #[test]
+        fn $name() {
+            made_key::in_use(|| $what);
+        }
+    )*};
+}
+
+each! {
+    kill_market_touched kills(OwnStop::Market, Road::Touched);
+    kill_limit_touched kills(OwnStop::Limit, Road::Touched);
+    kill_market_never kills(OwnStop::Market, Road::Never);
+    kill_limit_gap kills(OwnStop::Limit, Road::Gap);
+    kill_market_through kills(OwnStop::Market, Road::Through);
+    kill_limit_through kills(OwnStop::Limit, Road::Through);
+    fault_market_touched faulty(OwnStop::Market, Road::Touched, 150);
+    fault_limit_touched faulty(OwnStop::Limit, Road::Touched, 150);
+    fault_limit_gap faulty(OwnStop::Limit, Road::Gap, 150);
+    fault_market_through faulty(OwnStop::Market, Road::Through, 150);
+    fault_market_never faulty(OwnStop::Market, Road::Never, 40);
+}
