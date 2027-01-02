@@ -16,6 +16,7 @@ use alpha_bot::main_loop::Settings;
 use alpha_bot::types::{Note, Side, E8, NS_IN_MS};
 use alpha_bot_hands::dummy::{Moment, Shot};
 use alpha_bot_hands::own::OwnShot;
+use alpha_bot_hands::shots::OrderShot;
 use alpha_bot_hands::trigger::TrigShot;
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
@@ -120,6 +121,12 @@ const BEFORE_TOUCH_MS: i64 = 10;
 /// A line of `own-stops-DATE.tsv`: a lot's own stop as it ended (`bot/hands`, `own`); `touch` = the first print heard through its
 /// level after the exchange took it.
 pub const OWN_STOPS_HEAD: &str = "coin\tside\torder\tkind\tlevel_e8\tqty_e8\tfilled_e8\tsig_ms\tsent_ns\toffset_ns\treply_ns\tcode\tnew_ms\tnew_ns\ttouch_ms\ttouch_heard_ns\ttriggered_ms\ttriggered_ns\tmatch_ms\tfill_ns\tcancel_ns\tcancel_reply_ns\tcancel_code\tstatus";
+/// A line of `orders-DATE.tsv`: a real order's road (`bot/hands`, `shots`). `prints_10ms` = the coin's raw prints heard by the
+/// send with an exchange's stamp in the 10 ms up to the signal's; -1 = the send's word was not kept.
+pub const ORDERS_HEAD: &str = "coin\tside\torder\tkind\tsig_ms\tsent_ns\toffset_ns\torder_ms\treply_ns\tcode\tfill_ms\tfill_ns\tconn\tprints_10ms";
+/// The counts of sends kept for their lines.
+const ORDERS_KEPT: usize = 128;
+
 fn reading(prints: usize) -> &'static str {
     match prints {
         0..=10 => "calm",
@@ -219,6 +226,7 @@ struct Day {
     triggers: Option<Counted>,
     trigger_prints: Option<Counted>,
     own_stops: Option<Counted>,
+    orders: Option<Counted>,
 }
 
 impl Day {
@@ -236,6 +244,7 @@ impl Day {
             triggers: None,
             trigger_prints: None,
             own_stops: None,
+            orders: None,
         })
     }
 
@@ -246,6 +255,7 @@ impl Day {
             &self.triggers,
             &self.trigger_prints,
             &self.own_stops,
+            &self.orders,
         ];
         let more: u64 = more.into_iter().flatten().map(|c| c.bytes).sum();
         let rows = self.minutes.bytes + self.missing.bytes + self.events.bytes + self.sends.bytes;
@@ -268,6 +278,7 @@ impl Day {
             &mut self.triggers,
             &mut self.trigger_prints,
             &mut self.own_stops,
+            &mut self.orders,
         ];
         for f in more.into_iter().flatten() {
             f.out.flush()?;
@@ -315,6 +326,8 @@ pub struct Disk {
     windows: Vec<Window>,
     /// Coins of trigger dummies in the air and the moment from which their prints are not forgotten.
     holds: Vec<(u16, i64)>,
+    /// (order, prints before its send) of the latest sends.
+    sent_prints: VecDeque<(u32, usize)>,
     histogram: Vec<u64>,
     /// Today's own count of the price steps, tomorrow's list.
     count: DayCount,
@@ -354,6 +367,7 @@ impl Disk {
             history: Vec::new(),
             windows: Vec::new(),
             holds: Vec::new(),
+            sent_prints: VecDeque::new(),
             histogram: vec![0; BUCKETS],
             count: DayCount::new(crate::clock::now_ns() / 1_000_000),
             totals: Totals::default(),
@@ -818,6 +832,54 @@ impl Disk {
         Ok(())
     }
 
+    /// One line of the record of real orders; at the send only the coin's prints are counted.
+    fn order(&mut self, s: OrderShot, at_ns: i64) -> io::Result<()> {
+        if s.sent {
+            let kept = self.history.get(usize::from(s.coin));
+            let from = s.sig_ms - BEFORE_TOUCH_MS;
+            let n = kept
+                .into_iter()
+                .flatten()
+                .filter(|p| p.t_ms > from && p.t_ms <= s.sig_ms)
+                .count();
+            if self.sent_prints.len() >= ORDERS_KEPT {
+                self.sent_prints.pop_front();
+            }
+            self.sent_prints.push_back((s.id, n));
+            return Ok(());
+        }
+        let name = self.name(s.coin).to_string();
+        let prints = self.sent_prints.iter().rev().find(|p| p.0 == s.id);
+        let prints = prints.map_or(-1, |p| i64::try_from(p.1).unwrap_or(-1));
+        let dir = self.dir.clone();
+        self.day(at_ns)?;
+        let Some(day) = self.day.as_mut() else {
+            return Ok(());
+        };
+        if day.orders.is_none() {
+            let file = format!("orders-{}.tsv", date_of_day(day.day));
+            day.orders = Some(Counted::open(&dir, &file, ORDERS_HEAD)?);
+        }
+        let Some(file) = day.orders.as_mut() else {
+            return Ok(());
+        };
+        file.line(format_args!(
+            "{name}\t{}\t{}\t{:?}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{prints}",
+            if s.short { "SHORT" } else { "LONG" },
+            s.id,
+            s.kind,
+            s.sig_ms,
+            s.sent_ns,
+            s.offset_ns,
+            s.order_ms,
+            s.reply_ns,
+            s.code,
+            s.fill_ms,
+            s.fill_ns,
+            s.conn,
+        ))
+    }
+
     /// One line of the record of own stops.
     fn own(&mut self, s: OwnShot, at_ns: i64) -> io::Result<()> {
         let name = self.name(s.coin).to_string();
@@ -988,6 +1050,7 @@ impl Disk {
             Rec::Dummy { shot, at_ns } => self.dummy(shot, at_ns),
             Rec::Trigger { shot, at_ns } => self.trigger(shot, at_ns),
             Rec::Own { shot, at_ns } => self.own(shot, at_ns),
+            Rec::Order { shot, at_ns } => self.order(shot, at_ns),
             Rec::Listed {
                 coin,
                 ms,

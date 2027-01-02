@@ -3,6 +3,8 @@ name = "alpha-bot-hands"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.91.1"
+# `tests/faulted.rs` is a module of `tests/tapes.rs`, so the test programs are named below: add a new file of `tests/` there
+autotests = false
 
 # TK-1129: the bot's hands - `Act` in, `Answer` out - over `bot/wire`'s messages and `bot/net`'s connections, the bot's state on disk,
 # and the pulse the safety program listens to. Linux only (as `bot/net`): a workspace member outside `default-members`.
@@ -14,3 +16,15 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 
 [dev-dependencies]
 rcgen = { version = "0.13", default-features = false, features = ["crypto", "pem", "ring"] }
+
+[[test]]
+name = "full_log"
+path = "tests/full_log.rs"
+
+[[test]]
+name = "loopback"
+path = "tests/loopback.rs"
+
+[[test]]
+name = "tapes"
+path = "tests/tapes.rs"

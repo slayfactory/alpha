@@ -317,7 +317,7 @@ where
                 Got::Stream(link) if self.market.is_none() => self.market = Some(link),
                 Got::Stream(link) => self.user = Some(link),
                 Got::Failed(want, _) => self.dead = Some(format!("not connected: {want:?}")),
-                Got::List(..) | Got::Rest { .. } => {}
+                Got::List(..) | Got::Rest { .. } | Got::Away { .. } => {}
             }
         }
         for i in 0..self.seats.len() {
