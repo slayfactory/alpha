@@ -98,6 +98,10 @@ pub trait Core {
     }
     /// Prints of this coin were lost and no connection filled them: the coin is blind until whole again.
     fn hole(&mut self, _coin: Coin, _at: Ns) {}
+    /// Why the side's lot is being sold, where it is: a reader's word for a market exit just asked.
+    fn closing(&self, _coin: Coin, _side: Side) -> Option<Exit> {
+        None
+    }
 }
 
 struct Held {
@@ -1007,6 +1011,10 @@ impl<D: Depth> Core for Bot<D> {
 
     fn deadline(&self) -> Option<Ns> {
         Bot::deadline(self)
+    }
+
+    fn closing(&self, coin: Coin, side: Side) -> Option<Exit> {
+        Bot::closing(self, coin, side)
     }
 
     fn hole(&mut self, coin: Coin, at: Ns) {

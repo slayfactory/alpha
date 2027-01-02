@@ -33,7 +33,9 @@ use alpha_bot::types::{Coin, Print, Side, E8};
 use alpha_bot_replay::drive::{run as run_loop, Meta, Watch};
 use alpha_bot_replay::rows::{self, NoTape, Row, RowKind, Tape};
 use alpha_bot_replay::tape::{self, Books, CoinDay, StoreDepth, StoreTape};
-use alpha_bot_replay::{dummies, engine, live, quiet, road, spoil, sticks, Core, Stub};
+use alpha_bot_replay::{
+    beside, dummies, engine, live, quiet, road, spoil, sticks, troubles, Core, Stub,
+};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 
 type Flags = HashMap<String, Vec<String>>;
@@ -512,9 +514,14 @@ fn live_day(f: &Flags) -> Result<()> {
     if !f.contains_key("engine") {
         return Ok(());
     }
-    let engine = table(many(f, "engine"))?;
-    let engine = live::compare_engine(&engine, &ours, &record, tape.as_mut(), money);
+    let rows = table(many(f, "engine"))?;
+    let engine = live::compare_engine(&rows, &ours, &record, tape.as_mut(), money);
     print!("{}", engine.text("engine"));
+    if !record.rows.is_empty() {
+        let today = day * DAY_MS..(day + 1) * DAY_MS;
+        let why = beside::reasons(&engine);
+        print!("{}", beside::text(&record.rows, &rows, &ours, today, &why));
+    }
     let Some(path) = many(f, "count").first() else {
         return Ok(());
     };
@@ -526,6 +533,35 @@ fn live_day(f: &Flags) -> Result<()> {
     let text = live::with_day(&old, date, from, lines);
     std::fs::write(path, &text).with_context(|| path.clone())?;
     print!("{}", live::total(&text, &builds(f)?)?);
+    Ok(())
+}
+
+/// `troubles --rec DIR [--log FILE]`: the coins that misbehaved in the record.
+fn troubles_of(f: &Flags) -> Result<()> {
+    let dir = one(f, "rec")?;
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(dir).with_context(|| dir.to_string())? {
+        let path = entry?.path();
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        let read = [
+            "events-",
+            "rows-",
+            "dummies-",
+            "trigger-dummies-",
+            "own-stops-",
+            "ticks-",
+        ];
+        if read.iter().any(|p| name.starts_with(p)) {
+            let text = std::fs::read_to_string(&path).with_context(|| name.to_string())?;
+            files.push((name.to_string(), text));
+        }
+    }
+    files.sort();
+    let log = texts(many(f, "log"))?.concat();
+    print!("{}", troubles::table(&files, &log)?);
     Ok(())
 }
 
@@ -689,6 +725,7 @@ fn main() -> Result<()> {
         "total" => total(&f),
         "road" => road_day(&f),
         "dummies" => dummies_day(&f),
+        "troubles" => troubles_of(&f),
         "start" => start(&f),
         "made" => made(&f),
         "sticks" => late_sticks(&f),

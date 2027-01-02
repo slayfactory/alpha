@@ -55,6 +55,11 @@ book's breaks), and `index.html` is republished by another chain.
   and «бектест будет после архива дня»; when `cmp/<source>/<DATE>` is linked the same file gets both, no hand work.
 - Each result is % of its own order, before commission.
 
+- The backtest's exits are named on the chart («тейк», «стоп», «по цвету»): its rows name none, so the prints before the last part are
+  the take's, the last one a stop where the stored lot was part limit, else as the bot's core sold the same lot. A live lot's own stop on the
+  exchange is «свой стоп». A trade with no twin says why in one Russian phrase, no word of the comparison beside it.
+- The real day: `ln -s <day.sh's OUT> /root/bot-page/cmp/live/<DATE>`.
+
 ## How the numbers are counted
 
 - A trade = a lot closed whole; its $ = the sum of its rows' `usd` (fees in); fee = result by prices − that. Wins `> 0`,

@@ -159,7 +159,7 @@ function days(j){
   $('days-s').hidden=!j.days.length;
   const day=d=>{const[,m,n]=d.split('-');return +n+' '+MON[m-1]};
   const v=x=>x==null?'—':x;
-  $('days').replaceChildren(row('dy head',['День','Слушал','Совпало заявок','Бот, до комиссии','Бектест, до комиссии'].map((t,i)=>cell(i?'n':'',t))),
+  $('days').replaceChildren(row('dy head',['День','Слушал','Совпало заявок','Бот, до комиссии','Бектест на заявке бота, до комиссии'].map((t,i)=>cell(i?'n':'',t))),
     ...j.days.flatMap(d=>{
       const n=row('dy',[cell('',day(d.date)+(d.preliminary?' предв.':'')),cell('n',d.ran_minutes==null?'—':num(d.ran_minutes/60,1)+' ч'),cell('n',v(d.equal)+' из '+v(d.bot_sends)),
         cell('n '+cls(d.both_bot_usd),usd(d.both_bot_usd)),cell('n '+cls(d.both_bt_usd),usd(d.both_bt_usd))]);

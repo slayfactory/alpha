@@ -29,6 +29,9 @@ const STRAY_MS: i64 = 60_000;
 const MINUTE_MS: i64 = 60_000;
 const NOT_HEARD: &str = "a coin left out of the live pool";
 const DAY_MS: i64 = 86_400_000;
+/// The most the bot holds with the flat order: `max_out_usd` of the settings of the ladder's step (b).
+const FLAT_MAX_OUT: i64 = 420 * E8;
+const NOT_THE_ACCOUNTS: &str = "the account refuses the coin: margin or leverage (Mode)";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Sent {
@@ -108,6 +111,14 @@ pub struct Record {
     still: Vec<i64>,
     /// (when, the names of the living list in force from then): empty after each start, until a list is said (В-409).
     lists: Vec<(i64, BTreeSet<String>)>,
+    /// (when, the coin's index) of each `Mode` alarm: the first coin of the pool whose margin or leverage is not as assumed.
+    modes: Vec<(i64, usize)>,
+    /// The coins by their index: the day's tick file is written in that order.
+    names: Vec<String>,
+    /// (the blow's ms, side long) of the notes `sent: Ok` with no `send` row, where the rows are the sends (the real account).
+    orphans: Vec<(i64, bool)>,
+    /// (coin, side long, send ms) of the blows with more than one `send` row.
+    twice: Vec<(String, bool, i64)>,
     /// Lines of the sends and the events the reader was given, and those it could not use.
     pub read: usize,
     pub unused: Vec<String>,
@@ -184,6 +195,8 @@ impl Record {
         // order id -> (ms, full, sent, cut): the ids start again with each start, so they are read in the order of time.
         let mut sizes: BTreeMap<u32, Vec<(i64, i64, i64, bool)>> = BTreeMap::new();
         let mut run: Option<(i64, i64)> = None;
+        // (side long, the blow's ms) -> (extreme, order) of the blows a send was made on.
+        let mut bounced: BTreeMap<(bool, i64), (i64, u32)> = BTreeMap::new();
         // (when, silences) of the count before, within one run.
         let mut counted: Option<(i64, i64)> = None;
         for (ms, rest) in lines {
@@ -240,6 +253,11 @@ impl Record {
                     }
                 }
                 "coins" => r.census(ms, rest, &mut counted),
+                "alarm" => {
+                    if let Some(coin) = after(rest, "Mode(Coin(") {
+                        r.modes.push((ms, coin.parse().context("a Mode alarm")?));
+                    }
+                }
                 "note" if rest.contains("Sized {") => {
                     let id = u32::try_from(number(rest, "OrderId(")?)?;
                     let cut = after(rest, "beside_book: ").is_some_and(|b| b != "None");
@@ -248,6 +266,12 @@ impl Record {
                 }
                 "note" if rest.contains("Bounce {") => {
                     let Some(why) = after(rest, "sent: Err(") else {
+                        if after(rest, "sent: Ok(").is_some() {
+                            let long = side_of(after(rest, "side: ").unwrap_or_default())?;
+                            let blow = (long == Side::Long, number(rest, "sig_ms: ")?);
+                            let order = u32::try_from(number(rest, "OrderId(")?)?;
+                            bounced.insert(blow, (number(rest, "extreme: ")?, order));
+                        }
                         continue;
                     };
                     r.kept.push(Kept {
@@ -303,14 +327,87 @@ impl Record {
                     .unwrap_or(0),
             });
         }
+        if sends.is_empty() {
+            r.sends_of_rows(&bounced, &sizes);
+            let of_blow = |x: &Row, long: bool, ms: i64| {
+                matches!(x.kind, RowKind::Send | RowKind::Held)
+                    && (x.side == Side::Long) == long
+                    && x.send_ms == ms
+            };
+            r.orphans = bounced
+                .keys()
+                .filter(|&&(long, ms)| !r.rows.iter().any(|x| of_blow(x, long, ms)))
+                .map(|&(long, ms)| (ms, long))
+                .collect();
+        }
+        let mut seen = BTreeSet::new();
+        for x in r.rows.iter().filter(|x| x.kind == RowKind::Send) {
+            let key = (x.coin.clone(), x.side == Side::Long, x.send_ms);
+            if !seen.insert(key.clone()) && !r.twice.contains(&key) {
+                r.twice.push(key);
+            }
+        }
         Ok(r)
+    }
+
+    /// For the real account's record, which has no `sends-` file: a send is the lot's own `send` row, its extreme and order number the
+    /// blow's note.
+    fn sends_of_rows(
+        &mut self,
+        bounced: &BTreeMap<(bool, i64), (i64, u32)>,
+        sizes: &BTreeMap<u32, Vec<(i64, i64, i64, bool)>>,
+    ) {
+        for row in self.rows.iter().filter(|x| x.kind == RowKind::Send) {
+            let had = self
+                .sends
+                .iter()
+                .any(|s| s.coin == row.coin && s.side == row.side && s.ms == row.send_ms);
+            if had {
+                continue;
+            }
+            let Some(&(extreme, order)) = bounced.get(&(row.side == Side::Long, row.send_ms))
+            else {
+                let line = show(&row.coin, row.side, row.send_ms, row.price);
+                self.unused
+                    .push(format!("a send row with no note of its blow: {line}"));
+                continue;
+            };
+            let size = sizes
+                .get(&order)
+                .and_then(|s| s.iter().min_by_key(|x| (x.0 - row.send_ms).abs()));
+            self.sends.push(Sent {
+                coin: row.coin.clone(),
+                side: row.side,
+                ms: row.send_ms,
+                extreme,
+                order,
+                full: size.map(|x| x.1),
+                sent: size.map(|x| x.2),
+                cut_to: size.filter(|x| x.3).map(|x| x.2),
+                late: 0,
+            });
+        }
+    }
+
+    /// Whether the run of the program that stood at `ms` named the coin in a `Mode` alarm: it takes no entry in it. The alarm
+    /// names one coin, the first; a second such coin is not seen here.
+    pub fn refused_by_account(&self, coin: &str, ms: i64) -> bool {
+        let from = self.starts.iter().rev().find(|s| s.0 <= ms);
+        let from = from.map_or(i64::MIN, |s| s.0);
+        let to = self.starts.iter().find(|s| s.0 > ms);
+        let to = to.map_or(i64::MAX, |s| s.0);
+        self.modes.iter().any(|&(at, n)| {
+            (from..to).contains(&at) && self.names.get(n).is_some_and(|c| c == coin)
+        })
     }
 
     /// `SYMBOL` tab `tickSize` in 1e-8, a line a coin: the dry run's `ticks-DATE.tsv`.
     pub fn ticks(&mut self, text: &str) -> Result<()> {
+        self.names.clear();
         for line in text.lines() {
             let (coin, tick) = line.split_once('\t').with_context(|| line.to_string())?;
             self.ticks.insert(coin.to_string(), tick.parse()?);
+            self.names.push(coin.to_string());
         }
         Ok(())
     }
@@ -911,12 +1008,31 @@ impl<'a> Reader<'a> {
         })
     }
 
+    /// The flat order's $, where every order is one.
+    fn flat(&self) -> Option<i64> {
+        self.money.and_then(|m| m.order_usd)
+    }
+
+    /// Whether the room the program had at the row's ms held no more of the row's order: the size of 8.1 in the 500 $, or
+    /// the flat order, one a lot the replay holds, in [`FLAT_MAX_OUT`].
+    fn full_at(&self, r: &Row) -> bool {
+        let Some(order) = self.flat() else {
+            let asked = usd(r.price, coins_of(r));
+            return self.held_live(r.ms).saturating_add(asked) > ROOM;
+        };
+        let held = |s: &&Sent| {
+            held_usd(self.ours, r.ms, |x| {
+                x.coin == s.coin && x.side == s.side && x.send_ms == s.ms
+            }) > 0
+        };
+        let lots = self.record.sends.iter().filter(held).count();
+        let lots = i64::try_from(lots).unwrap_or(i64::MAX);
+        lots.saturating_add(1).saturating_mul(order) > FLAT_MAX_OUT
+    }
+
     /// Whether the lots the program held left no room for the row's order; each such time is counted.
     fn no_room(&mut self, r: &Row) -> bool {
-        let over = self
-            .held_live(r.ms)
-            .saturating_add(usd(r.price, coins_of(r)))
-            > ROOM;
+        let over = self.full_at(r);
         self.tried += usize::from(over);
         over
     }
@@ -924,10 +1040,7 @@ impl<'a> Reader<'a> {
     /// The reason of the live core's word, found in the rows or the store; `r` = the backtest's send it kept back.
     fn proven(&mut self, why: &str, r: &Row) -> Option<&'static str> {
         match why {
-            "NoRoom" => {
-                let asked = usd(r.price, coins_of(r));
-                (self.held_live(r.ms).saturating_add(asked) > ROOM).then_some("no room (counted)")
-            }
+            "NoRoom" => self.full_at(r).then_some("no room (counted)"),
             "NotTraded" => (self.tape.whole_before(&r.coin, r.ms) == Some(false))
                 .then_some("no whole day before (store)"),
             "Busy" => {
@@ -962,7 +1075,7 @@ impl<'a> Reader<'a> {
                 Verdict::Unexplained(format!("sent while the record says: {why}"))
             } else if let Some(why) = self.money_differs(r, s) {
                 Verdict::Unexplained(why.to_string())
-            } else if size_differs(r, s, against) {
+            } else if self.flat().is_none() && size_differs(r, s, against) {
                 let other = word(r, "exact:").filter(|_| engine);
                 if engine && self.border(r) {
                     Verdict::Named("engine: exactly 2 % or 5 % (7)".to_string())
@@ -1000,12 +1113,18 @@ impl<'a> Reader<'a> {
             out.add(r.ms, line, Verdict::Deaf(why.to_string()), None, true);
             return;
         }
+        if self.record.refused_by_account(&r.coin, r.ms) {
+            let why = Verdict::Named(NOT_THE_ACCOUNTS.to_string());
+            out.add(r.ms, line, why, None, true);
+            return;
+        }
         let proven = kept.and_then(|k| self.proven(&k.why, r));
         let verdict = if let Some(why) = proven {
             Verdict::Named(why.to_string())
         } else if let Some(why) = engine.then(|| self.engine_alone(r)).flatten() {
             Verdict::Named(why.to_string())
-        } else if self.record.still_held(r) {
+        } else if kept.is_some_and(|k| k.why.starts_with("Blind")) && self.record.still_held(r) {
+            // the core notes every blow: the 240 minutes are its own `Blind`, never a guess over another word or none
             Verdict::Deaf("240 minutes".to_string())
         } else if let Some(k) = kept {
             Verdict::Unexplained(format!("the live core refused it: {}", k.why))
@@ -1083,7 +1202,6 @@ impl<'a> Reader<'a> {
         }
         let verdict = match kept {
             Some(k) => Verdict::Unexplained(format!("refusals differ: {} and {why}", k.why)),
-            None if self.record.still_held(r) => Verdict::Deaf("240 minutes".to_string()),
             None => Verdict::Unexplained("a blow the live core did not see".to_string()),
         };
         out.add(r.ms, line, verdict, None, false);
@@ -1167,6 +1285,24 @@ pub fn compare_replay(
         out.add(k.ms, line, verdict, None, false);
     }
     open_lots(ours, record, &mut out);
+    for &(ms, long) in record.orphans.iter().filter(|o| today.contains(&o.0)) {
+        let side = if long { "long" } else { "short" };
+        let line = format!("? {side} ms {ms}");
+        let why = "the bot's note says sent, no send row of it";
+        out.add(ms, line, Verdict::Unexplained(why.to_string()), None, false);
+    }
+    for (coin, long, ms) in record.twice.iter().filter(|t| today.contains(&t.2)) {
+        let side = if *long { "long" } else { "short" };
+        let line = format!("{coin} {side} ms {ms}");
+        let why = "sent twice: two send rows of one blow";
+        out.add(
+            *ms,
+            line,
+            Verdict::Unexplained(why.to_string()),
+            None,
+            false,
+        );
+    }
     let over =
         out.count(|v| matches!(v, Verdict::Unexplained(w) if w.starts_with("sent with no room")));
     out.room = Some((reader.tried, over));

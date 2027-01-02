@@ -89,3 +89,16 @@ silence. It must be running and have heard the bot. If it is not: «cancel all»
   (the bot's own record says +0.0196: it counts the fee after the broker's share). On the exchange's stamps, signal print = 0: entry
   received +2, not in the book before +10, filled +13; stop print +22, sale received +24, matched +30. The wait at the exchange
   (8 - 11 and 6 ms; one trade, a queue by our reading) is counted over the year on `t3/tk1129-exchange-queue`.
+
+## Coins that misbehaved (1.01 12:20 UTC - 2.01 00:10 UTC)
+
+`alpha-bot-replay troubles --rec /root/bot-page/run/live --log /root/bot-page/run/live.log` (srv, measured 2.01):
+
+| coin | what | how often | what repairs it |
+|---|---|---|---|
+| BULLAUSDT | refused for its margin or leverage: no entry | 10 alarms | 10x cross (`prepare`, bot stopped); a maximum under 10x stays untraded |
+| BTCDOMUSDT | the same (an index, not a coin of ours; builds from 816557a85 name it no more) | 4 | nothing |
+| VTHOUSDT | a trigger dummy unanswered | 1 | nothing for money |
+| 哈基米, 币安人生, 我踏马来了, 牛来, 龙虾 (USDT) | not traded: the requests cannot carry the name | each | a change of code: the name percent-encoded |
+
+A `Mode` alarm names one coin a run, the first of the pool: other coins of the same fault are not in the record.
