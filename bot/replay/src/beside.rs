@@ -16,6 +16,8 @@ use crate::rows::{fixed, Row, RowKind};
 pub const TIME_MS: i64 = 20;
 /// Prices nearer than this, in bps of the backtest's, are the same price.
 pub const PRICE_BPS: f64 = 1.0;
+/// A side whose filled share of its own order is this far from the other's filled a part of it, not what the other did.
+const SHARE_APART: f64 = 0.05;
 /// An engine send of an exact 2 % stands up to this long after the bot's (name 7).
 const NEAR_MS: i64 = 5;
 
@@ -35,6 +37,8 @@ pub struct Part {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Order {
     pub sent: bool,
+    /// The order's $, price by coins as the send's row has them.
+    pub asked: f64,
     pub fill: Option<Part>,
     /// The take's third.
     pub third: Option<Part>,
@@ -44,8 +48,10 @@ pub struct Order {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
+    SentHereNotThere,
     ThereNotHere,
     HereNotThere,
+    Part,
     Price,
     Time,
     Exit,
@@ -53,9 +59,11 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 6] = [
+    pub const ALL: [Kind; 8] = [
+        Kind::SentHereNotThere,
         Kind::ThereNotHere,
         Kind::HereNotThere,
+        Kind::Part,
         Kind::Price,
         Kind::Time,
         Kind::Exit,
@@ -64,6 +72,8 @@ impl Kind {
 
     pub fn name(self) -> &'static str {
         match self {
+            Kind::SentHereNotThere => "sent here, not there",
+            Kind::Part => "filled in another part",
             Kind::ThereNotHere => "filled there, not here",
             Kind::HereNotThere => "filled here, not there",
             Kind::Price => "price",
@@ -134,6 +144,7 @@ fn orders(
             };
             for (n, r) in rows.iter().enumerate() {
                 match r.kind {
+                    RowKind::Send => o.asked = float(r.price) * float(r.coins),
                     RowKind::Fill => add(&mut o.fill, r, ""),
                     RowKind::Exit => {
                         let how = how(&r.flags).unwrap_or_else(|| {
@@ -189,6 +200,11 @@ fn apart(here: &Part, there: &Part) -> (i64, f64) {
 /// The differences of one order, each name once.
 pub fn differences(here: &Order, there: &Order) -> BTreeSet<Kind> {
     let mut out = BTreeSet::new();
+    // asked before the fills: an order the backtest did not send is not «equal» for filling nowhere
+    if here.sent && !there.sent && here.fill.is_none() {
+        out.insert(Kind::SentHereNotThere);
+        return out;
+    }
     match (&here.fill, &there.fill) {
         (None, None) => return out,
         (None, Some(_)) => {
@@ -199,7 +215,14 @@ pub fn differences(here: &Order, there: &Order) -> BTreeSet<Kind> {
             out.insert(Kind::HereNotThere);
             return out;
         }
-        (Some(h), Some(t)) => near(&mut out, h, t),
+        (Some(h), Some(t)) => {
+            near(&mut out, h, t);
+            let share = |p: &Part, asked: f64| (asked > 0.0).then(|| p.px * float(p.coins) / asked);
+            let shares = share(h, here.asked).zip(share(t, there.asked));
+            if shares.is_some_and(|(a, b)| (a - b).abs() > SHARE_APART) {
+                out.insert(Kind::Part);
+            }
+        }
     }
     for (h, t) in [(&here.third, &there.third), (&here.rest, &there.rest)] {
         match (h, t) {
@@ -208,7 +231,7 @@ pub fn differences(here: &Order, there: &Order) -> BTreeSet<Kind> {
                 near(&mut out, h, t);
                 if h.how.contains("own stop") && !t.how.contains("own stop") {
                     out.insert(Kind::OwnStop);
-                } else if h.how != t.how && !t.how.contains("stop or MACD") {
+                } else if h.how != t.how && !unnamed_fits(h, t) {
                     out.insert(Kind::Exit);
                 }
             }
@@ -221,6 +244,12 @@ pub fn differences(here: &Order, there: &Order) -> BTreeSet<Kind> {
         }
     }
     out
+}
+
+/// The backtest's exit has no name where neither its row nor our replay says it: then it was a stop or the MACD, and only
+/// those two are not told apart from it.
+fn unnamed_fits(here: &Part, there: &Part) -> bool {
+    there.how.contains("stop or MACD") && here.how.iter().all(|w| matches!(*w, "stop" | "MACD"))
 }
 
 fn near(out: &mut BTreeSet<Kind>, here: &Part, there: &Part) {

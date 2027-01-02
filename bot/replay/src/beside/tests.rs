@@ -80,3 +80,38 @@ fn a_fill_on_one_side_alone() {
     assert!(s.contains("sent here no (down), there yes"), "{s}");
     assert!(s.contains("not listening: 1"), "{s}");
 }
+
+#[test]
+fn an_order_here_alone_and_a_part_of_a_fill_are_not_equal() {
+    let engine = lot(1004, "1.00000000", "", 1200, "blend");
+    let unfilled = table(&[
+        row("send", 1000, "1.00000000", "30.00000000", ""),
+        row("unfilled", 2005, "1.00000000", "30.00000000", ""),
+    ]);
+    assert_eq!(
+        only(&unfilled, &[], &[]),
+        BTreeSet::from([Kind::SentHereNotThere])
+    );
+    let half = table(&[
+        row("send", 1000, "1.00000000", "30.00000000", ""),
+        row("fill", 1004, "1.00000000", "14.00000000", ""),
+        row("exit", 1100, "1.01000000", "5.00000000", "take"),
+        row("exit", 1200, "0.99000000", "9.00000000", "limit"),
+    ]);
+    assert_eq!(only(&half, &engine, &[]), BTreeSet::from([Kind::Part]));
+}
+
+#[test]
+fn a_restart_or_the_guard_is_another_exit_though_the_backtests_has_no_name() {
+    let engine = lot(1004, "1.00000000", "", 1200, "");
+    for sold in ["market restart", "guard", "market silence"] {
+        let live = lot(1004, "1.00000000", "take", 1200, sold);
+        assert_eq!(
+            only(&live, &engine, &[]),
+            BTreeSet::from([Kind::Exit]),
+            "{sold}"
+        );
+    }
+    let stopped = lot(1004, "1.00000000", "take", 1200, "market colour");
+    assert_eq!(only(&stopped, &engine, &[]), BTreeSet::new());
+}

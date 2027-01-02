@@ -150,3 +150,7 @@ One command on srv, when the day is loaded: `REC=/root/bot-page/run/live bash bo
 - `alpha-bot-replay troubles --rec /root/bot-page/run/live --log /root/bot-page/run/live.log`: coin, what, how often, what repairs it.
 - Try without a loaded live day: `tools/p42/tk1129/liveday/made-live.sh` (31.12 dry record in the live form).
 - A comparison only: days from 1 January choose nothing.
+- After the verifier's RETURN of 2 January: an order sent here and not there is «sent here, not there» whether it filled or not; a fill of
+  another share of the order is «filled in another part»; `restart` / `guard` / `silence` are «exit kind» against an unnamed backtest
+  exit too; a note `sent: Ok` with no `send` row and two `send` rows of one blow are unexplained; «240 minutes» only where the bot's own
+  note is `Blind`. The page's day row brings the backtest's $ to the bot's order.

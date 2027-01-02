@@ -556,24 +556,67 @@ fn alarms(run: &Run, now_ms: i64) -> Vec<Value> {
         .collect()
 }
 
+/// A lot's order in $: what its send asked for, else what it bought.
+fn order_usd(l: &Lot) -> f64 {
+    #[allow(clippy::cast_precision_loss, reason = "dollars of an order")]
+    let asked = l.ordered as f64 / E8 / E8;
+    if asked > 0.0 {
+        asked
+    } else {
+        l.usd_in()
+    }
+}
+
+/// The backtest's $ as a share of its own order, times the bot's order.
+fn on_order(theirs: &Lot, order: f64) -> Option<f64> {
+    let own = order_usd(theirs);
+    theirs
+        .gross()
+        .filter(|_| own > 0.0)
+        .map(|g| g / own * order)
+}
+
 /// One day: the sends as `day.sh` counted them, and the $ of both sides' rows by their prices (the backtest's rows carry no
-/// $, so neither side's fees are in).
+/// $, so neither side's fees are in). The backtest's orders are the size of 8.1: its $ are brought to the bot's order of the
+/// same send, else of the bot's send nearest in time.
 fn compared(run: &Run, day: &Day) -> Value {
     let of_day = |key: &(i64, String, bool)| key.0 >= day.day_ms && key.0 < day.day_ms + DAY_MS;
-    let sum = |lots: &BTreeMap<(i64, String, bool), Lot>| -> f64 {
-        lots.iter()
-            .filter(|(k, l)| of_day(k) && l.closed > 0)
-            .filter_map(|(_, l)| l.gross())
-            .sum()
+    let mine: Vec<(i64, f64)> = run
+        .lots
+        .iter()
+        .filter(|(k, l)| of_day(k) && l.sent)
+        .map(|(k, l)| (k.0, order_usd(l)))
+        .collect();
+    let order_at = |key: &(i64, String, bool)| {
+        let twin = run.lots.get(key).filter(|l| l.sent).map(order_usd);
+        twin.or_else(|| {
+            let nearest = mine.iter().min_by_key(|m| (m.0 - key.0).abs());
+            nearest.map(|m| m.1)
+        })
     };
+    let bot_day: f64 = run
+        .lots
+        .iter()
+        .filter(|(k, l)| of_day(k) && l.closed > 0)
+        .filter_map(|(_, l)| l.gross())
+        .sum();
+    let bt_day: f64 = day
+        .engine
+        .iter()
+        .filter(|(k, l)| of_day(k) && l.closed > 0)
+        .filter_map(|(k, l)| on_order(l, order_at(k)?))
+        .sum();
     let (mut both, mut bot, mut bt) = (0_u32, 0.0, 0.0);
     for (key, lot) in run.lots.iter().filter(|(k, _)| of_day(k)) {
         let Some(other) = day.engine.get(key) else {
             continue;
         };
-        if let (true, true, Some(a), Some(b)) =
-            (lot.closed > 0, other.closed > 0, lot.gross(), other.gross())
-        {
+        if let (true, true, Some(a), Some(b)) = (
+            lot.closed > 0,
+            other.closed > 0,
+            lot.gross(),
+            on_order(other, order_usd(lot)),
+        ) {
             both += 1;
             bot += a;
             bt += b;
@@ -593,7 +636,7 @@ fn compared(run: &Run, day: &Day) -> Value {
         "date": day.date, "preliminary": day.preliminary, "ran_minutes": day.ran_minutes,
         "bot_sends": bot_sends, "bt_sends": bt_sends, "equal": equal, "named": named,
         "unexplained": unexplained, "bt_only": bt_only,
-        "bot_usd": cents(sum(&run.lots)), "bt_usd": cents(sum(&day.engine)),
+        "bot_usd": cents(bot_day), "bt_usd": cents(bt_day),
         "both": both, "both_bot_usd": cents(bot), "both_bt_usd": cents(bt),
     })
 }

@@ -682,3 +682,34 @@ fn the_backtests_exits_are_named_though_its_rows_name_none() {
     assert_eq!(j["bt"]["sales"][0][2], "тейк");
     assert_eq!(j["bt"]["sales"][1][2], "стоп");
 }
+
+#[test]
+fn the_days_dollars_of_the_backtest_stand_on_the_bots_order() {
+    let d = dir("orders");
+    let s = DAY + 1_000;
+    add(&d, "rows-2027-01-01.tsv", &lot("AAAUSDT", s));
+    let cmp = dir("orders-cmp");
+    let day = cmp.join("2027-01-01");
+    std::fs::create_dir_all(&day).unwrap();
+    add(&day, "live.txt", "STEP (a) HOLDS\n");
+    add(&day, "bot.tsv", "");
+    // the backtest: the same trade ten times the size
+    let ten = lot("AAAUSDT", s)
+        .replace("\t100.00000000\t", "\t1000.00000000\t")
+        .replace("\t40.00000000\t", "\t400.00000000\t")
+        .replace("\t60.00000000\t", "\t600.00000000\t");
+    add(&day, "engine.tsv", &ten);
+    let mut folder = Folder::new(&d);
+    folder.refresh().unwrap();
+    let j = report(
+        &folder.run,
+        None,
+        false,
+        500.0,
+        s + 1_000,
+        &Days::read(&cmp),
+    );
+    let c = &j["days"][0];
+    assert_eq!(c["both_bt_usd"].as_f64(), c["both_bot_usd"].as_f64());
+    assert_eq!(c["bt_usd"].as_f64(), c["bot_usd"].as_f64());
+}

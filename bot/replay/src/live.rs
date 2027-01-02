@@ -115,6 +115,10 @@ pub struct Record {
     modes: Vec<(i64, usize)>,
     /// The coins by their index: the day's tick file is written in that order.
     names: Vec<String>,
+    /// (the blow's ms, side long) of the notes `sent: Ok` with no `send` row, where the rows are the sends (the real account).
+    orphans: Vec<(i64, bool)>,
+    /// (coin, side long, send ms) of the blows with more than one `send` row.
+    twice: Vec<(String, bool, i64)>,
     /// Lines of the sends and the events the reader was given, and those it could not use.
     pub read: usize,
     pub unused: Vec<String>,
@@ -325,6 +329,23 @@ impl Record {
         }
         if sends.is_empty() {
             r.sends_of_rows(&bounced, &sizes);
+            let of_blow = |x: &Row, long: bool, ms: i64| {
+                matches!(x.kind, RowKind::Send | RowKind::Held)
+                    && (x.side == Side::Long) == long
+                    && x.send_ms == ms
+            };
+            r.orphans = bounced
+                .keys()
+                .filter(|&&(long, ms)| !r.rows.iter().any(|x| of_blow(x, long, ms)))
+                .map(|&(long, ms)| (ms, long))
+                .collect();
+        }
+        let mut seen = BTreeSet::new();
+        for x in r.rows.iter().filter(|x| x.kind == RowKind::Send) {
+            let key = (x.coin.clone(), x.side == Side::Long, x.send_ms);
+            if !seen.insert(key.clone()) && !r.twice.contains(&key) {
+                r.twice.push(key);
+            }
         }
         Ok(r)
     }
@@ -1102,7 +1123,8 @@ impl<'a> Reader<'a> {
             Verdict::Named(why.to_string())
         } else if let Some(why) = engine.then(|| self.engine_alone(r)).flatten() {
             Verdict::Named(why.to_string())
-        } else if self.record.still_held(r) {
+        } else if kept.is_some_and(|k| k.why.starts_with("Blind")) && self.record.still_held(r) {
+            // the core notes every blow: the 240 minutes are its own `Blind`, never a guess over another word or none
             Verdict::Deaf("240 minutes".to_string())
         } else if let Some(k) = kept {
             Verdict::Unexplained(format!("the live core refused it: {}", k.why))
@@ -1180,7 +1202,6 @@ impl<'a> Reader<'a> {
         }
         let verdict = match kept {
             Some(k) => Verdict::Unexplained(format!("refusals differ: {} and {why}", k.why)),
-            None if self.record.still_held(r) => Verdict::Deaf("240 minutes".to_string()),
             None => Verdict::Unexplained("a blow the live core did not see".to_string()),
         };
         out.add(r.ms, line, verdict, None, false);
@@ -1264,6 +1285,24 @@ pub fn compare_replay(
         out.add(k.ms, line, verdict, None, false);
     }
     open_lots(ours, record, &mut out);
+    for &(ms, long) in record.orphans.iter().filter(|o| today.contains(&o.0)) {
+        let side = if long { "long" } else { "short" };
+        let line = format!("? {side} ms {ms}");
+        let why = "the bot's note says sent, no send row of it";
+        out.add(ms, line, Verdict::Unexplained(why.to_string()), None, false);
+    }
+    for (coin, long, ms) in record.twice.iter().filter(|t| today.contains(&t.2)) {
+        let side = if *long { "long" } else { "short" };
+        let line = format!("{coin} {side} ms {ms}");
+        let why = "sent twice: two send rows of one blow";
+        out.add(
+            *ms,
+            line,
+            Verdict::Unexplained(why.to_string()),
+            None,
+            false,
+        );
+    }
     let over =
         out.count(|v| matches!(v, Verdict::Unexplained(w) if w.starts_with("sent with no room")));
     out.room = Some((reader.tried, over));
