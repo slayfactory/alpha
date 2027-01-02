@@ -233,6 +233,11 @@ text held the middle second of a split against 117 and 132 ms, which are means, 
   line against the groups' lines, each less its own usual, **one line against one line, not the quicker of two**. The split pays
   if it is the quicker in at least 8 of the first 10 storms and the middle difference is 10 ms or more. Fewer than 10 storms: no
   word.
+- **Which line is the one** (fixed by the verifier before the first storm): lines 0 and 2 against line 4, the two weighed by their
+  `prints` of that second; then the same with lines 1 and 3. **Both must pass.** A storm second has `first` summed over the five
+  lines of 7 000 or more. A line's usual is its middle `late_p50_ms` in that day's seconds with `first` under 1 500.
+- **The blank inside the same file:** line 0 against line 1, and line 2 against line 3, by the same count. They ask for the same
+  names, so if they too part by 8 of 10 and 10 ms, it is the address and not the bytes, and there is no word.
 - The reading names the heavier group (`bytes` of `g0` against `g1`): dealing by 24 h trades need not be even inside a storm.
 - No gain = the bytes of one connection are not what is late; the next look is the exchange's side (`E - T`), `ooo` and `rcv_space`.
 
@@ -281,8 +286,11 @@ The built program, dry, the two settings side by side for the same five minutes 
 | prints, missing ids | 388 982, 0 | 387 982, 0 |
 | longest inside the first thread, ms (one print) | 13 | 233 |
 
-The 233 ms is one print in five minutes; `ours` alone showed 243 ms and `split 2` 235 ms in the runs above, on the shared machine,
-so it is not the third line's; its cause is not found. Of the prints that were first, the `ours` line brought 11 % (it is read last
+**The 233 ms is the road, not the program** (the verifier): over the five runs 96 line-seconds have a print over 100 ms in the
+socket and all 96 have segments out of order (`ooo` above 0); a segment lost between Japan and Germany holds all behind it for one
+more round trip. Tokyo's longest in 914 minutes is 52 ms. What the third copy does cost: `inside_p50_us` 1.05 - 1.15 and
+`inside_p99_us` 1.15 - 1.93 (middle 1.7) of `full+ours`, microseconds against the 16 ms of a refused entry.
+Of the prints that were first, the `ours` line brought 11 % (it is read last
 in each turn); its late time is stamped by the kernel and does not depend on that order.
 
 **The cost inside on the Tokyo machine is NOT measured.** It is read there from `minutes-DATE.tsv` (`inside_p50_us`,
