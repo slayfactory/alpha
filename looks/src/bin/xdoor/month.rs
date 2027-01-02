@@ -2,7 +2,9 @@
 //! year (each start day) is dealt from a fresh deposit on each of the four grids with the rows of `money-by-ms` (`alpha-rows`,
 //! launch brake), then walked again by money: the order is `lev x equity / 500` times the row's, held at fixed size, or the
 //! row's own. A larger order is the lot's own stored walk of the book and its fill ceiling (`Lot::larger`), measured up to 4 x;
-//! above 4 x the order stays at 4 x (no data).
+//! above 4 x the order stays at 4 x (no data). A lot with no stored walk of its own stream (the 3 - 5 % sticks) is never grown:
+//! it keeps the row's order, and shrinks with the equity. The same walk by calendar month (11 of them, a fresh 500 $ each) and
+//! the band of a share of windows when the year is redrawn from 30-day pieces are in `OUT.sums.tsv`.
 //!
 //! `xdoor month OUT FIRST LAST THREADS LOTS BASE,BASE WALK...`: LOTS = a money directory with `p*/<BASE>-lim-{v4,c}/` (the
 //! anchored lots, `xdoor anchor`), WALK = the engine's stored 4 ms tables (the walk and the ceiling of each send).
@@ -14,7 +16,7 @@ use std::path::Path;
 
 use alpha::breakout::xgrid::xcols::date_of_day;
 use alpha_rows::measure::{book, room, trades};
-use alpha_rows::roads::{Ground, DAY_MS, GRIDS};
+use alpha_rows::roads::{Ground, Rng, DAY_MS, GRIDS};
 use alpha_rows::spec::{self, Spec};
 use alpha_rows::table::{Lot, Stream, Table, Walk};
 use anyhow::{bail, ensure, Context, Result};
@@ -37,6 +39,9 @@ const SPARE: f64 = 0.10;
 const MEASURED: f64 = 4.0;
 /// Lots without a stored send of their own take the walk of the nearest one of the coin, side and grid this near, ms.
 const NEAR_MS: i64 = 2_000;
+/// The redraws of the year, and the start days in a piece of it.
+const DRAWS: usize = 1_500;
+const PIECE: usize = 30;
 
 /// How the order of a lot is sized.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -128,6 +133,8 @@ pub struct Month {
     /// orders, those asked above the measured size
     pub lots: u32,
     pub clamped: u32,
+    /// asked above the row's order and held at it: no walk of their own
+    pub held: u32,
     /// $ asked and $ sent (the measured ceiling of the prints)
     pub asked: f64,
     pub sent: f64,
@@ -188,15 +195,28 @@ fn walk(opens: &[Open<'_>], mode: Mode) -> Month {
         if a.dead {
             break;
         }
-        let g = mode.times(a.equity) * o.brake;
-        if g * o.lot.base() < alpha_rows::deal::MIN_ORDER {
+        let times = mode.times(a.equity);
+        let g = times * o.brake;
+        let own = o.brake * o.lot.base();
+        let walked = o.lot.walk.is_some();
+        let order = if walked {
+            g * o.lot.base()
+        } else {
+            times.min(1.0) * own
+        };
+        if order < alpha_rows::deal::MIN_ORDER {
             continue;
         }
-        let (size, pieces) = o.lot.larger(g, f64::INFINITY, false);
+        let (size, pieces) = if walked {
+            o.lot.larger(g, f64::INFINITY, false)
+        } else {
+            (order, o.lot.pieces(order, false))
+        };
+        a.m.held += u32::from(!walked && times > 1.0 + 1e-9);
         a.m.lots += 1;
         a.m.asked += g * o.lot.base();
         a.m.sent += size;
-        if g > MEASURED + 1e-9 {
+        if walked && g > MEASURED + 1e-9 {
             a.m.clamped += 1;
         }
         let pnl: f64 = pieces.iter().map(|p| p.pnl).sum();
@@ -251,12 +271,12 @@ fn walks(tables: &[String]) -> Result<Walks> {
     Ok(out)
 }
 
-/// The walk of the stored send nearest to the lot's, of the same stream where one is as near.
+/// The walk of the stored send of the lot's own stream nearest to it: another stream's order on the same stick is another order.
 fn walk_of(w: &Walks, l: &Lot) -> Option<Walk> {
     let v = w.get(&(l.coin.clone(), l.sd, l.grid))?;
     v.iter()
-        .filter(|x| (x.0 - l.send).abs() <= NEAR_MS)
-        .min_by_key(|x| ((x.0 - l.send).abs(), x.1 != l.stream))
+        .filter(|x| x.1 == l.stream && (x.0 - l.send).abs() <= NEAR_MS)
+        .min_by_key(|x| (x.0 - l.send).abs())
         .map(|x| x.2.clone())
 }
 
@@ -323,14 +343,34 @@ fn opens<'a>(g: &Ground, row: &Spec, mine: &[&'a Lot]) -> Result<Vec<Vec<Open<'a
     Ok(out)
 }
 
-/// The windows of one arm: per mode, every start day on every grid (the grids of one start side by side).
-fn arm(g: &Ground, row: &Spec, set: &[&Lot], first: i64, last: i64) -> Result<Vec<Vec<Month>>> {
+/// The calendar months inside `first..=last`: (`YYYY-MM`, first day, day past it).
+fn calendar(first: i64, last: i64) -> Vec<(String, i64, i64)> {
+    let mut out: Vec<(String, i64, i64)> = Vec::new();
+    for d in first..=last {
+        let month: String = date_of_day(d).chars().take(7).collect();
+        match out.last_mut() {
+            Some(x) if x.0 == month => x.2 = d + 1,
+            _ => out.push((month, d, d + 1)),
+        }
+    }
+    out
+}
+
+/// Every 30-day window: (first day, day past it).
+fn windows(first: i64, last: i64) -> Vec<(i64, i64)> {
+    (first..=(last - WINDOW + 1).max(first))
+        .map(|d| (d, d + WINDOW))
+        .collect()
+}
+
+/// The spans of one arm: per mode, every span on every grid (the grids of one span side by side).
+fn arm(g: &Ground, row: &Spec, set: &[&Lot], spans: &[(i64, i64)]) -> Result<Vec<Vec<Month>>> {
     let mut out = vec![Vec::new(); MODES.len()];
-    for start in first..=(last - WINDOW + 1).max(first) {
+    for &(from, to) in spans {
         let mine: Vec<&Lot> = set
             .iter()
             .copied()
-            .filter(|l| (start..start + WINDOW).contains(&day(l.send)))
+            .filter(|l| (from..to).contains(&day(l.send)))
             .collect();
         for grid in opens(g, row, &mine)? {
             for (mode, into) in MODES.iter().zip(&mut out) {
@@ -370,6 +410,54 @@ fn year(g: &Ground, row: &Spec, set: &[&Lot], who: &str) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// The 5 % and 95 % of a share of windows when the year is drawn again from pieces of 30 start days (`by_day` = the share of
+/// each start day's four grids).
+fn band(by_day: &[f64]) -> (f64, f64) {
+    let n = by_day.len();
+    let mut rng = Rng::new(1);
+    let mut shares: Vec<f64> = (0..DRAWS)
+        .map(|_| {
+            let (mut sum, mut took) = (0.0, 0usize);
+            while took < n {
+                let from = rng.below(n);
+                for k in 0..PIECE.min(n - took) {
+                    sum += by_day.get((from + k) % n).copied().unwrap_or(0.0);
+                    took += 1;
+                }
+            }
+            sum / f64::from(u32::try_from(n.max(1)).unwrap_or(1))
+        })
+        .collect();
+    shares.sort_by(f64::total_cmp);
+    (at(&shares, 0.05), at(&shares, 0.95))
+}
+
+/// Per sum: the share of windows that made it, its band, the calendar months that made it (mean of four grids), those of
+/// September - December.
+fn sums(out: &mut String, who: &str, windows: &[Month], months: &[Month], names: &[String]) {
+    let usd: Vec<(&str, f64)> = names
+        .iter()
+        .zip(months.chunks(GRIDS.len()))
+        .map(|(n, m)| (n.as_str(), m.iter().map(|x| x.usd).sum::<f64>() / 4.0))
+        .collect();
+    let list: Vec<String> = usd.iter().map(|x| format!("{:.0}", x.1)).collect();
+    for s in SUMS {
+        let by_day: Vec<f64> = windows
+            .chunks(GRIDS.len())
+            .map(|d| share(d, |x| x.usd >= s))
+            .collect();
+        let (lo, hi) = band(&by_day);
+        let made = usd.iter().filter(|x| x.1 >= s).count();
+        let late = usd.iter().filter(|x| x.0 >= "2026-09" && x.1 >= s).count();
+        let _ = writeln!(
+            out,
+            "{who}\t{s:.0}\t{:.1}\t{lo:.0}\t{hi:.0}\t{made}\t{late}\t{}",
+            share(windows, |x| x.usd >= s),
+            list.join(",")
+        );
+    }
 }
 
 /// The value at share `q` of the sorted values, the nearest rank.
@@ -496,16 +584,22 @@ pub fn run(a: &[String]) -> Result<()> {
             jobs.push((base, *set, row, g));
         }
     }
+    let spans = windows(first, last);
+    let calendar = calendar(first, last);
+    let names: Vec<String> = calendar.iter().map(|x| x.0.clone()).collect();
+    let by_month: Vec<(i64, i64)> = calendar.iter().map(|x| (x.1, x.2)).collect();
     let mut results = Vec::new();
     for chunk in jobs.chunks(threads.max(1)) {
         std::thread::scope(|s| -> Result<()> {
             let running: Vec<_> = chunk
                 .iter()
                 .map(|(base, set, row, g)| {
+                    let (spans, by_month) = (&spans, &by_month);
                     s.spawn(move || {
                         let sets = g.candidates(row)?;
                         let lots = sets.first().context("no candidates")?;
-                        anyhow::Ok((base, set, arm(g, row, lots, first, last)?))
+                        let windows = arm(g, row, lots, spans)?;
+                        anyhow::Ok((base, set, windows, arm(g, row, lots, by_month)?))
                     })
                 })
                 .collect();
@@ -513,8 +607,8 @@ pub fn run(a: &[String]) -> Result<()> {
                 let Ok(done) = r.join() else {
                     bail!("a window's thread failed");
                 };
-                let (base, set, months) = done?;
-                results.push((format!("{base}\t{set}"), months));
+                let (base, set, windows, months) = done?;
+                results.push((format!("{base}\t{set}"), windows, months));
             }
             Ok(())
         })?;
@@ -524,12 +618,19 @@ pub fn run(a: &[String]) -> Result<()> {
         let _ = write!(text, "\tge_{s:.0}");
     }
     text.push('\n');
-    for (who, months) in &results {
-        for (mode, m) in MODES.iter().zip(months) {
-            line(&mut text, &format!("{who}\t{}", mode.name()), m, first);
+    let mut by_sum =
+        "base\tset\tmode\tsum\tshare_pct\tband5\tband95\tmonths_of_11\tsep_dec_of_4\tmonth_usd\n"
+            .to_owned();
+    for (who, windows, months) in &results {
+        for ((mode, w), m) in MODES.iter().zip(windows).zip(months) {
+            let who = format!("{who}\t{}", mode.name());
+            line(&mut text, &who, w, first);
+            sums(&mut by_sum, &who, w, m, &names);
         }
     }
     std::fs::write(out, text).with_context(|| out.clone())?;
+    let beside = format!("{out}.sums.tsv");
+    std::fs::write(&beside, by_sum).with_context(|| beside.clone())?;
     // the control: the year on one deposit (`fixed x1` is the row's own)
     for (base, set, row, g) in &jobs {
         let sets = g.candidates(row)?;

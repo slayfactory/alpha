@@ -1,40 +1,40 @@
 stop v4: walk found for 9134 of 9154 lots
-stop c: walk found for 11036 of 20493 lots
+stop c: walk found for 9134 of 20493 lots
 stop6 v4: walk found for 9428 of 9517 lots
-stop6 c: walk found for 11394 of 22308 lots
-year	stop	v4	fixed x0.7	2037
-year	stop	v4	fixed x1	2903
-year	stop	v4	fixed x1.5	3762
-year	stop	v4	fixed x2	4511
-year	stop	v4	fixed x3	5481
-year	stop	v4	fixed x4	6055
+stop6 c: walk found for 9428 of 22308 lots
+year	stop	v4	fixed x0.7	2003
+year	stop	v4	fixed x1	2855
+year	stop	v4	fixed x1.5	3700
+year	stop	v4	fixed x2	4442
+year	stop	v4	fixed x3	5409
+year	stop	v4	fixed x4	5975
 prints	stop	v4	x1	lots whole 80 %	$ filled 100 %	of 9134
 prints	stop	v4	x2	lots whole 69 %	$ filled 88 %	of 9134
 prints	stop	v4	x4	lots whole 59 %	$ filled 76 %	of 9134
-year	stop	c	fixed x0.7	4119
-year	stop	c	fixed x1	5878
-year	stop	c	fixed x1.5	7819
-year	stop	c	fixed x2	8576
-year	stop	c	fixed x3	8805
-year	stop	c	fixed x4	8674
-prints	stop	c	x1	lots whole 80 %	$ filled 100 %	of 10904
-prints	stop	c	x2	lots whole 69 %	$ filled 88 %	of 10904
-prints	stop	c	x4	lots whole 59 %	$ filled 76 %	of 10904
+year	stop	c	fixed x0.7	4080
+year	stop	c	fixed x1	5826
+year	stop	c	fixed x1.5	6546
+year	stop	c	fixed x2	7147
+year	stop	c	fixed x3	7898
+year	stop	c	fixed x4	8285
+prints	stop	c	x1	lots whole 80 %	$ filled 100 %	of 9134
+prints	stop	c	x2	lots whole 69 %	$ filled 88 %	of 9134
+prints	stop	c	x4	lots whole 59 %	$ filled 76 %	of 9134
 year	stop6	v4	fixed x0.7	3530
 year	stop6	v4	fixed x1	5038
 year	stop6	v4	fixed x1.5	6610
-year	stop6	v4	fixed x2	8011
-year	stop6	v4	fixed x3	10045
-year	stop6	v4	fixed x4	11504
+year	stop6	v4	fixed x2	8012
+year	stop6	v4	fixed x3	10047
+year	stop6	v4	fixed x4	11508
 prints	stop6	v4	x1	lots whole 78 %	$ filled 100 %	of 9428
 prints	stop6	v4	x2	lots whole 67 %	$ filled 87 %	of 9428
 prints	stop6	v4	x4	lots whole 56 %	$ filled 75 %	of 9428
-year	stop6	c	fixed x0.7	6370
-year	stop6	c	fixed x1	9096
-year	stop6	c	fixed x1.5	12246
-year	stop6	c	fixed x2	13572
-year	stop6	c	fixed x3	14511
-year	stop6	c	fixed x4	14941
-prints	stop6	c	x1	lots whole 78 %	$ filled 100 %	of 11290
-prints	stop6	c	x2	lots whole 68 %	$ filled 87 %	of 11290
-prints	stop6	c	x4	lots whole 56 %	$ filled 75 %	of 11290
+year	stop6	c	fixed x0.7	6369
+year	stop6	c	fixed x1	9095
+year	stop6	c	fixed x1.5	10407
+year	stop6	c	fixed x2	11563
+year	stop6	c	fixed x3	13230
+year	stop6	c	fixed x4	14388
+prints	stop6	c	x1	lots whole 78 %	$ filled 100 %	of 9428
+prints	stop6	c	x2	lots whole 67 %	$ filled 87 %	of 9428
+prints	stop6	c	x4	lots whole 56 %	$ filled 75 %	of 9428
