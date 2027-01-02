@@ -902,6 +902,16 @@ impl Disk {
                     "{at_ns}\tposition asked\t{name}\tnot answered: the simulator keeps no account"
                 ))
             }
+            Rec::Group { group, shut, at_ns } => {
+                let said = if shut {
+                    "both lines gone: its coins send nothing"
+                } else {
+                    "a line stands again: its coins are open, each after its own gap"
+                };
+                self.day(at_ns)?
+                    .events
+                    .line(format_args!("{at_ns}\tgroup {group}\t{said}"))
+            }
             Rec::Link { slot, what, at_ns } => {
                 self.totals.lost_links += u64::from(matches!(
                     what,

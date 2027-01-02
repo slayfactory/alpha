@@ -1,5 +1,5 @@
-//! The built program over the made exchange: `lines ours` and `lines full+ours`, a cut line, and the sums of `lines-DATE.tsv`
-//! against the minutes' count of prints.
+//! The built program over the made exchange: `lines ours`, `lines full+ours` and `lines split N`, cut lines, and the sums of
+//! `lines-DATE.tsv` against the minutes' count of prints.
 
 #![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used)]
@@ -159,4 +159,126 @@ fn both_settings_a_cut_line_and_the_sums() {
             assert!((1.0..1.7).contains(&ratio), "{ratio}");
         }
     }
+}
+
+/// A run of the feed alone with `lines split N` over eight coins; `cut` lines are cut half way, the first of them group 0's.
+fn split(groups: usize, cut: usize) {
+    let dir =
+        std::env::temp_dir().join(format!("alpha-split-{}-{groups}-{cut}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (port, made) = mex::start(&dir, 8);
+    // the feed sends a line only what it asked for
+    mex::only_asked(&made);
+    let at = format!("127.0.0.1:{port}");
+    let settings = format!(
+        "max_out_usd 100\napi {at}\nstream {at}\nrest {at}\narchive {at}\nguard /nowhere\nroot_cert cert.der\nlines split {groups}\n"
+    );
+    std::fs::write(dir.join("settings"), settings).unwrap();
+    let said = std::fs::File::create(dir.join("out")).unwrap();
+    let mut child = Command::new(BOT)
+        .args([
+            "run",
+            "--dir",
+            "rec",
+            "--settings",
+            "settings",
+            "--feed-only",
+        ])
+        .current_dir(&dir)
+        .stdout(Stdio::from(said.try_clone().unwrap()))
+        .stderr(said)
+        .spawn()
+        .unwrap();
+    std::thread::sleep(Duration::from_secs(8));
+    for _ in 0..cut {
+        mex::cut_first(&made);
+    }
+    std::thread::sleep(Duration::from_secs(6));
+    // SAFETY: the signal goes to our own child, not yet waited for.
+    unsafe { libc::kill(i32::try_from(child.id()).unwrap(), libc::SIGTERM) };
+    let ended = child.wait().unwrap();
+    let out = std::fs::read_to_string(dir.join("out")).unwrap();
+    assert!(ended.success(), "{out}");
+    let rec = dir.join("rec");
+
+    // every coin has its group, the busiest spread first
+    let dealt = std::fs::read_to_string(rec.join("groups.tsv")).unwrap();
+    let group_of: std::collections::BTreeMap<&str, &str> = dealt
+        .lines()
+        .skip(1)
+        .map(|l| {
+            let mut f = l.split('\t');
+            (f.next().unwrap(), f.next().unwrap())
+        })
+        .collect();
+    assert_eq!(group_of.len(), 8, "{dealt}");
+    assert_eq!(
+        (group_of["C000USDT"], group_of["C001USDT"]),
+        ("0", "1"),
+        "{dealt}"
+    );
+
+    let written = rows(&rec, "lines-");
+    let mut lines = std::collections::BTreeSet::new();
+    let mut share = std::collections::BTreeMap::<(String, String), f64>::new();
+    let mut first = 0;
+    for r in &written {
+        let slot: usize = r[1].parse().unwrap();
+        assert_eq!(r[2], format!("g{}", slot / 2), "{r:?}");
+        lines.insert(slot);
+        *share.entry((r[0].clone(), r[2].clone())).or_default() += r[6].parse::<f64>().unwrap();
+        first += r[5].parse::<u64>().unwrap();
+    }
+    assert_eq!(
+        lines.into_iter().collect::<Vec<_>>(),
+        (0..2 * groups).collect::<Vec<_>>()
+    );
+    // `first_share` is within the group
+    for (at, s) in share {
+        assert!(s == 0.0 || (s - 1.0).abs() < 0.002, "{at:?}: {s}");
+    }
+    let minutes: u64 = rows(&rec, "minutes-")
+        .iter()
+        .map(|r| r[1].parse::<u64>().unwrap())
+        .sum();
+    assert_eq!(first, minutes, "{out}");
+    assert!(first > 300, "{first}");
+    let events: String = std::fs::read_dir(&rec)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with("events-"))
+        .map(|e| std::fs::read_to_string(e.path()).unwrap())
+        .collect();
+    let lost: Vec<String> = rows(&rec, "missing-")
+        .iter()
+        .map(|r| r[1].clone())
+        .collect();
+    if cut < 2 {
+        assert!(lost.is_empty(), "{lost:?}\n{events}");
+        assert!(!events.contains("\tgroup "), "{events}");
+    } else {
+        // only the coins of the cut group lost anything, and they alone were shut
+        assert!(!lost.is_empty(), "{events}");
+        assert!(lost.iter().all(|c| group_of[c.as_str()] == "0"), "{lost:?}");
+        assert!(events.contains("\tgroup 0\tboth lines gone"), "{events}");
+        assert!(
+            events.contains("\tgroup 0\ta line stands again"),
+            "{events}"
+        );
+        assert!(!events.contains("\tgroup 1\t"), "{events}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_split_of_two_and_of_four_hears_every_print_once() {
+    split(2, 0);
+    split(4, 0);
+}
+
+#[test]
+fn a_split_loses_nothing_with_one_line_cut_and_shuts_one_group_with_both() {
+    split(2, 1);
+    split(2, 2);
 }

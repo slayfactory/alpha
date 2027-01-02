@@ -97,7 +97,7 @@ fn frames(first: u64, n: u64) -> (Vec<u8>, u64) {
 
 #[test]
 fn a_turn_of_the_feed_allocates_nothing() {
-    run(NoCore, None);
+    run(NoCore, None, false);
 }
 
 #[test]
@@ -107,7 +107,18 @@ fn a_turn_with_the_core_and_the_simulator_allocates_nothing() {
         let rules = Rules::new(10_000, 100_000_000, 500_000_000, true, false, Some(10_000));
         core.rules(alpha_bot::types::Coin(c as u16), rules, false);
     }
-    run(core, None);
+    run(core, None, false);
+}
+
+/// `lines split N`: a group's line is read and counted within its group; at the end it is lost with no twin, which shuts its coins.
+#[test]
+fn a_turn_of_a_split_allocates_nothing() {
+    let mut core = Dry::new(COINS, Default::default(), None);
+    for c in 0..COINS {
+        let rules = Rules::new(10_000, 100_000_000, 500_000_000, true, false, Some(10_000));
+        core.rules(alpha_bot::types::Coin(c as u16), rules, false);
+    }
+    run(core, None, true);
 }
 
 /// The dry run as it runs: the delay line, with a coin's gaps holding it.
@@ -120,10 +131,10 @@ fn a_turn_with_the_delay_line_allocates_nothing() {
     }
     let mut line = Line::new(20, 1 << 15);
     line.gap_ns = 200_000_000;
-    run(core, Some(line));
+    run(core, Some(line), false);
 }
 
-fn run<C: LiveCore>(core: C, line: Option<Line>) {
+fn run<C: LiveCore>(core: C, line: Option<Line>, split: bool) {
     let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
     let der = cert.cert.der().clone();
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(cert.key_pair.serialize_der()));
@@ -174,7 +185,11 @@ fn run<C: LiveCore>(core: C, line: Option<Line>) {
     let shared = Arc::new(Shared::default());
     let (producer, mut consumer) = ring::<Rec>(1 << 17);
     let (cmds, rx) = sync_channel(4);
-    let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, 1, false);
+    let conns = if split { 2 } else { 1 };
+    let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, conns, false);
+    if split {
+        engine = engine.with_split((0..COINS).map(|c| (c as u16, 0)));
+    }
     if let Some(line) = line {
         engine = engine.with_line(line);
     }
@@ -217,4 +232,15 @@ fn run<C: LiveCore>(core: C, line: Option<Line>) {
     assert_eq!(shared.ring_lost.load(Relaxed), 0);
     drop(go);
     serve.join().unwrap();
+    if split {
+        // not counted: the lost connection's error allocates its words, with a split or without
+        let started = Instant::now();
+        while shared.want.load(Relaxed) == 0 && started.elapsed() < Duration::from_secs(5) {
+            engine.step();
+        }
+        engine.step();
+        let shut = std::iter::from_fn(|| consumer.pop())
+            .filter(|r| matches!(r, Rec::Group { shut: true, .. }));
+        assert_eq!(shut.count(), 1);
+    }
 }

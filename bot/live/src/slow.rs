@@ -11,6 +11,7 @@ use crate::clock::DAY_MS;
 use crate::conn::Conn;
 use crate::disk::Word;
 use crate::engine::{Cmd, Shared};
+use crate::groups::Groups;
 use crate::http::Client;
 use crate::lines::Socket;
 use crate::pack;
@@ -21,6 +22,7 @@ use alpha_bot::types::{left_out, usd_of, Px, Qty, Usd, E8};
 use std::cell::Cell;
 use std::collections::{BTreeSet, HashMap};
 use std::io;
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Sender, SyncSender};
@@ -200,20 +202,35 @@ pub fn every(table: &[Contract]) -> Vec<String> {
     table.iter().map(|c| c.name.clone()).collect()
 }
 
-/// A connection with the raw-trade stream of every name, ready to be read.
-pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
+/// The trades of each symbol in the exchange's last 24 h: one request.
+pub fn day_trades(address: &Address) -> io::Result<HashMap<String, u64>> {
+    trades_of(&address.rest()?.ok("/fapi/v1/ticker/24hr")?)
+}
+
+fn trades_of(body: &[u8]) -> io::Result<HashMap<String, u64>> {
+    let v: serde_json::Value = serde_json::from_slice(body)?;
+    Ok(v.as_array()
+        .ok_or_else(|| io::Error::other("the day's counts are not a list"))?
+        .iter()
+        .filter_map(|p| Some((p["symbol"].as_str()?.to_string(), p["count"].as_u64()?)))
+        .collect())
+}
+
+/// A connection with the raw-trade stream of every name, ready to be read; not to the address `not` while there is another.
+pub fn link(address: &Address, names: &[String], not: Option<SocketAddr>) -> io::Result<Box<Conn>> {
     if names.len() > MAX_STREAMS {
         return Err(io::Error::other(format!(
             "{} coins do not fit one connection of {MAX_STREAMS} streams: split them",
             names.len()
         )));
     }
-    let mut conn = Box::new(Conn::open(
+    let mut conn = Box::new(Conn::open_apart(
         &address.stream.0,
         address.stream.1,
         "/public/stream",
         address.tls.clone(),
         true,
+        not,
     )?);
     subscribe(&mut conn, names)?;
     Ok(conn)
@@ -305,7 +322,11 @@ pub struct Slow {
     pub names: Vec<String>,
     /// `lines full+ours`: what the first connection asks for instead ([`every`]).
     pub full: Option<Vec<String>>,
+    /// `lines split N`: each coin's group; connections `2 g` and `2 g + 1` ask for the names of group `g`.
+    pub split: Option<Groups>,
     pub conns: usize,
+    /// The address each slot's newest connection stands on.
+    pub peers: Vec<Option<SocketAddr>>,
     pub shared: Arc<Shared>,
     pub cmds: SyncSender<Cmd>,
     pub disk_names: Sender<Word>,
@@ -324,10 +345,35 @@ impl Slow {
         all & !u32::from(self.full.is_some())
     }
 
-    fn open(&self, slot: usize) -> bool {
+    /// The slots to make anew when ours change from `old` to `new`: of a split only the groups that differ.
+    fn changed(&self, old: &[String], new: &[String]) -> u32 {
+        let Some(groups) = &self.split else {
+            return if old == new { 0 } else { self.ours_slots() };
+        };
+        (0..self.conns / 2).fold(0, |slots, g| {
+            let group = g as u8;
+            if groups.pick(old, group) == groups.pick(new, group) {
+                slots
+            } else {
+                slots | 0b11 << (2 * g)
+            }
+        })
+    }
+
+    fn open(&mut self, slot: usize) -> bool {
+        let group = self
+            .split
+            .as_ref()
+            .map(|g| g.pick(&self.names, (slot / 2) as u8));
         let full = self.full.as_ref().filter(|_| slot == 0);
-        match link(&self.address, full.unwrap_or(&self.names)) {
+        let names = group.as_ref().or(full).unwrap_or(&self.names);
+        // a group's two lines on two addresses
+        let twin = group.as_ref().and_then(|_| *self.peers.get(slot ^ 1)?);
+        match link(&self.address, names, twin) {
             Ok(conn) => {
+                if let Some(peer) = self.peers.get_mut(slot) {
+                    *peer = Some(conn.peer());
+                }
                 // before the first thread has the line: the disk thread knows it by the first second written of it
                 match conn.second() {
                     Ok(sock) => {
@@ -397,7 +443,7 @@ impl Slow {
                 return 0;
             }
         };
-        let (added, changed, names, all, foreign) = match self.contracts.lock() {
+        let (added, changed, names, all, (foreign, dealt)) = match self.contracts.lock() {
             Ok(mut table) => {
                 let (added, changed) = relist(&mut table, new);
                 let first_new = table.len() - added.len();
@@ -408,7 +454,16 @@ impl Slow {
                     .map(|(i, _)| i)
                     .collect();
                 let all = self.full.as_ref().map(|_| every(&table));
-                (added, changed, heard(&table), all, foreign)
+                let dealt: Vec<(u16, u8)> = match self.split.as_mut() {
+                    // not in the day's counts yet: to the lightest group
+                    Some(g) => (0u16..)
+                        .zip(table.iter())
+                        .skip(first_new)
+                        .map(|(i, c)| (i, g.add(&c.name, 0)))
+                        .collect(),
+                    None => Vec::new(),
+                };
+                (added, changed, heard(&table), all, (foreign, dealt))
             }
             Err(_) => return 0,
         };
@@ -423,14 +478,15 @@ impl Slow {
                 let _ = self.cmds.send(Cmd::Foreign(alpha_bot::types::Coin(coin)));
             }
         }
+        for (coin, group) in dealt {
+            let coin = alpha_bot::types::Coin(coin);
+            let _ = self.cmds.send(Cmd::Group { coin, group });
+        }
         if changed {
             // after the new coins have their places
             self.shared.listed.fetch_add(1, Relaxed);
         }
-        let mut renew = 0;
-        if names != self.names {
-            renew |= self.ours_slots();
-        }
+        let mut renew = self.changed(&self.names, &names);
         self.names = names;
         if all != self.full {
             renew |= 1;
@@ -464,10 +520,10 @@ impl Slow {
     }
 
     /// Lays the list beside the coin table: the first thread is told of each coin that changed, and a coin that holds nothing
-    /// of ours leaves the feed or comes back to it. `true` = the connections have other names to ask for.
-    fn settle(&mut self) -> bool {
+    /// of ours leaves the feed or comes back to it. Gives the slots that have other names to ask for.
+    fn settle(&mut self) -> u32 {
         let Some(q) = self.quiet.as_mut() else {
-            return false;
+            return 0;
         };
         let freed = self
             .shared
@@ -499,14 +555,14 @@ impl Slow {
                 }
                 heard(&table)
             }
-            Err(_) => return false,
+            Err(_) => return 0,
         };
         for (coin, out) in tell {
             let coin = alpha_bot::types::Coin(coin);
             let _ = self.cmds.send(Cmd::Out { coin, out });
         }
         if moved.is_empty() {
-            return false;
+            return 0;
         }
         // a day's count of a coin heard only in part is not whole; the words stand at the head of each new day's file
         let _ = self.disk_names.send(Word::Pool {
@@ -515,9 +571,9 @@ impl Slow {
         });
         // the past's thread gives the rules anew
         self.shared.listed.fetch_add(1, Relaxed);
-        let changed = names != self.names;
+        let renew = self.changed(&self.names, &names);
         self.names = names;
-        changed
+        renew
     }
 
     /// A coin that wakes comes back at once: the left-out coins' prices, every 10 s.
@@ -648,9 +704,7 @@ impl Slow {
             }
             self.wake();
             // the living list changes what is ours: the full line's list stands
-            if self.settle() {
-                anew |= self.ours_slots();
-            }
+            anew |= self.settle();
             if anew != 0 {
                 self.shared.want.fetch_or(anew, Relaxed);
             }
@@ -793,6 +847,8 @@ mod tests {
             address,
             names: super::heard(&contracts),
             full: None,
+            split: None,
+            peers: vec![None; 2],
             contracts: Arc::new(Mutex::new(contracts)),
             conns: 2,
             shared,
@@ -826,11 +882,11 @@ mod tests {
     fn a_coin_with_a_lot_stays_in_the_feed_until_it_holds_nothing() {
         let (mut slow, rx, _) = with_list("held", &[0], &["AUSDT"]);
         assert_eq!(slow.names, ["AUSDT", "BUSDT"]);
-        assert!(!slow.settle());
+        assert_eq!(slow.settle(), 0);
         assert_eq!(told(&rx), [(0, true)], "no new entry from now on");
-        assert!(!slow.settle() && slow.names.len() == 2);
+        assert!(slow.settle() == 0 && slow.names.len() == 2);
         slow.shared.freed.lock().unwrap().push(0);
-        assert!(slow.settle());
+        assert_eq!(slow.settle(), 0b11);
         assert_eq!(slow.names, ["BUSDT"]);
     }
 
@@ -842,7 +898,7 @@ mod tests {
         assert_eq!(told(&rx), [(0, true)]);
         write_list(&file, 0, &[]);
         slow.take_list();
-        assert!(slow.settle());
+        assert_eq!(slow.settle(), 0b11);
         assert_eq!((slow.names.len(), told(&rx)), (2, vec![(0, false)]));
         assert!(!slow.contracts.lock().unwrap()[0].out);
     }
@@ -857,7 +913,28 @@ mod tests {
         slow.wake();
         let q = slow.quiet.as_ref().unwrap();
         assert!(q.pool.failed == 1 && q.pool.out("AUSDT"));
-        assert!(!slow.settle() && slow.names == ["BUSDT"]);
+        assert!(slow.settle() == 0 && slow.names == ["BUSDT"]);
+    }
+
+    #[test]
+    fn of_a_split_only_the_group_that_changed_is_made_anew() {
+        let (mut slow, _rx, _) = with_list("split", &[], &[]);
+        slow.conns = 4;
+        slow.split = Some(Groups::deal(
+            2,
+            vec![("AUSDT".into(), 2), ("BUSDT".into(), 1)],
+        ));
+        let names = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let both = names(&["AUSDT", "BUSDT"]);
+        assert_eq!(slow.changed(&both, &both), 0);
+        assert_eq!(slow.changed(&both, &names(&["BUSDT"])), 0b0011);
+        assert_eq!(slow.changed(&both, &names(&["AUSDT"])), 0b1100);
+    }
+
+    #[test]
+    fn the_days_counts() {
+        let body = br#"[{"symbol":"AUSDT","count":7,"volume":"1"}]"#;
+        assert_eq!(trades_of(body).unwrap().get("AUSDT"), Some(&7));
     }
 
     #[test]

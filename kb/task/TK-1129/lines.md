@@ -144,3 +144,57 @@ for ours; prints of the rest (and of a coin left out once it holds nothing) are 
 3. Both late, `sock_p99_us` small: the prints were old when they reached the machine — the exchange or the road, not us.
 4. `sock_p99_us` near the lateness: they waited in our socket — our own thread or core (`minutes-DATE.tsv`, `own`).
 5. `ooo` above 0 or `rcv_space` fallen: a lost segment or a full window held what came after; `prints` far over usual: a burst.
+
+## 5. `lines split 2 | split 4`: our coins parted by load, each group on two connections
+
+Owner: «Глянь сколько всего мы лишнего слушаем и сколько сделок поверх целевых мы собрали в момент супер бекпрешура на 66мс» ·
+«Ну то есть дохуя лишнего слушае и из за этого в тч бекпреша был» · «Надо просчитать риски роста бекпрешура и других метрик
+расширяющих ртт и как их либо избежать либо частично нивелировать хотяб».
+
+**Why** (measured on the live machine, night of 1 - 2 January 2027, build `fab8f4f72`, `lines full+ours`, `lines-2027-01-01.tsv`;
+the coordinator's reading): seconds in which the worse line is over 16 ms at the middle:
+
+| prints a second on `full` | seconds | late on `full`, ms | late on `ours`, ms |
+|---|---|---|---|
+| under 15 000 | | 37 | 27 (no gain) |
+| 15 000 - 30 000 | 38 | 216 | 117 |
+| over 30 000 | 15 | 185 | 132 |
+
+`ours` was the quicker in 44 of 53. Sockets were read in time (`sock` p99 under 0.3 ms), no segment out of order in the log,
+Amazon's allowance counters did not move in the storm of 22:42:56 UTC. So lateness grows with a connection's own bytes; the probe
+of § 3 (bursts up to 19 thousand) did not meet such seconds.
+
+**The setting** (`lines ours` or absent and `lines full+ours` are as before): `lines split N`, N = 2 or 4, makes 2 N connections
+(`--conns` is not read) and no `full` line. Lines `2 g` and `2 g + 1` carry group `g`, on two different addresses of the name.
+
+- **The groups:** our coins by their trades in the exchange's last 24 h (`/fapi/v1/ticker/24hr`, `count`, one request at the
+  start; a failed request stops the start), the busiest first, each to the group with the least so far (then the fewest coins,
+  the lowest number). The dealing is printed and written to `DIR/groups.tsv` anew at each start. A new listing goes to the
+  lightest group. A coin left out now has its group for when it wakes.
+- **Prints:** the first copy wins; ids and holes per coin as before. A lost line is renewed alone while its twin goes on. A change
+  of the list renews only the two lines of the group that changed.
+- **Both lines of a group gone:** its coins may not send (the same mark as a missing id), `group g both lines gone` in the events
+  log. The other groups go on. When one line stands again they are open, and a coin whose ids jumped is shut by its gap and, not
+  filled in 2 s, blind for a warm-up, as after any lost print.
+- **Entries «news over 16 ms late»:** judged per print by the first copy's age, as before; no line's state enters it.
+- **Silence:** 15 s per line (that line alone is replaced); 5 s on all lines = deaf. The core's 1 s rule (16A.13: sell all) needs
+  silence of every coin, so one dead group does not set it off: **its open lots are not sold**, they keep their stops at the
+  exchange, and our own exits hear nothing until a line stands.
+
+**What the `full` line gave beside its log rows.** Its prints outside our coins were dropped on the first thread before anything
+else, so nothing but `lines-DATE.tsv` ever saw them:
+
+| what | where it comes from under a split |
+|---|---|
+| the day's own count of price steps | the disk thread, from the first copy of each of our prints, whichever line brought it |
+| the clock's gate (the quickest print of the minute, the guard of entries) | the same first copies; the safety program reads no prints |
+| the living list of left-out coins | its file and the REST prices of the sleeping coins every 10 s; no line |
+| lost: `prints` and `bytes` of the contracts outside our coins | nowhere; for the market's whole flow use the public archive |
+
+**The log:** `listen` reads `g0` … `g3`; `first_share` is within the group.
+
+**Reading rule for the first storms (set before them).** A second counts when `first` summed over all lines is over 15 000 (our
+coins only, some 0.8 - 0.9 of what `full` counted). For each group take the smaller `late_p50_ms` of its two lines, weigh the groups
+by their `first`. **The split pays if the middle second of these is under 117 ms (15 - 30 thousand) and 132 ms (over 30
+thousand)**, what `ours` gave tonight; not under = the bytes of one connection are not what is late, and the next look is the
+exchange's side (`E - T`) and `ooo` / `rcv_space`.
