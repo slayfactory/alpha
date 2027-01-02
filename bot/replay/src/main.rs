@@ -672,9 +672,14 @@ fn dummies_day(f: &Flags) -> Result<()> {
     // no dummy sent: no prints kept
     let mut prints = read(format!("dummy-prints-{date}.tsv")).unwrap_or_default();
     prints += &read(format!("trigger-prints-{date}.tsv")).unwrap_or_default();
-    // the real account's folder has no sends- file: its prints are the dummies' own
-    prints += &read(format!("sends-{date}.tsv")).unwrap_or_default();
     let orders = texts(many(f, "orders"))?.concat();
+    // a real entry's prints lie in sends-: without them its delay would read 0. The page's copy has no such file.
+    let sends = read(format!("sends-{date}.tsv"));
+    prints += &if orders.is_empty() {
+        sends.unwrap_or_default()
+    } else {
+        sends?
+    };
     let rtt = match many(f, "rtt-ms") {
         [] => None,
         _ => Some(sticks::ns_of_ms(one(f, "rtt-ms")?)? / 1_000),
