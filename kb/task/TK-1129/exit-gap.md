@@ -29,7 +29,8 @@ Engine minus this reader's sale of the same send, every stored 4 ms lot, 1.02 - 
   lots decide nothing about the level of the cost;** the live fills beside the backtest do.
 ## The repair and the corrected year
 The reader's `lim` arm got the engine minus `ctl-walk` (our own closing) on top of its limit stop: the limit counted twice. `anchor.rs`
-now reads `ctl-lim`. 1.02 - 31.12.2026, one 500 $ deposit: fall % / R:R / $ / lots (modelled; `exit-gap/parts-rows.tsv`, `every-rows.tsv`).
+now reads `ctl-lim`. So of the 902 $ (v4, reader 5517 against 4615) **674 was this
+count, 228 is the engine against the reader** (C: 1132 and 489 of 1621). Of the parts: time +162, real by the spec the book and the print. 1.02 - 31.12.2026, one 500 $ deposit: fall % / R:R / $ / lots (modelled; `exit-gap/parts-rows.tsv`, `every-rows.tsv`).
 
 | base | version 4 | C | C half |
 |---|---|---|---|
@@ -50,7 +51,6 @@ reader's word alone. Without the skip: -922 $ (v4), -1451 (C), falls to 11 %.
 | two halves 250 ms | +26; +5; +7 | +41; +22; +6 | +26; +15; +3 |
 | three thirds 100 ms | +17; +5; +10 | +38; +19; +9 | +27; +14; +9 |
 | parts by the last second's prints | -7; +1; +1 | +11; +7; +0 | +11; +7; +1 |
-
 The main cell passes the registered rule (falls within 0.06) and is worth nothing. The engine's book walk by size over 25 $ is 8 $ a year
 of the colour sales: splitting keeps at most 3 $ of it (size bound).
 ## H-661 when a maker's fill does not pay the walk
