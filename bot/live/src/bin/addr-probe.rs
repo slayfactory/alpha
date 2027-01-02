@@ -293,6 +293,12 @@ fn link_line(line: &str, at: &mut Vec<String>) {
     }
 }
 
+/// (coin, id) -> T and the arrivals by link.
+type Seen = BTreeMap<(u16, u64), (i64, Vec<(usize, i64)>)>;
+
+/// Two addresses and the line number of the first: by hour, (late of the first less the second, the first's share of firsts).
+type Pairs = BTreeMap<(String, String, u32), BTreeMap<String, Vec<(f64, f64)>>>;
+
 /// One print as every link had it: ms after the earliest.
 struct Print {
     /// ns since the first print of the file.
@@ -303,8 +309,7 @@ struct Print {
 
 fn read_prints(input: impl BufRead, out: &mut impl Write) -> Res<(Vec<String>, Vec<Print>)> {
     let mut at = Vec::new();
-    // (coin, id) -> T and the arrivals by link
-    let mut seen: BTreeMap<(u16, u64), (i64, Vec<(usize, i64)>)> = BTreeMap::new();
+    let mut seen = Seen::new();
     let mut gaps: Vec<(i64, i64)> = Vec::new();
     for line in input.lines() {
         let line = line?;
@@ -576,23 +581,23 @@ fn read_lines(files: &[String], out: &mut impl Write) -> Res<()> {
                 .insert(l, (col(3).to_string(), late, prints, share));
         }
     }
-    // (address a, address b) -> hour -> (late a - late b, a's share of firsts)
-    let mut pairs: BTreeMap<(String, String), BTreeMap<String, Vec<(f64, f64)>>> = BTreeMap::new();
+    let mut pairs = Pairs::new();
     let (mut both, mut used) = (0u64, 0u64);
     for ((day, time), s) in &seconds {
-        let mut it = s.values();
+        let mut it = s.iter();
         let (Some(a), Some(b)) = (it.next(), it.next()) else {
             continue;
         };
         both += 1;
+        let ((la, a), (lb, b)) = (a, b);
         if a.2 >= 3_000 || b.2 >= 3_000 || a.0 == b.0 {
             continue;
         }
         used += 1;
-        let (a, b) = if a.0 < b.0 { (a, b) } else { (b, a) };
+        let (la, a, b) = if a.0 < b.0 { (*la, a, b) } else { (*lb, b, a) };
         let hour = format!("{day}/{}", time.get(..2).unwrap_or(""));
         pairs
-            .entry((a.0.clone(), b.0.clone()))
+            .entry((a.0.clone(), b.0.clone(), la))
             .or_default()
             .entry(hour)
             .or_default()
@@ -605,11 +610,11 @@ fn read_lines(files: &[String], out: &mut impl Write) -> Res<()> {
     writeln!(
         out,
         "late p50 of the first address less the second's, ms; hours with 300 seconds and more\n\
-         | pair | seconds | q1 | middle | q3 | mean | first's share of firsts | hourly middle: least / most | hours below 0 / above 0 / 0 |"
+         | pair (first's line) | seconds | q1 | middle | q3 | mean | first's share of firsts | hourly middle: least / most | hours below 0 / above 0 / 0 |"
     )?;
     writeln!(out, "|---|---|---|---|---|---|---|---|---|")?;
     let mut hours_out = String::new();
-    for ((a, b), hours) in &pairs {
+    for ((a, b, line), hours) in &pairs {
         let all: Vec<f64> = hours.values().flatten().map(|v| v.0).collect();
         if all.len() < 300 {
             continue;
@@ -633,7 +638,7 @@ fn read_lines(files: &[String], out: &mut impl Write) -> Res<()> {
         let all = sorted(all);
         writeln!(
             out,
-            "| {a} - {b} | {s} | {:.2} | {:.2} | {:.2} | {m_all:.3} | {:.3} | {:.2} / {:.2} | {} / {} / {} |",
+            "| {a} - {b} (line {line}) | {s} | {:.2} | {:.2} | {:.2} | {m_all:.3} | {:.3} | {:.2} / {:.2} | {} / {} / {} |",
             at_pct(&all, 25),
             at_pct(&all, 50),
             at_pct(&all, 75),
@@ -645,7 +650,9 @@ fn read_lines(files: &[String], out: &mut impl Write) -> Res<()> {
             m.iter().filter(|&&v| v == 0.0).count(),
         )?;
         for (h, middle, n) in middles {
-            hours_out.push_str(&format!("{a} - {b} day/hour {h}: {middle:.2} ({n})\n"));
+            hours_out.push_str(&format!(
+                "{a} - {b} (line {line}) day/hour {h}: {middle:.2} ({n})\n"
+            ));
         }
     }
     writeln!(out, "\n{hours_out}")?;
