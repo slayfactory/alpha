@@ -27,5 +27,9 @@ ids_root $t/old $t/ids 2026-10:a:b,2026-11:a:b,2026-12:a:b,2027-01:a:b
 is "$(ls $t/ids | tr '\n' ' ')" "2026-11 2026-12 2027-01 " "ids: held months and the one after; a hole before them stays"
 is "$(cat $t/ids/2027-01/windows.tsv)" "$(printf 'coin\tsym')" "ids: a month of 2027 holds no number"
 rm -rf "$t"
+b=/data/p42-tk599/tick-store; d31=/dev/shm/tk1125-day31/store; d1=/dev/shm/tk1125-day20270101/store; d2=/dev/shm/tk1125-day20270102/store
+is "$(stores_line $b,$d31 $d1)" $b,$d31,$d1 "stores: a second day joins"
+is "$(stores_line $b,$d31,$d1 $d2)" $b,$d1,$d2 "stores: the oldest day goes"
+is "$(stores_line $b,$d31,$d1 $d1)" $b,$d31,$d1 "stores: a day already there"
 [ $bad = 0 ] && echo "days: all cases pass"
 exit $bad

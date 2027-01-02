@@ -35,3 +35,14 @@ ids_root() { # <old root> <out> <blocks>
     fi
   done
 }
+# the page's `--store` list with a new day's store: the stores that are no day of the chain stay, and the last two days' stores
+stores_line() { # <the unit's list> <the new day's store>
+  local s keep=() days=()
+  for s in $(tr ',' ' ' <<<"$1"); do
+    [[ $s != "$2" ]] || continue
+    if [[ $s == */tk1125-day*/store ]]; then days+=("$s"); else keep+=("$s"); fi
+  done
+  days+=("$2")
+  [ ${#days[@]} -le 2 ] || days=("${days[@]: -2}")
+  (IFS=,; s="${keep[*]}"; echo "${s:+$s,}${days[*]}")
+}

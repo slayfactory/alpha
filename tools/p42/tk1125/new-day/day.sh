@@ -33,11 +33,17 @@ step gate run.sh gate
 step merge run.sh merge
 # the minute bars need the merged lots alone: beside the walk
 beside walk run.sh bars bars.sh
-# the versions' table needs the walk and the bars alone: beside the count
-beside count count.sh versions versions.sh
+# beside the count: a day the bot has a record of is compared with it first (TK-1129), and the versions' table then comes after
+# the stage (the memory does not hold all three); any other day the versions' table, which needs the walk and the bars alone
+if [ -s ${LIVE_REC:-/root/bot-page/run/live}/events-$L.log ] || [ -s ${DRY_REC:-/root/tk1129-dry}/events-$L.log ]; then
+  beside count count.sh botday bot_day.sh
+else
+  beside count count.sh versions versions.sh
+fi
 step read read.sh
 step export export.sh
 # the bot's left-out coins, counted on the last new day (TK-1129)
 step quiet quiet.sh
 step stage stage.sh
 say "STAGED: http://5.231.25.224:8090/stage-$L/ ; nothing published"
+step versions versions.sh
