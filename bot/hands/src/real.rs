@@ -10,12 +10,13 @@ use std::time::{Duration, Instant};
 use alpha_bot_net::conn::Conn;
 use alpha_bot_net::http::Client;
 use alpha_bot_net::skew;
+use alpha_bot_wire::codes::OVERLOADED;
 use alpha_bot_wire::recover::{self, KEY_HEADER};
 use alpha_bot_wire::{json, say, Account, Coins};
 use rustls::ClientConfig;
 
 use crate::lane::{self, Lane, FIRST_WAIT_MS};
-use crate::link::{Got, Want};
+use crate::link::{Got, Want, NOT_SENT};
 use crate::state::{self, State};
 
 /// Where the exchange is; the tests give their own.
@@ -210,9 +211,22 @@ fn rest_call(
     };
     let mut unanswered = false;
     for first in [true, false] {
+        // a close is not tried twice: one carried out whose reply was lost would sell again
+        if unanswered && crate::road::is_key(key) {
+            break;
+        }
         if rest.is_none() {
             let (host, port) = &hosts.rest;
             *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();
+        }
+        // a close with no connection, or held too long before it: surely not sent, and said so
+        if crate::road::is_key(key) && (rest.is_none() || queued.elapsed() > crate::road::AGE) {
+            return Ok(Got::Rest {
+                key,
+                post,
+                status: 0,
+                code: NOT_SENT,
+            });
         }
         // stamped once the connection stands: its making is no part of the request's window
         let mut signed = path.as_bytes().to_vec();
@@ -234,7 +248,29 @@ fn rest_call(
         if away_ms(status) > 0 {
             let told = client.retry_after.and_then(|s| i64::try_from(s).ok());
             let told = told.map(|s| s.saturating_mul(1_000));
-            return Err(told.unwrap_or_else(|| away_ms(status)));
+            let ms = told.unwrap_or_else(|| away_ms(status));
+            // 429 / 418 and the overload refuse a request before it is looked at; any other 503 says nothing
+            if crate::road::is_key(key) {
+                let overloaded = i64::from(OVERLOADED);
+                let code = json::parse(&body).and_then(|v| {
+                    let v = v.get(b"code")?;
+                    v.int().or_else(|| v.code().map(i64::from))
+                });
+                let refused = match status {
+                    429 | 418 => Some(NOT_SENT),
+                    503 if code == Some(overloaded) => Some(overloaded),
+                    _ => None,
+                };
+                if let Some(code) = refused {
+                    return Ok(Got::Away {
+                        key,
+                        status,
+                        code,
+                        ms,
+                    });
+                }
+            }
+            return Err(ms);
         }
         let field: &[u8] = if time { b"serverTime" } else { b"code" };
         let code = json::parse(&body)

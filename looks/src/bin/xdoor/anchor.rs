@@ -1,13 +1,10 @@
 //! TK-1129 `kb/task/TK-1129/money-by-ms.md`: the reader's lots by the engine's exits, the critic's way
-//! (`tk1129-critic-2027-01-02-money-by-ms.md`): each lot gets the engine's exit minus the reader's exit of the same send at 4 ms
-//! (`ctl-stored` against `ctl-lim`, the reader's sale with the same limit stop; until `exit-gap.md` it was `ctl-walk`, our own
-//! market sale, and the two rules' difference was added on top of `lim`), the stream's mean where the send has no stored lot; where the stop on the exchange did the
-//! closing, an engine exit over 1 % worse is not applied (that is the engine's own late stop); `every` applies those too, so that
-//! `lim` is the engine's exit on every stored lot (`exit-gap.md`: how much of a year rests on the rule).
+//! (`tk1129-critic-2027-01-02-money-by-ms.md`, `-exit-gap.md`): each lot gets the engine's exit minus the reader's own sale of
+//! the same send by the same rule (`ctl-stored` against `ctl-walk`, our own sale by 9A) at 4 ms, the stream's mean where the
+//! send has no stored lot. What the stop on the exchange changes stays the reader's: where it sold at its level nothing is added,
+//! where it closed the lot lower only a worse difference (`late.rs` `AT_LEVEL`, `BELOW`).
 //!
-//! `xdoor anchor [every] CTL SRC OUT ARM...`: CTL and SRC = money directories with `p*/`; each ARM (`<scenario>-lim-<set>`, its `-own-`
-//! twin beside it) of SRC is written to OUT/p*/ARM. A variant's arm (`<scenario>-<x>-<set>`) takes the base's answer to «did the
-//! stop close it»: `-lim-` against `-own-`.
+//! `xdoor anchor CTL SRC OUT ARM...`: CTL and SRC = money directories with `p*/`; each ARM of SRC is written to OUT/p*/ARM.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -15,14 +12,12 @@ use std::path::{Path, PathBuf};
 use alpha_rows::table::{Lot, Stream, Table};
 use anyhow::{bail, ensure, Context, Result};
 
+use super::late::{AT_LEVEL, BELOW};
 use super::save;
 
 #[cfg(test)]
 #[path = "anchor_tests.rs"]
 mod tests;
-
-/// An engine's exit this much worse than the reader's is its own late stop.
-const LATE_STOP: f64 = -0.01;
 
 /// (stream, grid, coin, side, signal)
 type Send = (u8, u32, String, i8, i64);
@@ -57,8 +52,6 @@ fn send(l: &Lot) -> Send {
 struct Anchor {
     by: HashMap<Send, f64>,
     mean: [f64; 3],
-    /// the engine's difference is applied to every lot, the late stops too
-    every: bool,
 }
 
 impl Anchor {
@@ -83,39 +76,23 @@ impl Anchor {
             by.insert(k.clone(), d);
         }
         let mean = sums.map(|(a, b)| if b > 0.0 { a / b } else { 0.0 });
-        Anchor {
-            by,
-            mean,
-            every: false,
-        }
+        Anchor { by, mean }
     }
 
-    /// The lot by the engine's exit; `closed` = the stop on the exchange did its closing (the base's net differs from its twin's
-    /// with our own sale as the stop).
-    fn apply(&self, l: &mut Lot, closed: bool) {
+    /// The lot by the engine's exit.
+    fn apply(&self, l: &mut Lot) {
         let mean = self.mean.get(usize::from(class(l.stream))).copied();
         let d = self
             .by
             .get(&send(l))
             .copied()
             .unwrap_or_else(|| mean.unwrap_or(0.0));
-        if self.every || !(closed && d < LATE_STOP) {
-            l.limit.net += d;
-        }
+        l.limit.net += match l.market.t {
+            AT_LEVEL => 0.0,
+            BELOW => d.min(0.0),
+            _ => d,
+        };
     }
-}
-
-/// The base arm of `arm` and its twin with our own sale: `<scenario>-lim-<set>` and `<scenario>-own-<set>`.
-fn twins(arm: &str) -> Result<(String, String)> {
-    let mut parts = arm.splitn(3, '-');
-    let (scenario, _, set) = (parts.next(), parts.next(), parts.next());
-    let (scenario, set) = scenario
-        .zip(set)
-        .context("an arm is <scenario>-<x>-<set>")?;
-    Ok((
-        format!("{scenario}-lim-{set}"),
-        format!("{scenario}-own-{set}"),
-    ))
 }
 
 /// The tables of `arm` in every piece of `dir`: (piece, table).
@@ -148,19 +125,12 @@ fn lots(dir: &Path, arm: &str) -> Result<Vec<Lot>> {
         .collect())
 }
 
-/// (stream, grid, coin, side, arrival) of a lot and of its twin.
-fn twin(l: &Lot) -> (u8, u32, String, i8, i64) {
-    (class(l.stream), l.grid, l.coin.clone(), l.sd, l.arrive)
-}
-
 pub fn run(a: &[String]) -> Result<()> {
-    let every = a.first().is_some_and(|x| x == "every");
-    let [ctl, src, out, arms @ ..] = a.get(usize::from(every)..).unwrap_or_default() else {
-        bail!("usage: xdoor anchor [every] CTL SRC OUT ARM...");
+    let [ctl, src, out, arms @ ..] = a else {
+        bail!("usage: xdoor anchor CTL SRC OUT ARM...");
     };
     let (ctl, src) = (Path::new(ctl), Path::new(src));
-    let mut anchor = Anchor::new(&lots(ctl, "ctl-stored-c")?, &lots(ctl, "ctl-lim-c")?);
-    anchor.every = every;
+    let anchor = Anchor::new(&lots(ctl, "ctl-stored-c")?, &lots(ctl, "ctl-walk-c")?);
     println!(
         "sends anchored one by one {}\tstream means, bps: v4 {:.1} s {:.1} c {:.1}",
         anchor.by.len(),
@@ -169,22 +139,9 @@ pub fn run(a: &[String]) -> Result<()> {
         anchor.mean[2] * 1e4
     );
     for arm in arms {
-        let (base, own) = twins(arm)?;
-        let nets = |name: &str| -> Result<HashMap<_, f64>> {
-            Ok(lots(src, name)?
-                .iter()
-                .map(|l| (twin(l), l.limit.net))
-                .collect())
-        };
-        let (base, own) = (nets(&base)?, nets(&own)?);
         for (piece, mut table) in tables(src, arm)? {
             for l in &mut table.lots {
-                let key = twin(l);
-                let closed = match (base.get(&key), own.get(&key)) {
-                    (Some(b), Some(o)) => (b - o).abs() > 1e-9,
-                    _ => false,
-                };
-                anchor.apply(l, closed);
+                anchor.apply(l);
             }
             save(&table, &Path::new(out).join(piece).join(arm))?;
         }

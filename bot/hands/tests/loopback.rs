@@ -682,3 +682,47 @@ fn a_list_asked_again_is_signed_when_it_leaves() {
     );
     made_key::check_rest(&last.1, wall_ms()).expect("the signature");
 }
+
+/// A close answered 429 comes back as surely not carried out, with the exchange's `Retry-After`: as a request with no reply it
+/// would leave the core to ask by its own clock.
+#[test]
+fn a_close_told_to_stay_away_is_told() {
+    let (port, tls) = server(|mut t| {
+        let _ = request(&mut t);
+        let body = r#"{"code":-1003,"msg":"Too many requests."}"#;
+        let n = body.len();
+        let head = "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 3";
+        let _ = write!(t, "{head}\r\nContent-Length: {n}\r\n\r\n{body}");
+        let _ = t.flush();
+        std::thread::sleep(Duration::from_secs(10));
+    });
+    let host = ("127.0.0.1".to_string(), port);
+    let hosts = Hosts {
+        api: host.clone(),
+        stream: host.clone(),
+        rest: host,
+        tls,
+    };
+    let mut m = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    m.signer(Box::leak(Box::new(made_key::account())));
+    let close = Text::new(b"/fapi/v1/order?symbol=BTCUSDT").unwrap();
+    let t = Instant::now();
+    assert!(m.want(Want::Rest {
+        post: true,
+        path: close,
+        key: (1 << 23) | 1,
+        at_ms: wall_ms(),
+        queued: t,
+    }));
+    let mut told = None;
+    while told.is_none() && t.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(5));
+        if let Some(Got::Away {
+            status, code, ms, ..
+        }) = m.got()
+        {
+            told = Some((status, code, ms));
+        }
+    }
+    assert_eq!(told, Some((429, alpha_bot_hands::link::NOT_SENT, 3_000)));
+}

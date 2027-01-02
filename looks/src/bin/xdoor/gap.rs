@@ -28,9 +28,10 @@ const CELL_STICK: u32 = 8704;
 const HOW_STOP: u8 = 4;
 
 /// A price's parts, then the parts of a whole lot; all in $ (engine less reader).
-pub const PARTS: [&str; 9] = [
+pub const PARTS: [&str; 10] = [
     "take",
-    "stop rule",
+    "stop's limit, 9A against 9A",
+    "stop on the exchange",
     "other exit kind",
     "other ms",
     "other print, same ms",
@@ -131,11 +132,13 @@ fn side_prints(tape: &Tape, sold: bool, t: i64) -> Option<(f64, f64)> {
 /// The engine's lot and this reader's two of the same entry.
 pub struct Pair<'a> {
     pub engine: &'a Lot,
-    /// our own market sale at a touch (today's bot), and the limit stop on the exchange
+    /// our own sale by 9A at a touch (no stop on the exchange), and the stop on the exchange
     pub own: &'a Lot,
     pub lim: &'a Lot,
     /// this reader saw the stop touched
     pub touched: bool,
+    /// our own sale met the market at once (the price was two steps over the level)
+    pub own_at_once: bool,
     pub walked: Option<Walked>,
 }
 
@@ -146,8 +149,6 @@ pub struct Split {
     pub engine: f64,
     pub reader: f64,
     pub parts: [f64; PARTS.len()],
-    /// $ the anchor added on top of `lim` for nothing: the reader's two rules of the stop apart
-    pub anchor: f64,
     /// $ of the order that left by the exit, the engine's
     pub rest: f64,
 }
@@ -162,10 +163,9 @@ pub fn split(x: &Pair, size: f64, prints: impl Fn(i64) -> Option<(f64, f64)>) ->
         engine: take_e + rest_e * e.limit.net,
         reader: take_r + rest_r * lim.limit.net,
         rest: rest_e,
-        anchor: rest_e * (lim.limit.net - own.limit.net),
         ..Split::default()
     };
-    let [take, rule, kind, ms, print, walk, charge, rwalk, missing] = &mut out.parts;
+    let [take, rule, exchange, kind, ms, print, walk, charge, rwalk, missing] = &mut out.parts;
     *take = take_e - take_r + (rest_e - rest_r) * lim.limit.net;
     let exit = rest_e * (e.limit.net - lim.limit.net);
     let Some(w) = x.walked else {
@@ -176,9 +176,14 @@ pub fn split(x: &Pair, size: f64, prints: impl Fn(i64) -> Option<(f64, f64)>) ->
         *kind = exit;
         return out;
     }
-    // the market sale against our own market sale; what is left is the two rules of the stop's order
-    let market = rest_e * (e.market.net - own.limit.net);
-    *rule = exit - market;
+    // what the stop on the exchange changes is the reader's alone; the rest is one rule against itself
+    *exchange = rest_e * (own.limit.net - lim.limit.net);
+    let market = rest_e * (e.limit.net - own.limit.net);
+    let stopped = w.how == HOW_STOP;
+    if stopped && !((e.limit.net - e.market.net).abs() < 1e-12 && x.own_at_once) {
+        *rule = market;
+        return out;
+    }
     let sides = prints(e.market.t).zip(prints(own.limit.t));
     let Some(((first_e, last_e), (first_r, _))) = sides else {
         *missing = market;
@@ -239,6 +244,8 @@ pub(super) fn record(
         own: &own,
         lim: &lim,
         touched: sale.touch(e.from, sale.level(), decide).is_some(),
+        own_at_once: own.limit.net
+            >= sale.net(sale.level() + f64::from(e.sd) * 2.0 * sale.step, TAKER) - 1e-12,
         walked: walks.get(&key).copied(),
     };
     let cap = if l.stream == Stream::V4 { 500.0 } else { 300.0 };
@@ -266,7 +273,7 @@ pub(super) fn record(
         "stick"
     };
     let mut line = format!(
-        "{stream}\t{}\t{}\t{}\t{}\t{how}\t{size:.4}\t{spread:.3}\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t{}\t{}\t{}",
+        "{stream}\t{}\t{}\t{}\t{}\t{how}\t{size:.4}\t{spread:.3}\t{:.6}\t{:.6}\t{:.6}\t{}\t{}\t{}",
         l.grid,
         l.coin,
         l.sd,
@@ -274,7 +281,6 @@ pub(super) fn record(
         got.rest,
         got.engine,
         got.reader,
-        got.anchor,
         l.market.t,
         own.limit.t,
         decide,
@@ -304,7 +310,7 @@ pub(super) fn record(
     } else {
         0.0
     };
-    let [_, _, _, _, print, walk, charge, _, _] = got.parts;
+    let [_, _, _, _, _, print, walk, charge, _, _] = got.parts;
     for kept in [walk, print + walk + charge] {
         line.push_str(&format!("\t{:.6}", -filled * kept));
     }
@@ -319,7 +325,7 @@ const MAIN: Maker = Maker {
 };
 /// The order that walks nothing of the book beside ours, $.
 const SMALL: f64 = 25.0;
-const HEAD: usize = 15;
+const HEAD: usize = 14;
 
 /// A lot's line, read back.
 struct Row {
@@ -333,7 +339,6 @@ struct Row {
     rest: f64,
     engine: f64,
     reader: f64,
-    anchor: f64,
     parts: [f64; PARTS.len()],
     ours: f64,
     halves: f64,
@@ -349,7 +354,7 @@ fn row(line: &str) -> Result<Row> {
         f.len() == HEAD + PARTS.len() + 5,
         "not a lot's line: {line}"
     );
-    let [stream, grid, coin, _, fill, how, size, spread, rest, engine, reader, anchor, _, _, _, parts @ ..] =
+    let [stream, grid, coin, _, fill, how, size, spread, rest, engine, reader, _, _, _, parts @ ..] =
         f.as_slice()
     else {
         bail!("a short line: {line}");
@@ -369,7 +374,6 @@ fn row(line: &str) -> Result<Row> {
         rest: rest.parse()?,
         engine: engine.parse()?,
         reader: reader.parse()?,
-        anchor: anchor.parse()?,
         parts: got,
         ours: f.get(HEAD + PARTS.len()).context("short")?.parse()?,
         halves: f.get(HEAD + PARTS.len() + 1).context("short")?.parse()?,
@@ -388,7 +392,6 @@ struct Sum {
     rest: f64,
     engine: f64,
     reader: f64,
-    anchor: f64,
     ours: f64,
     halves: f64,
     thirds: f64,
@@ -404,7 +407,6 @@ impl Sum {
         self.rest += r.rest;
         self.engine += r.engine;
         self.reader += r.reader;
-        self.anchor += r.anchor;
         self.ours += r.ours;
         self.halves += r.halves;
         self.thirds += r.thirds;
@@ -445,7 +447,7 @@ fn span_of(fill: i64) -> &'static str {
     super::span(&day)
 }
 
-/// `set span group lots order$ engine$ reader$ gap$ gap_bps parts... anchor$`: a quarter of the four grids' lots and $.
+/// `set span group lots order$ engine$ reader$ gap$ gap_bps parts... `: a quarter of the four grids' lots and $.
 pub fn sum(files: &[String]) -> Result<()> {
     let mut rows = Vec::new();
     for path in files {
@@ -477,7 +479,7 @@ pub fn sum(files: &[String]) -> Result<()> {
         }
     }
     println!(
-        "set\tspan\tgroup\tlots\torder_usd\tengine_usd\treader_usd\tgap_usd\tgap_bps\t{}\tanchor_extra_usd\tour_size_usd\thalves_usd\tthirds_usd\tmaker_kept_walk_usd\tmaker_kept_sale_usd",
+        "set\tspan\tgroup\tlots\torder_usd\tengine_usd\treader_usd\tgap_usd\tgap_bps\t{}\tour_size_usd\thalves_usd\tthirds_usd\tmaker_kept_walk_usd\tmaker_kept_sale_usd",
         PARTS.join("\t")
     );
     for ((set, span, group), s) in by {
@@ -499,8 +501,7 @@ pub fn sum(files: &[String]) -> Result<()> {
             text.push_str(&format!("\t{:.1}", p / 4.0));
         }
         println!(
-            "{text}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
-            s.anchor / 4.0,
+            "{text}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
             s.ours / 4.0,
             s.halves / 4.0,
             s.thirds / 4.0,

@@ -2,59 +2,52 @@
 id: TK-1129-exit-gap
 type: note
 ---
-# The engine sells worse than the reader: the parts (2.01)
+# The engine against the reader, by parts (2.01)
+Engine minus this reader's sale of the same send, every stored 4 ms lot, 1.02 - 31.12.2026; raw $ of the four grids / 4, no brake
+(modelled, `exit-gap/sum.tsv`). Reader: stop on the exchange paid at its level. Both charge the same fees.
 
-Engine minus this reader's sale of the same send, every stored 4 ms lot, 1.02 - 31.12.2026; $ of the four grids / 4, no brake (modelled,
-`exit-gap/sum.tsv`). Fees: 0 part.
 | part, $ (minus = engine sells worse) | v4 | C | v4 colour | v4 stop | C colour |
 |---|---|---|---|---|---|
-| **whole gap** (bps of lot: -16.8, -15.0, -13.5, stop-limit -49.6, -11.0) | **-1172** | **-2415** | **-465** | **-711** | **-863** |
-| other print in the same ms (engine takes the last, reader the first) | -1440 | -2936 | -155 | -1285 | -264 |
-| the book's price below that print (colour: our size is -8 of it) | -846 | -1792 | -216 | -630 | -434 |
-| the limit at the stop, engine's rule against the reader's | +1278 | +2798 | 0 | +1278 | 0 |
-| reader's walk over consecutive prints | -288 | -588 | -16 | -272 | -21 |
-| no book: the backtest's charge | -114 | -240 | -78 | -36 | -144 |
-| other ms (stops only; colour decision and sale are at the same ms) | +162 | +255 | 0 | +162 | 0 |
-| take filled in one and not in the other | +75 | +81 | 0 | +71 | 0 |
-| unexplained (no engine row, other exit kind) | -1 | +8 | 0 | -1 | 0 |
-- By lot size, v4 | C $: under 100 $ -25 | -51; 100-300 $ -414 | -648; 300 $ and more -733 | -1716.
-- By spread at the decision: under 10 bps -276 | -625 (-11 | -9 bps); 10-30 -382 | -924 (-13 | -14); 30 and more -489 | -816 (-35 | -34).
-- By span: Feb-Jul -454 | -1103; Aug-Sep -410 | -769; 1 Oct - 18 Dec -294 | -536; later -13 | -7. Fees are the same in both.
+| **whole gap** | **+88** | **-167** | **-465** | **+540** | **-863** |
+| what the stop on the exchange loses against our own sale (the reader's alone) | +1645 | +3164 | 0 | +1645 | 0 |
+| our stop's limit: 9A in the engine against 9A in the reader | -752 | -1482 | 0 | -752 | 0 |
+| the book's price below the print of the ms (colour: our size is -8 of it) | -562 | -1177 | -216 | -346 | -434 |
+| other print in the same ms (engine takes the last, reader the first) | -484 | -935 | -155 | -329 | -264 |
+| reader's walk over consecutive prints | +193 | +294 | -16 | +209 | -21 |
+| take filled in one and not in the other | +104 | +110 | 0 | +104 | 0 |
+| no book: the backtest's charge | -83 | -171 | -78 | -6 | -144 |
+| other ms (stops only) | +19 | +22 | 0 | +19 | 0 |
+| unexplained (no engine row, other exit kind) | +9 | +10 | 0 | 0 | 0 |
+
+- Without the exchange's part, engine against our own sale: **v4 -1557 $, C -3331**. Colour: -13.5 | -11.0 bps of the lot.
+- By lot size, whole gap v4 | C: under 100 $ -10 | -22; 100-300 $ +78 | -1; 300 $ and more +20 | -144.
+- By spread: under 10 bps +108 | +75; 10-30 +24 | -122; 30 and more -41 | -115. By span: Feb-Jul +168 | +153; Oct - 18 Dec -49 | -136.
+
 ## Which reader is right (spec v14, two live lots)
-- Limit at the stop: the engine is spec 9A, the reader's is its simplification. Print of the ms and the book: the engine by 11.4 / 9A.
-- Lot 1 (MAGMAUSDT 1.01 14:08, stop 3.29404): exchange 3.34131 (our limit at the level, marketable), engine rule 3.33758 (-11 bps),
-  reader 3.34364 (+7 bps): all 18 bps between the readers are the print of the ms.
-- Lot 2 (2.01 04:33, colour): take 3.34860 at +441 ms in both rules and on the exchange. Colour: engine 3.33711, reader 3.33712 (takers
-  at 890), exchange 3.33756 at 877 (1.3 bps better, real road about 2 ms). Bar end from the bot's grid, MACD not recomputed. **Two
-  lots decide nothing about the level of the cost;** the live fills beside the backtest do.
-## The repair and the corrected year
-The reader's `lim` arm got the engine minus `ctl-walk` (our own closing) on top of its limit stop: the limit counted twice. `anchor.rs`
-now reads `ctl-lim`. So of the 902 $ (v4, reader 5517 against 4615) **674 was this
-count, 228 is the engine against the reader** (C: 1132 and 489 of 1621). Of the parts: time +162, real by the spec the book and the print. 1.02 - 31.12.2026, one 500 $ deposit: fall % / R:R / $ / lots (modelled; `exit-gap/parts-rows.tsv`, `every-rows.tsv`).
+- Stop on the exchange: the reader sold it at the bounce behind the touch (wrong; now at its level, [stop-further.md](stop-further.md)).
+- Print of the ms and the book: the engine by spec 11.4 / 9A; live it is open, a market order lands somewhere among the ms's prints.
+- Lot 1 (MAGMAUSDT 1.01 14:08, stop 3.29404, none on the exchange): our sale 3.34131, engine rule 3.33758, reader 3.34364.
+- Lot 2 (2.01 04:33, colour): take 3.34860 in both and live; colour exit engine 3.33711, reader 3.33712, exchange 3.33756 (1.3 bps better).
+  Both lots' rule prices are by hand from the dry unit's prints, no stored row. Two lots decide nothing about the level of the cost.
 
-| base | version 4 | C | C half |
-|---|---|---|---|
-| before (rules mixed), year | 8.27 / 1.80 / 4615 / 2153 | 9.69 / 1.68 / 8334 / 4277 | 7.35 / 1.80 / 7390 / 4268 |
-| **repaired, year** | **7.39 / 1.87 / 5289 / 2134** | **8.65 / 1.74 / 9466 / 4263** | **6.77 / 1.85 / 8188 / 4265** |
-| repaired, Feb-Jul | 7.39 / 1.88 / 3376 / 1272 | 6.16 / 1.76 / 6974 / 2751 | 6.43 / 1.89 / 6125 / 2752 |
-| repaired, 1 Oct-18 Dec | 5.41 / 1.94 / 979 / 359 | 5.20 / 1.87 / 1202 / 586 | 3.83 / 1.97 / 961 / 590 |
-| engine's exit on every lot: year | 11.09 / 1.82 / 4367 / 2156 | 11.41 / 1.71 / 8015 / 4286 | 7.71 / 1.80 / 7140 / 4280 |
-| same: Feb-Jul; 1 Oct - 18 Dec, $ | 2979; 654 | 6146; 848 | 5498; 741 |
+## The year's base: my «repair» was wrong
+On 2.01 I moved the anchor to `ctl-lim` and published 5 289 | 9 466 $, saying 674 $ had been counted twice. It had not: the reader's
+`own` arm is our own 9A sale, so engine minus `own` is one rule against itself; the move handed the exchange's stop the bounce back.
+The anchor is on `ctl-walk` again, the over-1 % skip is out. **Right base: v4 2 904 $, C 5 879, C half 5 610** (`stop-further.md`).
 
-**The repaired base rests on one old skip:** where the exchange's stop closed a lot and the engine's exit is over 1 % worse, the reader's
-stays (155 v4 lots, -949 of the -1172 $ raw gap). The stored engine tables have no stop resting on the exchange: what it saves is the
-reader's word alone. Without the skip: -922 $ (v4), -1451 (C), falls to 11 %.
-## Selling better (PS-1582, registered before the run): the colour sale in parts
-| $ against today's sale (year; Feb-Jul; 1 Oct - 18 Dec) | v4 | C | C half |
+## Selling the colour exit in parts (PS-1582), counted on the replaced 5 289 | 9 466 base
+| $ against one sale (year; Feb-Jul; 1 Oct - 18 Dec) | v4 | C | C half |
 |---|---|---|---|
 | **two halves 100 ms apart (main)** | -4; -1; +7 | +18; +7; +7 | +16; +8; +6 |
+| two halves 50 ms | -16; +1; +5 | +14; +10; +3 | +20; +9; +3 |
 | two halves 250 ms | +26; +5; +7 | +41; +22; +6 | +26; +15; +3 |
+| three thirds 50 ms | -12; -3; +8 | +20; +11; +7 | +15; +9; +7 |
 | three thirds 100 ms | +17; +5; +10 | +38; +19; +9 | +27; +14; +9 |
+| three thirds 250 ms | +20; +5; +10 | +47; +32; +6 (fall +0.21) | +59; +22; +9 |
 | parts by the last second's prints | -7; +1; +1 | +11; +7; +0 | +11; +7; +1 |
-The main cell passes the registered rule (falls within 0.06) and is worth nothing. The engine's book walk by size over 25 $ is 8 $ a year
-of the colour sales: splitting keeps at most 3 $ of it (size bound).
-## H-661 when a maker's fill does not pay the walk
-Main cell on the repaired base: v4 7.39 / 1.87 / **5302 $** (+13; Feb-Jul -3, Oct-Dec +8), C 8.73 / 1.74 / **9469 $** (+3; -10, +5).
-Added for the filled share: the book part +61 | +102 $, or the whole market-side difference (print, book, charge) +104 | +176 $ (raw lot $).
-**Together +74 ... +117 $ (v4), +105 ... +179 $ (C) a year** (was +22 | +10 on the old base); ceiling 417 | 666 $.
-How: `xdoor gap` + `gap-sum`, arms `xdoor/parts.rs`, `anchor every`; glue `tools/p42/tk1129/exit-gap.sh gap|parts|year|every`.
+
+Worth nothing. Version 4 passes the registered rule only with the size bound added (Feb-Jul -0.9 $ by time, +2.0 bound), while PS-1582
+says both that the bound is never added into the verdict and that the rule adds it: read it as not passed. The bound: 3 $ a year for
+halves, 5 for thirds. H-661 (the maker's price): [maker-exit.md](maker-exit.md), not recounted on the right base.
+
+How: `xdoor gap` + `gap-sum` (`xdoor/gap.rs`, stops limit against limit); glue `tools/p42/tk1129/exit-gap.sh gap|parts`; PS-1582 rows `exit-gap/parts-rows.tsv`.

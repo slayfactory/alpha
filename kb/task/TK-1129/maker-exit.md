@@ -1,7 +1,7 @@
 # TK-1129, H-661: the colour exit asks a maker's price first (2.01.2027)
 
-**Best working variant: the main cell (post-only at our best price, 100 ms, then market) - version 4 8.24 % / 1.80 / 4 637 $ against 8.27 / 1.80 / 4 615 today; C 9.77 / 1.69 / 8 344 against 9.69 / 1.68 / 8 334.**
-**It passes the registered rule ($ up on both spans, fall not up 0.3 points) by +22 $ and +10 $ a year: nothing to build a bot change on as counted.**
+**Best working variant: the main cell (post-only at our best price, 100 ms, then market), and it is worth nothing to build: +22 | +10 $ a year on the base below, which is since replaced (its exchange stop sold at the bounce; right base: [stop-further.md](stop-further.md)).**
+**On the repaired-anchor base (replaced too) the registered rule is not met: February - July 3375.6 -> 3372.8 $ (v4), 6974.4 -> 6964.1 (C), dealt +13 | +3 $ a year. Not recounted on the right base.**
 Backtest, 1.02 - 31.12.2026, one 500 $ deposit with growth, four grids, launch brake, door 4 / 11 ms at 294 prints, engine's exits, limit stop.
 Cells: largest fall % / risk-reward / $ / lots. Both base rows equal `money-by-ms.md`'s to the cent. Registered before the run: PS-1581; entry L-1244.
 ## Ceiling, by the same dealing
@@ -57,13 +57,13 @@ By month of exit (fall % / R:R / $), today -> main (August, September, late Dece
 | 12 | 5.22/1.73/408 -> 5.24/1.75/413 | 5.35/1.64/436 -> 5.29/1.64/436 |
 ## What a live bot would need
 1. A post-only sell (buy for a short) at the book's best price on our side, reduce-only, for the lot's rest (`GTX`).
-2. After 100 ms: cancel; the market order takes the quantity the cancel's answer says is left.
+2. After 100 ms: cancel; the market order takes the quantity the cancel's answer says is left. The model sends the rest at T itself; the bot waits for the cancel's answer, about 7 ms more, not counted.
 3. A refused post-only -> market at once; the exchange stop stays and must not sell the filled part twice.
 4. Our order's fills from the account stream; journal words for asked / refused / part / cancelled.
 5. Orders per exit: 1 if filled whole, 3 (limit, cancel, market) in about 75 % of exits; today 1.
 ## Not checked, and what next
-- The engine's exit difference is split and its base repaired in [exit-gap.md](exit-gap.md): this page's $ stand on the old base; there the main cell is +74 ... +117 $ (v4), +105 ... +179 (C).
+- The engine's exit difference by parts: [exit-gap.md](exit-gap.md). The +74 ... +179 $ of the maker's share were raw lot $ added by hand, neither dealt nor registered: no claim.
 - The queue at our price is covered only by «a step past»; our own order's pull on the price is not modelled. Next: split the engine's difference into book walk and timing on the stored colour exits; live dummies of one post-only order at the exit.
 
 How: `xdoor money ... 4,11,294:maker` + `xdoor maker-sum` (`looks/src/bin/xdoor/maker.rs`, 7 tape tests), glue `tools/p42/tk1129/maker-exit.sh`,
-`maker-exit-page.py`; rows `maker-exit/rows.tsv`, what the orders met `maker-exit/colour.tsv`.
+`maker-exit-page.py`; rows `maker-exit/rows.tsv` are the old anchor's (commit 7f185f297): this head gives another base. The repaired years' lot tables are gone from srv: a re-run traces 5289 | 9466 $.

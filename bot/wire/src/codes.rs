@@ -24,6 +24,8 @@ pub enum Verdict {
     AskIt,
 }
 
+/// The exchange's overload: the request was not carried out.
+pub const OVERLOADED: i32 = -1008;
 /// The codes after which the bot opens nothing more: key, clock, margin, or the account may not open.
 pub const STOPS: &[i32] = &[
     -1002, -1022, -2014, -2015, -2017, -2018, -2019, -2023, -4061, -4087, -4088, -4192, -4400,

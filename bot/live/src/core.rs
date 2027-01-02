@@ -13,6 +13,7 @@ use crate::blind::{self, Blind, Census};
 use crate::trades::{Kept, Row, Tally};
 use alpha_bot_hands::dummy::Shot;
 use alpha_bot_hands::own::OwnShot;
+use alpha_bot_hands::shots::OrderShot;
 use alpha_bot_hands::trigger::TrigShot;
 use alpha_bot_hands::Trouble;
 use std::io;
@@ -30,6 +31,7 @@ pub trait Sink {
     fn trigger(&mut self, _shot: TrigShot, _at: Ns) {}
     /// The line of a lot's own stop that has ended.
     fn own(&mut self, _shot: OwnShot, _at: Ns) {}
+    fn order(&mut self, _shot: OrderShot, _at: Ns) {}
 }
 
 use alpha_bot::coin::Rules;

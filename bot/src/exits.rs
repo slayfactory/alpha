@@ -19,7 +19,8 @@
 //! **A close goes again** without the old one's death when the exchange says it does not know it, or 3 s without a good word and the question
 //! refused or unanswered: in hedge mode the exchange refuses a close over the position, so it cannot oversell (`-2022` = «ask the position»).
 //! **At most 80 closing orders a minute** a lot: 20 freely, then one a second. No pause of an exit is longer than 1 s; a good answer sets every
-//! pause back to zero.
+//! pause back to zero. **A close or a cancel refused for the exchange's overload** (`-1008`) waits for no pause ([`OVERLOADED`]);
+//! an entry refused never goes again.
 //!
 //! **The account's word** ([`Lot::on_position`]) counts only if the lot heard and sent nothing since its question was written and no order
 //! is alive or in doubt. One that differs from our books is believed when two such words, asked at least 500 ms apart, say the same number:
@@ -88,6 +89,15 @@ const BELOW_LEAST: i32 = -4164;
 const LEAST_AGAIN_MS: i64 = 10_000;
 /// Refusals that say nothing of the order: it may stand.
 const NO_STATUS: [i32; 2] = [-1006, -1007];
+/// A request refused for the exchange's overload: not carried out. By the documentation, not measured: reduce-only and close-position
+/// orders are exempt from it (ours name the position's side, as hedge mode asks).
+pub const OVERLOADED: i32 = -1008;
+/// A close or a cancel refused so goes again at once this many times in a row, then this often: a lot makes at most 20 closes in
+/// its first 1.5 s and 30 in 10 s, so ten lots at once stay inside the account's 300 orders in 10 s.
+const OVERLOAD_AT_ONCE: u8 = 5;
+const OVERLOAD_AGAIN_MS: i64 = 100;
+/// A print through a resting entry's price has filled it: with no word of the fill this long after, the order is asked about.
+const SILENT_MS: i64 = 100;
 /// Binance's fees, millionths.
 const MAKER_PPM: i128 = 140;
 const TAKER_PPM: i128 = 350;
@@ -275,6 +285,14 @@ fn ns(ms: i64) -> Ns {
     ms.saturating_mul(NS_IN_MS)
 }
 
+fn overload_pause(refused: u8) -> Ns {
+    if refused <= OVERLOAD_AT_ONCE {
+        0
+    } else {
+        ns(OVERLOAD_AGAIN_MS)
+    }
+}
+
 /// 50 ms doubled to 1 s.
 fn pause(refused: u8) -> Ns {
     let doubled = AGAIN_MS << u32::from(refused.saturating_sub(1).min(5));
@@ -348,6 +366,11 @@ pub struct Lot {
     /// The limit at the stop has stood (or was refused with coins open): what is left goes to market.
     limit_spent: bool,
     take_sent: bool,
+    /// A print through the resting entry has had its question.
+    swept_asked: bool,
+    /// The cancels refused in the minute from `cancel_from`.
+    cancel_from: Ns,
+    cancels_refused: u32,
     /// Nothing is sent again before this; closes refused in a row.
     retry: Option<Ns>,
     close_fails: u8,
@@ -428,6 +451,9 @@ impl Lot {
             guessed: false,
             limit_spent: false,
             take_sent: false,
+            swept_asked: false,
+            cancel_from: Ns::MIN / 2,
+            cancels_refused: 0,
             retry: None,
             close_fails: 0,
             over: false,
@@ -930,6 +956,9 @@ impl Lot {
             self.first_px = p.px;
             self.cost = i128::from(p.px) * i128::from(self.filled);
         }
+        if p.coin == self.plan.coin {
+            self.swept(p, at);
+        }
         if p.coin != self.plan.coin || self.exit.is_some() || p.t_ms <= self.plan.sig_ms {
             return;
         }
@@ -951,6 +980,24 @@ impl Lot {
         self.stop_if_hit();
         if self.exit.is_some() {
             self.drive(at, p.t_ms, ids, out);
+        }
+    }
+
+    /// A print strictly through the price of the resting entry: it has been bought, whatever the account's stream says. Asked
+    /// about once, if no word has come by then.
+    fn swept(&mut self, p: &Print, at: Ns) {
+        let (side, px) = (self.plan.side, self.plan.px);
+        let through = match side {
+            Side::Long => p.px < px,
+            Side::Short => p.px > px,
+        };
+        let rested = self.arrived.is_some_and(|ms| p.t_ms > ms);
+        let Some(s) = self.slots.get_mut(ENTRY) else {
+            return;
+        };
+        if through && rested && !self.swept_asked && s.live() && !s.cancelled && !s.asking {
+            self.swept_asked = true;
+            s.due = Some(at + ns(SILENT_MS));
         }
     }
 
@@ -1438,6 +1485,8 @@ impl Lot {
         self.close_fails = self.close_fails.saturating_add(1);
         let wait = if code == BELOW_LEAST {
             ns(LEAST_AGAIN_MS)
+        } else if code == OVERLOADED {
+            overload_pause(self.close_fails)
         } else {
             pause(self.close_fails)
         };
@@ -1491,8 +1540,25 @@ impl Lot {
                     self.ask(i, at, out);
                 }
             } else {
-                s.recancel = true;
-                s.due = Some(at + pause(s.refusals));
+                // a lot's refused cancels are paced as its closes: 20 in a minute freely, then one a second
+                if at - self.cancel_from >= ns(MINUTE_MS) {
+                    (self.cancel_from, self.cancels_refused) = (at, 0);
+                }
+                self.cancels_refused = self.cancels_refused.saturating_add(1);
+                let spent = self.cancels_refused > FAST_CLOSES;
+                if code == OVERLOADED && s.refusals <= OVERLOAD_AT_ONCE && !spent {
+                    self.send_cancel(i, at, at.div_euclid(NS_IN_MS), out);
+                } else {
+                    s.recancel = true;
+                    let wait = if spent {
+                        ns(AGAIN_MAX_MS)
+                    } else if code == OVERLOADED {
+                        overload_pause(s.refusals)
+                    } else {
+                        pause(s.refusals)
+                    };
+                    s.due = Some(at + wait);
+                }
             }
             if third {
                 self.alarm(Alarm::Refused { id, code }, out);
