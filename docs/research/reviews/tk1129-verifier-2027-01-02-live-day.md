@@ -1,4 +1,48 @@
-# TK-1129 verifier: the live day beside the backtest, 2 January 2027
+# TK-1129 verifier: the live day beside the backtest, second reading, 2 January 2027
+
+**LAND `t3/tk1129-live-day` @ `6db496e414e1ea75ccb631ab4465c6a0985d6203`.** The four repairs hold, no new false «equal», no false stop opened on the real record of 1 January. One stop there is certain and right: the bot's `Late`.
+
+- Scope vs owner words: «и также мне кажется нужно совместить на одном графике бековую сделку и реальнуб» - the twin is as it was, and the day's dollars now stand on the same order; «давай лучше проблный деньб на минимальный объем. а то вдруг все монеты сразу будут плохо работать и надо будет чинить» - a lost, extra or doubled send of the small day is now told.
+- Speed first: base 4 min for 27 doctored days (the executor's). Only the diff from `9587a2fb5` was read, its binary used (sources equal to the head by checksum). 29 doctored days at 8 s, two at a time, beside four made days on the real record. All 29 ran though only the changed ones were meant: a filter of mine was lost.
+
+## 1. The repairs
+
+| repair | measured |
+|---|---|
+| an extra order not filled (01, 03, 25) | «sent here, not there», equal stays 7 |
+| a sent note with no row (04, 06) | unexplained, the trial stops |
+| two rows of one blow (22, 23) | «sent twice», stops |
+| «240 minutes» (05, 06, 13) | «only the backtest» or «the live core refused it: Late», stops |
+| a restart's exit beside an unnamed one (12); half filled (18) | «exit kind»; «filled in another part» |
+| the page's dollars, real MAGMAUSDT of 1 January beside a twin of 317 $ | 0.03 $ and 0.03 $ |
+
+The other cases say what they said before. The executor's table is right in every row I ran.
+
+**The real record of 1 January beside a made backtest** (`kb/task/TK-1129/live-day-real.py.txt`):
+
+| the backtest | the tool |
+|---|---|
+| agrees, and sends where the bot said `Late` | 2 of 2 equal, 5 refusals alike, 0 «240 minutes»; stops on `Late` alone, 1 + 1 |
+| agrees, without that send | the same; stops on `Late` beside our replay, 0 + 1 |
+| lacks PLAYUSDT | «sent here, not there» and «only live», stops |
+| has one more long off the list at 14:30 UTC | «only the backtest», stops (it was «240 minutes») |
+
+**Left over, no reason to wait:**
+- A `Blind` that was a hole in the feed still reads «240 minutes» on a long off the list while that clock holds some coin (27). The bot's `blind` line has the true reason. It cannot happen on 1 January (no `Blind` that day), and since 16:20 UTC no coin is held by that clock.
+- Two coins in one ms on one side still give a false stop (07), and one lost row of such a pair would stay unseen.
+- On a wide screen the new heading is cut after «Бектест на заявке бота».
+
+## 2. What the first real comparison must show, corrected
+
+- **«963 lines» of my first list was wrong as a fixed number.** The tool also reads the next day's log, which grows: 996 an hour later. The check is **lines read = lines used**.
+- 4 starts, 692 of 1 440 minutes, MAGMAUSDT 14:08:00.790 and PLAYUSDT 21:19:10.145 UTC «there yes», «240 minutes» nowhere.
+- **The trial will print STOPS in any case**, for RIVERUSDT, a long at 22:43:04 UTC, the bot's `Late`: 1 beside our replay, and 1 beside the engine if the backtest sends there. That one is explained by hand. Any other unexplained line is a real question.
+
+CI read: GC 53237314941 and Quality 53237314955, success on the head. No conflict with master `3be454636`.
+
+---
+
+# First reading, of `9587a2fb5`
 
 **RETURN `t3/tk1129-live-day` @ `9587a2fb51a121a4f2f7f02276fadef9cb48f0d7`.** An extra live order that was not filled is printed «equal», and three kinds of a missing or extra send do not stop the trial. All four repairs are small and in the comparison, none in the bot.
 
@@ -61,7 +105,7 @@ No conflict with master `3be454636` or with the split lines `ba6ce1b19` (`git me
 
 Read from the real record with an empty backtest, so these are the record's own numbers:
 
-1. **963 lines read, 963 used; 4 starts; 692 of 1 440 minutes.** Another number = another record.
+1. **Lines read = lines used (963 at that hour, it grows); 4 starts; 692 of 1 440 minutes.**
 2. **Two live sends, both with a backtest send at the same ms:** MAGMAUSDT long 14:08:00.790 UTC (bought 3.33576 13 ms later, sold 3.34131 by the limit 30 ms after the send) and PLAYUSDT long 21:19:10.145 (not filled). «There no» at either = an extra live send, whatever word stands beside it.
 3. **No row «240 minutes».** The bot wrote no `Blind` note on 1 January, so on this head every such row is a missing send. Longs off the list between 12:37 and 16:16 UTC are where it can appear.
 4. **Six refusals by the bot:** five `NotOurs`, which our replay must refuse too, and one `Late` at 22:43:04 UTC (a long). If the backtest sends that one, it is the news delay and must be written down by hand; the tool will stop the trial on it.

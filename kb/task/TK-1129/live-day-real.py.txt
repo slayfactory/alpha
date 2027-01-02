@@ -1,0 +1,29 @@
+# the real record of 1 January beside a made backtest that agrees with it, and three spoiled ones
+import subprocess, os, shutil
+R="/root/bot-page/run/live"; O="/root/tk1129-ownverify/real2"; B="/root/tk1129-liveday/attack/replay-after"; D="2027-01-01"
+shutil.rmtree(O, ignore_errors=True); os.makedirs(O)
+head=open("/root/tk1129-liveday/made/2026-12-31/bot.tsv").readline()
+names=[l.split("\t")[0] for l in open(f"{R}/ticks-{D}.tsv")]
+def r(c,s,k,ms,px,q,send,step,lot,fl): return f"0\t{c}\t{s}\t{k}\t{ms}\t{px}\t{q}\t1\t{send}\t{step}\t{lot}\t0.00000000\t{fl}\n"
+M,P,L=1798812480790,1798838350145,1798843384147
+mag=lambda b:[r("MAGMAUSDT",1,"send",M,"3.33576000","95.00000000",M,"0.00001000","1.00000000","ref:3.50971000 ext:3.33410000 full:95.00000000" if b else "exact:95.00000000"),
+  r("MAGMAUSDT",1,"fill",M+13,"3.33576000","95.00000000",M,"0.00001000","1.00000000",""), r("MAGMAUSDT",1,"exit",M+30,"3.34131000","95.00000000",M,"0.00001000","1.00000000","limit" if b else "")]
+play=lambda b:[r("PLAYUSDT",1,"send",P,"0.00745200","42000.00000000",P,"0.00000100","1.00000000","ref:0.00804900 ext:0.00744900 full:42000.00000000" if b else "exact:42000.00000000")]
+late=lambda b:[r(names[467] if b else names[467],1,"send",L,"1.03160000","300.00000000",L,"0.00010000","1.00000000","ref:1.09970000 ext:1.03110000 full:300.00000000" if b else "exact:300.00000000")]
+no=[r(names[c],s,"nosend",ms,px,"0.00000000",ms,"0.00001000","1.00000000","NotOurs") for c,s,ms,px in ((143,1,1798810634464,"0.00899800"),(143,-1,1798810635463,"0.00971700"),(387,-1,1798815544343,"0.32760000"),(387,-1,1798823029040,"0.37200000"),(387,-1,1798835258188,"0.39550000"))]
+G=1798812000000+1800000
+gone=lambda b:[r("OGUSDT",1,"send",G,"1.59500000","198.40000000",G,"0.00100000","0.10000000","ref:1.69900000 ext:1.59500000 full:198.40000000" if b else "exact:198.40000000")]
+cases={"R1 agrees, Late sent there":(mag,play,late),"R2 agrees, Late not there":(mag,play),"R3 PLAY not in the backtest":(mag,),"R4 a missing off-list long at 14:30":(mag,play,gone)}
+print("coin 143",names[143],"387",names[387],"467",names[467],"500",names[500],"403",names[403])
+for n,(name,parts) in enumerate(cases.items()):
+    p=f"{O}/{n}"; os.makedirs(p)
+    open(p+"/bot.tsv","w").write(head+"".join(x for f in parts for x in f(True))+"".join(no)); open(p+"/engine.tsv","w").write(head+"".join(x for f in parts for x in f(False)))
+    c=f"{p}/count.tsv"; subprocess.run([B,"start","--count",c,"--at","1798806034885","--build","c5b132d00fd88ec25c649f6c07bbe1671529121d","--why","t"],check=True,capture_output=True)
+    out=subprocess.run([B,"live","--day",D,"--sends","--events",f"{R}/events-2027-01-01.log",f"{R}/events-2027-01-02.log","--rows",f"{R}/rows-{D}.tsv","--ticks",f"{R}/ticks-{D}.tsv","--store","/dev/shm/tk1125-day31/store","--books","/data/tk1125/print-by-print/p/dec/books","--replay",p+"/bot.tsv","--engine",p+"/engine.tsv","--archive","--count",c,"--money","--order-usd","20","--builds","/root/tk1129-ownverify/builds.tsv"],env=dict(os.environ,TK1129_DRY_DAY=D),capture_output=True,text=True)
+    open(p+"/live.txt","w").write(out.stdout+out.stderr)
+    print("\n#####",name,"exit",out.returncode); skip=0
+    for l in out.stdout.splitlines():
+        if l.startswith("== the live lots"): skip=1
+        elif l.startswith("== live vs engine"): skip=0
+        if not skip: print(l[:190])
+    if out.stderr: print(out.stderr[:400])

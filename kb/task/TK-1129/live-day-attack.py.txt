@@ -114,6 +114,12 @@ def _(d):
 @mut("26-missing-both-with-no-coin-held")
 def _(d):
     d.update(muts["05-missing-both"]); d["ev"] = re.sub(r"(?<!_)minutes: \d+", "minutes: 0", d["ev"])
+@mut("27-blind-by-a-hole-named-240")
+def _(d):
+    d["ev"] = drop_note(d["ev"], OG) + notes(OG, 358, 159500000, 5, "Err(Blind)") + f"{(OG+119)*1000000}\tblind\tOGUSDT\tsig_ms {OG}\tSome(Hole {{ left_s: 500 }})\n"; d["rows"] = drop(d["rows"], "OGUSDT")
+@mut("28-blind-by-240-minutes")
+def _(d):
+    d["ev"] = drop_note(d["ev"], OG) + notes(OG, 358, 159500000, 5, "Err(Blind)") + f"{(OG+119)*1000000}\tblind\tOGUSDT\tsig_ms {OG}\tSome(Minutes {{ left_min: 100 }})\n"; d["rows"] = drop(d["rows"], "OGUSDT")
 def go(name):
     d, p = muts[name], f"{O}/{name}"
     shutil.rmtree(p, ignore_errors=True); os.makedirs(p)
