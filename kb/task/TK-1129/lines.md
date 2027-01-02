@@ -198,3 +198,33 @@ coins only, some 0.8 - 0.9 of what `full` counted). For each group take the smal
 by their `first`. **The split pays if the middle second of these is under 117 ms (15 - 30 thousand) and 132 ms (over 30
 thousand)**, what `ours` gave tonight; not under = the bytes of one connection are not what is late, and the next look is the
 exchange's side (`E - T`) and `ooo` / `rcv_space`.
+
+**Cost (srv in Germany, 2 January 2027; measured, on a busy shared machine).**
+
+The road bench (`bot/live/tests/road.rs`, [road.md](road.md); two connections carry the print, the rest are the other groups'
+idle lines: 4 sockets = split 2, 8 = split 4), round 1, p50 µs from the kernel's stamp to the order written, the load average at
+the block's start in brackets:
+
+| sockets | lone print | 1st of a burst of 500 | last of it |
+|---|---|---|---|
+| 2 (as now) | 192 (20) | 319 (11) | 997 (12) |
+| 4 | 177 (15) | 228 (27) | 949 (28) |
+| 8 | 208 (28) | 209 (27) | 1 132 (27) |
+
+No cost shows over the noise; load 11 - 28 on 8 cores, so it does not show that there is none.
+
+The built program on the exchange's public feed (dry, `--feed-only`, 5 minutes each, one after another):
+
+| | `ours` | `split 2` | `split 4` |
+|---|---|---|---|
+| news late p50 / 90 / 99, ms (the long road from Germany) | 118 / 125 / 380 | 117 / 121 / 191 | 119 / 126 / 320 |
+| first thread, share of a core | 0.075 | 0.108 | 0.141 |
+| resident memory at 4 min, MB | 77 | 79 | 85 |
+| prints, missing ids | 549 218, 0 | 508 293, 0 | 523 232, 0 |
+
+Nothing is allocated on the first thread after the start (`tests/no_alloc.rs`, a split's turn); a lost connection's error
+allocates its words, with a split or without.
+
+**The cost inside on the Tokyo machine is NOT measured.** It is read there from `minutes-DATE.tsv` (`inside_p50_us`,
+`inside_p99_us`) in the first 10 minutes after switching on, beside the minutes before. The way back: `lines full+ours` and one
+restart.
