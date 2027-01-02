@@ -43,10 +43,10 @@ fn a_lot_takes_its_own_sends_difference_else_its_streams_mean() {
     assert!((a.mean[1] - 0.01).abs() < 1e-12);
     // the exact 11 ms pass: its send is 3 ms after the signal, its wait 8
     let mut exact = lot(Stream::V4, "a", 103, 8, 0.05);
-    a.apply(&mut exact, None);
+    a.apply(&mut exact, false);
     assert!((exact.limit.net - 0.03).abs() < 1e-12);
     let mut unseen = lot(Stream::S, "z", 900, 11, 0.05);
-    a.apply(&mut unseen, None);
+    a.apply(&mut unseen, false);
     assert!((unseen.limit.net - 0.06).abs() < 1e-12);
 }
 
@@ -56,9 +56,19 @@ fn where_the_exchanges_stop_closed_a_far_worse_engine_exit_is_not_applied() {
     let walked = [lot(Stream::V4, "a", 100, 4, -0.01)];
     let a = Anchor::new(&stored, &walked);
     let mut stopped = lot(Stream::V4, "a", 100, 4, -0.012);
-    a.apply(&mut stopped, Some(-0.015));
+    a.apply(&mut stopped, true);
     assert!((stopped.limit.net + 0.012).abs() < 1e-12);
     let mut coloured = lot(Stream::V4, "a", 100, 4, -0.012);
-    a.apply(&mut coloured, Some(-0.012));
+    a.apply(&mut coloured, false);
     assert!((coloured.limit.net + 0.032).abs() < 1e-12);
+}
+
+#[test]
+fn a_variants_arm_takes_the_bases_answer_and_its_twin() {
+    let (base, own) = twins("maker-t100-v4").unwrap_or_else(|e| unreachable!("{e}"));
+    assert_eq!(
+        (base.as_str(), own.as_str()),
+        ("maker-lim-v4", "maker-own-v4")
+    );
+    assert!(twins("maker").is_err());
 }

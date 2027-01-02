@@ -4,7 +4,8 @@
 //! closing, an engine exit over 1 % worse is not applied (that is the engine's own late stop).
 //!
 //! `xdoor anchor CTL SRC OUT ARM...`: CTL and SRC = money directories with `p*/`; each ARM (`<scenario>-lim-<set>`, its `-own-`
-//! twin beside it) of SRC is written to OUT/p*/ARM.
+//! twin beside it) of SRC is written to OUT/p*/ARM. A variant's arm (`<scenario>-<x>-<set>`) takes the base's answer to «did the
+//! stop close it»: `-lim-` against `-own-`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -81,19 +82,32 @@ impl Anchor {
         Anchor { by, mean }
     }
 
-    /// The lot by the engine's exit; `own` = what its twin with our own sale as the stop made, where there is one.
-    fn apply(&self, l: &mut Lot, own: Option<f64>) {
+    /// The lot by the engine's exit; `closed` = the stop on the exchange did its closing (the base's net differs from its twin's
+    /// with our own sale as the stop).
+    fn apply(&self, l: &mut Lot, closed: bool) {
         let mean = self.mean.get(usize::from(class(l.stream))).copied();
         let d = self
             .by
             .get(&send(l))
             .copied()
             .unwrap_or_else(|| mean.unwrap_or(0.0));
-        let stopped = own.is_some_and(|x| (l.limit.net - x).abs() > 1e-9);
-        if !(stopped && d < LATE_STOP) {
+        if !(closed && d < LATE_STOP) {
             l.limit.net += d;
         }
     }
+}
+
+/// The base arm of `arm` and its twin with our own sale: `<scenario>-lim-<set>` and `<scenario>-own-<set>`.
+fn twins(arm: &str) -> Result<(String, String)> {
+    let mut parts = arm.splitn(3, '-');
+    let (scenario, _, set) = (parts.next(), parts.next(), parts.next());
+    let (scenario, set) = scenario
+        .zip(set)
+        .context("an arm is <scenario>-<x>-<set>")?;
+    Ok((
+        format!("{scenario}-lim-{set}"),
+        format!("{scenario}-own-{set}"),
+    ))
 }
 
 /// The tables of `arm` in every piece of `dir`: (piece, table).
@@ -145,14 +159,22 @@ pub fn run(a: &[String]) -> Result<()> {
         anchor.mean[2] * 1e4
     );
     for arm in arms {
-        let own: HashMap<_, f64> = lots(src, &arm.replace("-lim-", "-own-"))?
-            .iter()
-            .map(|l| (twin(l), l.limit.net))
-            .collect();
+        let (base, own) = twins(arm)?;
+        let nets = |name: &str| -> Result<HashMap<_, f64>> {
+            Ok(lots(src, name)?
+                .iter()
+                .map(|l| (twin(l), l.limit.net))
+                .collect())
+        };
+        let (base, own) = (nets(&base)?, nets(&own)?);
         for (piece, mut table) in tables(src, arm)? {
             for l in &mut table.lots {
-                let own = own.get(&twin(l)).copied();
-                anchor.apply(l, own);
+                let key = twin(l);
+                let closed = match (base.get(&key), own.get(&key)) {
+                    (Some(b), Some(o)) => (b - o).abs() > 1e-9,
+                    _ => false,
+                };
+                anchor.apply(l, closed);
             }
             save(&table, &Path::new(out).join(piece).join(arm))?;
         }

@@ -36,6 +36,7 @@ fn sale<'a>(tape: &'a Tape, e: &'a Entry, decide: i64) -> Sale<'a> {
         e,
         step: 1.0e6,
         decide,
+        fees: OURS,
     }
 }
 
@@ -46,6 +47,7 @@ fn arm(exchange: bool, ms: i64, cure: Cure) -> Late {
         ms,
         busy_only: false,
         cure,
+        venue: false,
     }
 }
 

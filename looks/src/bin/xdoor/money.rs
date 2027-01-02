@@ -7,7 +7,8 @@
 //! A send takes the stored lot of its wait where a table of it holds its stream (3, 4 ms; 11 ms version 4 only), else the prints'
 //! model sent that wait ahead. OUT/<scenario>-<own|lim>-<v4|c|sticks>/ = the lots; OUT/ctl-<stored|walk>-<v4|c|sticks>/ = the
 //! stored 4 ms lots as stored and re-sold by this reader's exits at a flat 4 ms. DOOR may end in `:name,name` to count those
-//! scenarios only. `near10` / `near20`: a crowded send placed 10 / 20 bps nearer the market (read against `hm`).
+//! scenarios only. `near10` / `near20`: a crowded send placed 10 / 20 bps nearer the market (read against `hm`). `maker`, counted
+//! only when named: `door`'s entries, the colour exit by a maker's price first (`xdoor/maker.rs`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -17,9 +18,10 @@ use alpha_rows::table::{Lot, Stream, Table};
 use anyhow::{bail, ensure, Context, Result};
 
 use super::late::{busy_minutes, Cure, Late, Plan};
+use super::maker::Maker;
 use super::{
     blows, bounce, class, each, stops, walk, Blow, Door, Entry, Out, Sale, Stick, Stops, BOUNCE_MS,
-    CROWD, DAY_MS, GRIDS,
+    CROWD, DAY_MS, GRIDS, OURS,
 };
 
 #[cfg(test)]
@@ -67,6 +69,7 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
             ms,
             busy_only,
             cure,
+            venue: false,
         };
         Scenario {
             name: name.to_owned(),
@@ -95,7 +98,20 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
         near: bps,
         ..one(&format!("near{bps}"), d, d, false, Crowd::Send, both, now)
     };
+    let maker = Scenario {
+        name: "maker".to_owned(),
+        entry: d,
+        exact: true,
+        crowd: Crowd::Send,
+        near: 0,
+        plan: Plan {
+            arms: maker_arms(),
+            busy: busy.clone(),
+            door: d,
+        },
+    };
     vec![
+        maker,
         nearer(10),
         nearer(20),
         one("door", d, d, true, Crowd::Send, both, now),
@@ -109,6 +125,43 @@ fn scenarios(d: Door, busy: &HashSet<i64>) -> Vec<Scenario> {
         one("skip", d, d, true, Crowd::Skip, both, now),
         one("half", d, d, true, Crowd::Half, both, now),
     ]
+}
+
+/// The arms of the scenario `maker`: the two of `door`, the two measures of the ceiling, the registered cells (`t` = at our best
+/// price, `n` = a step nearer the other side, `a` = a print AT the price fills) and the exchange's fees (`fx`).
+fn maker_arms() -> Vec<Late> {
+    let arm = |name: &str, exchange: bool, cure: Cure, venue: bool| Late {
+        name: name.to_owned(),
+        exchange,
+        ms: 0,
+        busy_only: false,
+        cure,
+        venue,
+    };
+    let mut arms = vec![
+        arm("own", false, Cure::Nothing, false),
+        arm("lim", true, Cure::Nothing, false),
+        arm("up1", true, Cure::Bp, false),
+        arm("ceil", true, Cure::Ceiling, false),
+    ];
+    for ms in [100, 50, 250] {
+        for (letter, nearer, at_price) in [("t", 0, false), ("n", 1, false), ("a", 0, true)] {
+            let m = Maker {
+                ms,
+                nearer,
+                at_price,
+            };
+            arms.push(arm(&format!("{letter}{ms}"), true, Cure::Maker(m), false));
+        }
+    }
+    let main = Maker {
+        ms: 100,
+        nearer: 0,
+        at_price: false,
+    };
+    arms.push(arm("limfx", true, Cure::Nothing, true));
+    arms.push(arm("t100fx", true, Cure::Maker(main), true));
+    arms
 }
 
 /// A stored engine lot and the wait it was walked at.
@@ -195,11 +248,29 @@ impl Money<'_> {
             e: &e,
             step: f64_from_i64(st.step),
             decide,
+            fees: OURS,
         };
+        // the scenario `maker` counts what its colour lots met, against today's sale at the decision
+        let colour = (s.name == "maker").then(|| {
+            let found = sale.touch(e.from, sale.level(), decide);
+            let sent = decide + s.plan.door.wait(st.tape, decide);
+            (found.is_none(), sale.market(sent, 1.0).1)
+        });
         for arm in &s.plan.arms {
-            let (mut lot, _) = s.plan.lot(arm, &sale, st.coin, grid.0);
+            let (mut lot, left) = s.plan.lot(arm, &sale, st.coin, grid.0);
             lot.stream = stream;
             push(out, &format!("{}-{}", s.name, arm.name), &lot);
+            if let Some((colour, base)) = colour {
+                let side = if e.sd > 0 { "long" } else { "short" };
+                for set in sets(stream) {
+                    let key = format!("{}\t{set}\t{side}", arm.name);
+                    let tally = out.tally.entry(key).or_default();
+                    tally.lots += 1.0;
+                    if colour {
+                        tally.colour_lot(&sale, &left.met, base);
+                    }
+                }
+            }
         }
     }
 
@@ -212,6 +283,7 @@ impl Money<'_> {
             e,
             step: f64_from_i64(st.step),
             decide,
+            fees: OURS,
         };
         if let Some(own) = self.control.arms.first() {
             let (mut lot, _) = self.control.lot(own, &sale, st.coin, l.grid);
@@ -463,7 +535,9 @@ pub fn run(a: &[String]) -> Result<()> {
     // the exact pass is of 11 ms: another crowd's wait takes the model
     let exact = exact && door.crowd == 11;
     let mut scenarios = scenarios(door, &busy);
-    if !only.is_empty() {
+    if only.is_empty() {
+        scenarios.retain(|s| s.name != "maker");
+    } else {
         scenarios.retain(|s| only.contains(&s.name.as_str()));
         ensure!(
             scenarios.len() == only.len(),
@@ -482,6 +556,7 @@ pub fn run(a: &[String]) -> Result<()> {
             ms: 0,
             busy_only: false,
             cure: Cure::Nothing,
+            venue: false,
         }],
         busy,
         door: flat,

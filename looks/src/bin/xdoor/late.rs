@@ -20,9 +20,10 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha_rows::table::{Exit, Lot, Stream, Table};
 use anyhow::{bail, Context, Result};
 
+use super::maker::{self, Maker, Met};
 use super::{
     date_of_day, dollars, each, engine, span, stops, Bounce, Door, Entry, Job, Out, Sale, Stick,
-    DAY_MS, DOOR, GRIDS, MAKER, REST_MS, TAKER, WORD_MS,
+    DAY_MS, DOOR, GRIDS, MAKER, OURS, REST_MS, TAKER, VENUE, WORD_MS,
 };
 
 #[cfg(test)]
@@ -49,6 +50,11 @@ pub(super) enum Cure {
     Rest(i64),
     /// no lateness of the stop: it stands from the start and its rest is sold at the calm door
     Free,
+    /// the MACD's sale asks a maker's price first (`xdoor/maker.rs`)
+    Maker(Maker),
+    /// every colour lot filled at that price at once, and the base plus 1 bp: the measures of the ceiling
+    Ceiling,
+    Bp,
 }
 
 pub(super) struct Late {
@@ -57,6 +63,8 @@ pub(super) struct Late {
     pub ms: i64,
     pub busy_only: bool,
     pub cure: Cure,
+    /// the exchange's own fees instead of ours
+    pub venue: bool,
 }
 
 fn arms() -> Vec<Late> {
@@ -66,6 +74,7 @@ fn arms() -> Vec<Late> {
         ms,
         busy_only,
         cure,
+        venue: false,
     };
     // the two controls first: they are every other arm's base
     let mut out = vec![
@@ -138,10 +147,25 @@ impl Made {
 
 /// A lot's exit and what it met.
 pub(super) struct Left {
-    exit: Exit,
+    pub(super) exit: Exit,
     stopped: bool,
     rejected: bool,
     unfilled: bool,
+    /// what a maker's price met, on the arms that ask one
+    pub(super) met: Met,
+}
+
+impl Left {
+    /// A lot sold at `t` for `net`.
+    pub(super) fn at(t: i64, net: f64, stopped: bool, unfilled: bool) -> Self {
+        Left {
+            exit: Exit { t, net },
+            stopped,
+            rejected: false,
+            unfilled,
+            met: Met::default(),
+        }
+    }
 }
 
 /// The arms and the busy minutes (UTC ms / 60 000).
@@ -210,6 +234,19 @@ impl Plan {
         (exit, share < 1.0)
     }
 
+    /// `stop` with its news on time: the sale of a lot and whether the limit did not fill it.
+    pub(super) fn stop_exit(&self, sale: &Sale, arrive: i64) -> (Exit, bool) {
+        let on_time = Late {
+            name: String::new(),
+            exchange: true,
+            ms: 0,
+            busy_only: false,
+            cure: Cure::Nothing,
+            venue: false,
+        };
+        self.stop(&on_time, sale, arrive)
+    }
+
     /// Our own market sale of a touch at `t` (today's stop), not sent before the fill's news nor before `first`.
     fn own_stop(&self, a: &Late, sale: &Sale, first: i64) -> (Exit, bool) {
         let (tape, e) = (sale.tape, sale.e);
@@ -223,19 +260,26 @@ impl Plan {
         let (tape, decide) = (sale.tape, sale.decide);
         let send = decide + self.late(a, decide);
         let arrive = send + self.door.wait(tape, send);
+        match a.cure {
+            Cure::Maker(m) => {
+                let from = sale.e.fill + 2 * self.door.wait(tape, sale.e.fill);
+                let (left, met) = maker::exit(self, sale, m, from);
+                return Left { met, ..left };
+            }
+            Cure::Ceiling => {
+                let (left, met) = maker::ceiling(self, sale);
+                return Left { met, ..left };
+            }
+            _ => {}
+        }
         if let Cure::Rest(r) = a.cure {
             if self.late(a, decide) > 0 {
                 return self.rest(a, sale, arrive, r);
             }
         }
         let (t, price) = sale.market(arrive, 1.0);
-        let net = sale.net(price, TAKER);
-        Left {
-            exit: Exit { t, net },
-            stopped: false,
-            rejected: false,
-            unfilled: false,
-        }
+        let bp = if a.cure == Cure::Bp { 1e-4 } else { 0.0 };
+        Left::at(t, sale.net(price, TAKER) + bp, false, false)
     }
 
     /// A limit at the decision's price, in the book at `arrive` for `r` ms; the stop stays; what is left goes by market.
@@ -243,12 +287,7 @@ impl Plan {
         let (tape, sd) = (sale.tape, f64::from(sale.e.sd));
         let price = tape.px(tape.at(sale.decide).saturating_sub(1));
         let there = tape.px(tape.at(arrive + 1).saturating_sub(1));
-        let left = |t, net, stopped, unfilled| Left {
-            exit: Exit { t, net },
-            stopped,
-            rejected: false,
-            unfilled,
-        };
+        let left = Left::at;
         // the market is already at our price: the limit takes
         if sd * (there - price) >= 0.0 {
             let (t, p) = sale.market(arrive, 1.0);
@@ -313,25 +352,15 @@ impl Plan {
                     (true, None) => self.stop(a, sale, t + 1),
                 };
                 Left {
-                    exit,
-                    stopped: true,
                     rejected: early.is_some(),
-                    unfilled,
+                    ..Left::at(exit.t, exit.net, true, unfilled)
                 }
             }
         };
         if let Cure::Sell(m) = a.cure {
             if let Some(arrive) = self.at_once(a, sale, out.exit.t, m) {
                 let (t, price) = sale.market(arrive, 1.0);
-                out = Left {
-                    exit: Exit {
-                        t,
-                        net: sale.net(price, TAKER),
-                    },
-                    stopped: false,
-                    rejected: false,
-                    unfilled: false,
-                };
+                out = Left::at(t, sale.net(price, TAKER), false, false);
             }
         }
         out
@@ -360,10 +389,16 @@ impl Plan {
     }
 
     pub(super) fn lot(&self, a: &Late, sale: &Sale, coin: &str, grid: u32) -> (Lot, Left) {
+        let fees = if a.venue { VENUE } else { OURS };
+        let sale = &Sale { fees, ..*sale };
         let (tape, e) = (sale.tape, sale.e);
         let left = self.left(a, sale);
         let from = e.fill + 2 * self.door.wait(tape, e.fill) + self.late(a, e.fill);
-        let (price, share, quals) = sale.take(from, left.exit.t);
+        let (mut price, share, quals) = sale.take(from, left.exit.t);
+        // the take's $ are charged our maker fee on both legs (`Lot::pieces`): the difference goes in its price
+        if share > 0.0 {
+            price -= f64::from(e.sd) * (fees.0 - MAKER) * (price + e.p_in);
+        }
         let lot = Lot {
             stream: Stream::V4,
             grid,
@@ -401,6 +436,7 @@ impl Plan {
             e,
             step: f64_from_i64(st.step),
             decide,
+            fees: OURS,
         };
         let mut base = [0.0; 2];
         for a in &self.arms {
