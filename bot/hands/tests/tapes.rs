@@ -3994,7 +3994,7 @@ fn a_crowd_dummy_that_fills_is_sold_and_ends_only_the_crowd_ones_for_the_day() {
     assert!(h.told.is_empty(), "{:?}", whys(&h));
     assert_eq!(h.sent(0).len(), sent, "{:?}", h.sent(0));
     // a stick's goes on
-    dummy(&mut h, 2, Side::Long, AT_100);
+    dummy(&mut h, 1, Side::Long, AT_100);
     assert_eq!(h.sent(0).len(), sent + 1, "{:?}", whys(&h));
 }
 
