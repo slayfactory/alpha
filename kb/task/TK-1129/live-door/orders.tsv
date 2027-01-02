@@ -1,0 +1,141 @@
+date	kind	coin	side	signal_ms	stamp_ms	E_ms	news_ms	inside_ms	send_to_stamp_ms	coin10_raw	coin1_raw	coin10	coin1	market_s_raw	status	note
+2027-01-01	dummy-stick	TURBOUSDT	SHORT	1798826352464	1798826352466	2	1.9	0.7	-0.6	13	12	3	3	-	expired	-
+2027-01-01	dummy-stick	BANUSDT	LONG	1798829014387	1798829014393	6	2.3	0.2	3.5	1141	72	535	51	-	expired	-
+2027-01-01	dummy-stick	PROVEUSDT	LONG	1798830349880	1798830349883	3	3.1	0.1	-0.2	571	162	38	16	-	expired	-
+2027-01-01	dummy-stick	MAGMAUSDT	SHORT	1798830828999	1798830829003	4	2.2	0.5	1.3	23	6	15	5	-	expired	-
+2027-01-01	dummy-stick	PLAYUSDT	LONG	1798835158641	1798835158645	4	2.1	0.7	1.2	214	35	126	22	1456	expired	-
+2027-01-01	dummy-bounce	MUSDT	LONG	1798835258188	1798835258190	2	-	-	-0.9	155	155	53	53	2473	expired	-
+2027-01-01	dummy-stick	PLAYUSDT	SHORT	1798837440480	1798837440484	4	-	-	0.5	275	3	165	3	3359	expired	-
+2027-01-01	dummy-stick	BICOUSDT	LONG	1798837886842	1798837886848	6	2.3	0.1	3.6	1111	24	355	23	4883	expired	-
+2027-01-01	dummy-stick	BICOUSDT	SHORT	1798837960966	1798837960968	2	2.5	0.2	-0.8	31	9	14	3	3959	expired	-
+2027-01-01	dummy-stick	MAGMAUSDT	SHORT	1798838251200	1798838251211	11	2.5	0.3	8.3	916	150	655	104	9844	expired	-
+2027-01-01	dummy-stick	ACUUSDT	SHORT	1798838281655	1798838281890	235	90.6	1.1	143.3	7	2	5	2	46298	expired	-
+2027-01-01	dummy-stick	LITUSDT	SHORT	1798838281678	1798838282001	323	101.5	1.1	220.4	-	-	1	1	46298	expired	-
+2027-01-01	dummy-stick	CETUSUSDT	SHORT	1798838703215	1798838703271	56	55.2	0.9	-0.1	263	19	77	11	20313	expired	-
+2027-01-01	dummy-stick	BROCCOLI714USDT	SHORT	1798843378799	1798843378803	4	2.1	0.6	1.3	136	2	37	2	34342	expired	-
+2027-01-01	dummy-stick	ZKPUSDT	SHORT	1798843379099	1798843379121	22	20.9	0.7	0.3	228	41	96	21	29249	expired	-
+2027-01-01	dummy-stick	ONUSDT	SHORT	1798843380564	1798843380568	4	2.4	0.2	1.4	303	44	153	32	25485	expired	-
+2027-01-01	dummy-stick	XAIUSDT	SHORT	1798843381072	1798843381084	12	8.8	0.7	2.5	207	31	113	16	18910	expired	-
+2027-01-01	dummy-stick	RIVERUSDT	SHORT	1798843384134	1798843384180	46	28.0	0.0	17.9	1119	80	496	44	42356	expired	-
+2027-01-01	dummy-stick	TRUTHUSDT	SHORT	1798843385318	1798843385321	3	2.5	0.8	-0.3	7	7	7	7	21838	expired	-
+2027-01-01	dummy-stick	COAIUSDT	SHORT	1798843716761	1798843716763	2	2.2	0.5	-0.7	288	5	82	3	1773	expired	-
+2027-01-01	dummy-stick	PARTIUSDT	SHORT	1798847947754	1798847947759	5	3.3	0.1	1.6	298	93	104	52	2146	expired	-
+2027-01-02	dummy-stick	AVAAIUSDT	SHORT	1798848788523	1798848788944	421	420.5	0.8	-0.3	-	-	86	86	32104	expired	-
+2027-01-02	dummy-bounce	CLANKERUSDT	SHORT	1798848788595	1798848789041	446	445.9	0.2	-0.1	-	-	1	1	32104	expired	-
+2027-01-02	dummy-stick	INXUSDT	SHORT	1798848801901	1798848801959	58	56.7	1.0	0.3	62	7	39	5	26683	expired	-
+2027-01-02	dummy-stick	C98USDT	SHORT	1798848828791	1798848828795	4	2.8	1.0	0.2	48	38	20	14	5858	expired	-
+2027-01-02	dummy-stick	SIRENUSDT	SHORT	1798848837162	1798848837165	3	2.4	0.7	-0.1	322	2	54	1	15281	expired	-
+2027-01-02	dummy-stick	STARUSDT	SHORT	1798849178772	1798849178777	5	3.4	0.3	1.3	808	93	235	42	4406	expired	-
+2027-01-02	dummy-stick	MANTRAUSDT	SHORT	1798849524499	1798849524501	2	3.2	0.0	-1.3	307	154	55	37	7512	expired	-
+2027-01-02	dummy-stick	FIGHTUSDT	LONG	1798854044114	1798854044118	4	3.0	0.2	0.8	25	5	15	3	1624	expired	-
+2027-01-01	trigger-place	MUSDT	SHORT	1798835254150	1798835254158	8	-	-	6.3	400	57	134	32	3590	canceled	-
+2027-01-01	trigger-place	BICOUSDT	SHORT	1798837886843	1798837886853	10	1.8	0.1	8.1	1198	87	427	72	4883	expired	-
+2027-01-01	trigger-fire	BICOUSDT	SHORT	1798837886856	1798837886857	1	1.4	-	-	361	51	186	32	4883	expired	triggered +0, expired +1, trigger heard 1.9 ms after its stamp
+2027-01-01	trigger-place	BICOUSDT	LONG	1798837958144	1798837958151	7	-	-	5.1	107	25	41	14	3895	canceled	-
+2027-01-01	trigger-place	ACUUSDT	LONG	1798838281600	1798838281723	123	70.8	0.1	52.1	707	306	331	159	46298	expired	-
+2027-01-01	trigger-fire	ACUUSDT	LONG	-	1798838282781	-	-	-	-	-	-	-	-	-	expired	triggered -, expired -, trigger heard 2.1 ms after its stamp
+2027-01-01	trigger-place	PLAYUSDT	LONG	1798838350143	1798838350150	7	1.5	0.1	5.4	338	105	219	68	12030	canceled	-
+2027-01-01	trigger-place	XAIUSDT	LONG	1798843381072	1798843381086	14	7.3	0.1	6.7	207	31	113	16	18910	expired	-
+2027-01-01	trigger-fire	XAIUSDT	LONG	1798843381293	1798843381293	0	2.1	-	-	9	2	5	2	18910	expired	triggered +0, expired +0, trigger heard 2.2 ms after its stamp
+2027-01-01	trigger-place	RIVERUSDT	LONG	1798843384132	1798843384162	30	24.0	0.1	5.9	1193	110	481	63	42356	canceled	-
+2027-01-01	trigger-place	COAIUSDT	LONG	1798843716759	-	-	2.3	0.0	-	256	199	64	55	1773	refused	-
+2027-01-01	trigger-fire	COAIUSDT	LONG	1798843716761	-	-	2.2	-	-	288	5	82	3	1773	refused	triggered -, expired -, trigger heard - ms after its stamp
+2027-01-02	trigger-place	VTHOUSDT	SHORT	1798848001840	-	-	-	-	-	-	-	6	1	9494	unanswered	-
+2027-01-02	trigger-fire	VTHOUSDT	SHORT	1798848004092	-	-	3.3	-	-	2	1	1	0	6496	unanswered	triggered -, expired -, trigger heard - ms after its stamp
+2027-01-02	trigger-place	CLANKERUSDT	LONG	1798848788582	1798848789027	445	439.8	0.0	5.2	-	-	43	31	32104	expired	-
+2027-01-02	trigger-fire	CLANKERUSDT	LONG	-	1798848789033	-	-	-	-	-	-	-	-	-	expired	triggered -, expired -, trigger heard 4.3 ms after its stamp
+2027-01-02	trigger-place	AVAAIUSDT	LONG	1798848788541	1798848788976	435	428.4	0.1	6.5	-	-	41	31	32104	expired	-
+2027-01-02	trigger-fire	AVAAIUSDT	LONG	-	1798848789196	-	-	-	-	-	-	-	-	-	expired	triggered -, expired -, trigger heard 23.4 ms after its stamp
+2027-01-02	trigger-place	JELLYJELLYUSDT	LONG	1798850378933	1798850378943	10	-	-	7.5	479	87	154	37	2256	expired	-
+2027-01-02	trigger-fire	JELLYJELLYUSDT	LONG	1798850378943	1798850378944	1	3.6	-	-	295	13	195	7	2256	expired	triggered +0, expired +1, trigger heard 3.4 ms after its stamp
+2027-01-02	trigger-place	FIGHTUSDT	SHORT	1798854043762	1798854043772	10	-	-	7.8	-	-	262	92	2662	expired	-
+2027-01-02	trigger-fire	FIGHTUSDT	SHORT	1798854044239	1798854044239	0	3.7	-	-	14	12	8	6	1624	expired	triggered +0, expired +0, trigger heard 2.3 ms after its stamp
+2027-01-02	own-stop-place	JELLYJELLYUSDT	LONG	1798850378937	1798850378953	16	-	-	15.8	639	23	267	16	2256	canceled	-
+2027-01-02	own-stop-place	JELLYJELLYUSDT	LONG	1798850378937	1798850378943	6	-	-	5.8	639	23	267	16	2256	canceled	-
+2027-01-01	real-entry	MAGMAUSDT	LONG	1798812480790	-	-	-	-	-	-	-	924	13	-	fill	fill +13 ms after the entry's signal; the order's stamp is not in the files
+2027-01-01	real-exit	MAGMAUSDT	LONG	-	-	-	-	-	-	-	-	-	-	-	exit	exit +30 ms after the entry's signal; the order's stamp is not in the files
+2027-01-01	real-entry	PLAYUSDT	LONG	1798838350145	-	-	-	-	-	425	26	286	17	12030	unfilled	unfilled +1005 ms after the entry's signal; the order's stamp is not in the files
+2027-01-02	real-entry	JELLYJELLYUSDT	LONG	1798850378934	-	-	-	-	-	546	67	199	45	2256	unfilled	unfilled +1003 ms after the entry's signal; the order's stamp is not in the files
+own-limit-000321	drill	XRPUSDT	-	-	1798848201438	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+own-limit-000321	drill	XRPUSDT	-	-	1798848202011	-	-	-	6.0	-	-	-	-	-	NEW	LIMIT
+own-limit-000321	drill	XRPUSDT	-	-	1798848213020	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+own-limit-000321	drill	XRPUSDT	-	-	1798848224036	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+own-limit-000321	drill	XRPUSDT	-	-	1798848235050	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+own-limit-000321	drill	XRPUSDT	-	-	1798848236082	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+own-market-000427	drill	XRPUSDT	-	-	1798848267372	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+own-market-000427	drill	XRPUSDT	-	-	1798848267398	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+own-market-000427	drill	XRPUSDT	-	-	1798848270251	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820121943	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820122971	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820123997	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820125026	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820126048	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820127240	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820127709	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820128179	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820128645	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820129113	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820129578	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820130616	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820131654	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820132695	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820132695	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820133729	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820135765	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820137132	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820138495	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820139861	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820141226	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820142591	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820143957	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820145321	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820146688	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820147464	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820148836	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820150200	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820151296	-	-	-	2.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820152206	-	-	-	2.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820154136	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820155501	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820156865	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820158230	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820159594	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820160960	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820162327	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820163695	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820165060	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820166432	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820167795	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820168792	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820170346	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820171650	-	-	-	1.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820173590	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820175520	-	-	-	0.0	-	-	-	-	-	NEW	LIMIT
+probe	probe	XRPUSDT	-	-	1798820214309	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820214321	-	-	-	1.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820215550	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820218720	-	-	-	1.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820218730	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820219332	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820223000	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820223011	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820230744	-	-	-	1.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820230754	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820238022	-	-	-	19.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820238043	-	-	-	23.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820245756	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820245767	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820253668	-	-	-	1.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820253680	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820259970	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820259981	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820260911	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820264589	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820272331	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820280232	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820287811	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820290022	-	-	-	1.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820294427	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820301286	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820309052	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
+probe	probe	XRPUSDT	-	-	1798820312964	-	-	-	0.0	-	-	-	-	-	NEW	MARKET
