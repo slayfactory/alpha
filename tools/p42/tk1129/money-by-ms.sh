@@ -6,7 +6,7 @@
 #        `money-by-ms.sh run 5,13,250 && money-by-ms.sh rows 5,13,250`)
 set -euo pipefail
 export LC_ALL=C
-W=/root/tk1129-xq2; DOOR=${2:-4,11,294}; O=$W/money/$DOOR; K=$W/r2/keep; X=${X:-/dev/shm/tk1125-dec31/tgt/release/xdoor}
+W=/root/tk1129-xq2; DOOR=${2:-4,11,294}; O=$W/money/$DOOR; K=$W/r2/keep; X=${X:-$W/xdoor.money}
 T=/dev/shm/tk1125-day31/rows/tables; T3=/dev/shm/tk1129-queues/tables
 STORE=/data/p42-tk599/tick-store,/dev/shm/tk1125-day29/store,/dev/shm/tk1125-day31/store
 

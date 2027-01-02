@@ -1,0 +1,60 @@
+send	c	calm	aug-sep	1052
+send	c	calm	feb-jul	2378
+send	c	calm	late-dec	152
+send	c	calm	oct-18dec	899
+send	c	calm	year	4481
+send	c	crowded	aug-sep	37
+send	c	crowded	feb-jul	50
+send	c	crowded	late-dec	7
+send	c	crowded	oct-18dec	37
+send	c	crowded	year	131
+send	s	calm	aug-sep	1638
+send	s	calm	feb-jul	4696
+send	s	calm	late-dec	205
+send	s	calm	oct-18dec	1232
+send	s	calm	year	7771
+send	s	crowded	aug-sep	980
+send	s	crowded	feb-jul	1704
+send	s	crowded	late-dec	155
+send	s	crowded	oct-18dec	871
+send	s	crowded	year	3710
+send	v4	calm	aug-sep	952
+send	v4	calm	feb-jul	2254
+send	v4	calm	late-dec	115
+send	v4	calm	oct-18dec	663
+send	v4	calm	year	3984
+send	v4	crowded	aug-sep	627
+send	v4	crowded	feb-jul	1136
+send	v4	crowded	late-dec	94
+send	v4	crowded	oct-18dec	624
+send	v4	crowded	year	2481
+stored 4 ms lot	c	calm	aug-sep	673
+stored 4 ms lot	c	calm	feb-jul	2568
+stored 4 ms lot	c	calm	late-dec	36
+stored 4 ms lot	c	calm	oct-18dec	528
+stored 4 ms lot	c	calm	year	3805
+stored 4 ms lot	c	crowded	aug-sep	72
+stored 4 ms lot	c	crowded	feb-jul	144
+stored 4 ms lot	c	crowded	late-dec	8
+stored 4 ms lot	c	crowded	oct-18dec	36
+stored 4 ms lot	c	crowded	year	260
+stored 4 ms lot	s	calm	aug-sep	404
+stored 4 ms lot	s	calm	feb-jul	2210
+stored 4 ms lot	s	calm	late-dec	20
+stored 4 ms lot	s	calm	oct-18dec	136
+stored 4 ms lot	s	calm	year	2770
+stored 4 ms lot	s	crowded	aug-sep	1780
+stored 4 ms lot	s	crowded	feb-jul	3701
+stored 4 ms lot	s	crowded	late-dec	348
+stored 4 ms lot	s	crowded	oct-18dec	1636
+stored 4 ms lot	s	crowded	year	7465
+stored 4 ms lot	v4	calm	aug-sep	1313
+stored 4 ms lot	v4	calm	feb-jul	2885
+stored 4 ms lot	v4	calm	late-dec	112
+stored 4 ms lot	v4	calm	oct-18dec	635
+stored 4 ms lot	v4	calm	year	4945
+stored 4 ms lot	v4	crowded	aug-sep	1461
+stored 4 ms lot	v4	crowded	feb-jul	3157
+stored 4 ms lot	v4	crowded	late-dec	228
+stored 4 ms lot	v4	crowded	oct-18dec	1356
+stored 4 ms lot	v4	crowded	year	6202
