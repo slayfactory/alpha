@@ -97,6 +97,9 @@ const KEY_NS: Ns = 30 * 60 * 1_000 * NS_IN_MS;
 const KEY_RETRY_NS: Ns = 60_000 * NS_IN_MS;
 /// The code of an act the hands would not or could not send.
 pub const BLOCKED: i32 = 0;
+/// The code of a cancel that never left: the exchange's «not processed». Not [`BLOCKED`], which the core takes, of an own stop
+/// it has not heard of, as «never left».
+const NOT_CANCELLED: i32 = -1001;
 /// Spelled in full on the command line, it takes an account with trades the state file has not seen.
 pub const ACCEPT_FLAG: &str = "--accept-trades-not-in-the-state-file";
 const WAITING: usize = 64;
@@ -939,15 +942,6 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         };
         let now_ms = now.at.div_euclid(NS_IN_MS);
         let ms = u64::try_from(self.desk.exchange_ms(now)).unwrap_or(0);
-        // cancels and questions have their own part of the budget: a held cancel is refused and paced, a held question the
-        // core asks again by its clock
-        if !matches!(act, Act::Send(_)) && !self.desk.limits.spare(self.desk.exchange_ms(now)) {
-            if matches!(act, Act::Cancel { .. }) {
-                self.desk.held_back_why(act, "our order limit");
-                self.desk.refuse(act, now_ms, -1015);
-            }
-            return;
-        }
         if self
             .desk
             .writer
@@ -1207,6 +1201,15 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 } else {
                     self.desk.rest_answered(key, post, status, code, now.mono);
                 }
+            }
+            Got::Away {
+                key,
+                status,
+                code,
+                ms,
+            } => {
+                self.desk.pause(ms, now.mono);
+                self.desk.road_answered(key, status, code, now);
             }
             Got::Failed(want, retry_after_ms) => {
                 let wait = Ns::try_from(retry_after_ms).unwrap_or(0) * NS_IN_MS;
@@ -1975,15 +1978,19 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
-    /// An act that did not go out: the core hears it of a placing; a cancel and a question it asks again by its own clock.
+    /// An act that did not go out: the core hears it of a placing and of a cancel, which it paces; a question it asks again by
+    /// its own clock.
     fn refuse(&mut self, act: &Act, stamp_ms: i64, code: i32) {
-        if let Act::Send(o) = act {
-            self.tell(Told::Answer(Answer {
-                id: o.id,
-                stamp_ms,
-                said: Said::Rejected { code },
-            }));
-        }
+        let (id, code) = match *act {
+            Act::Send(o) => (o.id, code),
+            Act::Cancel { id, .. } => (id, NOT_CANCELLED),
+            Act::Ask { .. } | Act::AskPosition { .. } => return,
+        };
+        self.tell(Told::Answer(Answer {
+            id,
+            stamp_ms,
+            said: Said::Rejected { code },
+        }));
     }
 
     /// May the exchange be taken at its word that order `id` does not exist? Only of a question written after the order's window,

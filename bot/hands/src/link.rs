@@ -115,6 +115,14 @@ pub enum Got<L> {
         status: u16,
         code: i64,
     },
+    /// The same of a close or a cancel of the road's (`road.rs`) that the exchange surely did not carry out (429, 418, its
+    /// overload), with the ms it said to stay away: the pause holds all of REST, and the core hears the refusal at once.
+    Away {
+        key: u32,
+        status: u16,
+        code: i64,
+        ms: i64,
+    },
     /// Not made; the exchange may have said how many ms to stay away (`Retry-After`).
     Failed(Want, i64),
 }

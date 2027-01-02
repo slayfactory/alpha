@@ -300,6 +300,21 @@ impl<M: Maker> Maker for Tap<M> {
                     code,
                 }
             }
+            Got::Away {
+                key,
+                status,
+                code,
+                ms,
+            } => {
+                let what = format!("refused {status} {code}");
+                self.record.borrow_mut().add("rest", what.as_bytes());
+                Got::Away {
+                    key,
+                    status,
+                    code,
+                    ms,
+                }
+            }
             Got::Failed(want, away_ms) => {
                 // the stream's path carries the listen key: never its text
                 let what: &[u8] = match want {
