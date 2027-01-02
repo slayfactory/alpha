@@ -1,0 +1,138 @@
+# mutated copies of the made live day; usage: mut.py <made dir> <out dir> <replay binary>
+import sys, os, re, subprocess, shutil
+from concurrent.futures import ThreadPoolExecutor
+M, O, B = sys.argv[1:4]
+D = "2026-12-31"
+S = "/dev/shm/tk1125-day31/store"
+BOOKS = ["/dev/shm/tk1125-day31/rows/dd/dec/books", "/data/tk1125/print-by-print/p/dec/books"]
+rd = lambda p: open(p, encoding="utf-8").read()
+base = dict(ev=rd(f"{M}/{D}/record/events-{D}.log"), ev2=rd(f"{M}/{D}/record/events-2027-01-01.log"),
+            rows=rd(f"{M}/{D}/record/rows-{D}.tsv"), bot=rd(f"{M}/{D}/bot.tsv"), eng=rd(f"{M}/{D}/engine.tsv"))
+for _k in ("ev", "ev2"): base[_k] = re.sub(r"silences: \d+", "silences: 0", base[_k])
+OG, COOKIE, ASR, MAG = 1798753146444, 1798753384279, 1798753926103, 1798755472867
+X = 1798754000000
+def notes(ms, coin, ext, oid, sent="Ok(OrderId(%d))"):
+    ns = (ms + 119) * 1000000
+    s = sent % oid if "%d" in sent else sent
+    t = f"{ns}\tnote\tBounce {{ coin: Coin({coin}), side: Long, sig_ms: {ms}, reference: 169900000, extreme: {ext}, sent: {s} }}\n"
+    if s.startswith("Ok"):
+        t += f"{ns}\tnote\tSized {{ id: OrderId({oid}), full: 2000000000, sent: 2000000000, beside_book: None, brake: Full }}\n"
+    return t
+def row(coin, kind, ms, px, q, send, flags=""):
+    return f"0\t{coin}\t1\t{kind}\t{ms}\t{px}\t{q}\t1\t{send}\t0.00100000\t0.10000000\t0.00000000\t{flags}\n"
+def drop(text, *needles):
+    return "".join(l for l in text.splitlines(True) if not all(n in l for n in needles))
+def drop_note(ev, ms):
+    out, skip = [], False
+    for l in ev.splitlines(True):
+        if f"sig_ms: {ms}" in l and "Bounce" in l: skip = True; continue
+        if skip and "Sized {" in l: skip = False; continue
+        skip = False
+        out.append(l)
+    return "".join(out)
+muts = {}
+def mut(name):
+    def f(g):
+        d = dict(base); g(d); muts[name] = d
+    return f
+@mut("00-base")
+def _(d): pass
+@mut("01-extra-unfilled")
+def _(d):
+    d["ev"] += notes(X, 358, 159500000, 77); d["rows"] += row("OGUSDT", "send", X, "1.59500000", "12.50000000", X) + row("OGUSDT", "unfilled", X+1002, "1.59500000", "12.50000000", X)
+@mut("02-extra-filled")
+def _(d):
+    d["ev"] += notes(X, 358, 159500000, 77); d["rows"] += row("OGUSDT", "send", X, "1.59500000", "12.50000000", X) + row("OGUSDT", "fill", X+5, "1.59500000", "12.50000000", X) + row("OGUSDT", "exit", X+9, "1.60000000", "12.50000000", X, "limit")
+@mut("03-extra-row-without-note")
+def _(d): d["rows"] += row("OGUSDT", "send", X, "1.59500000", "12.50000000", X)
+@mut("04-note-sent-ok-without-row")
+def _(d): d["ev"] += notes(X, 358, 159500000, 77)
+@mut("05-missing-both")
+def _(d): d["ev"] = drop_note(d["ev"], OG); d["rows"] = drop(d["rows"], "OGUSDT")
+@mut("06-missing-row-note-kept")
+def _(d): d["rows"] = drop(d["rows"], "OGUSDT")
+@mut("07-two-coins-one-ms")
+def _(d):
+    for k in ("ev", "rows", "bot", "eng"):
+        d[k] = "".join(l.replace(str(OG), str(COOKIE)) if (k == "ev" or "OGUSDT" in l) else l for l in d[k].splitlines(True))
+@mut("08-restart-before-a-missing-send")
+def _(d):
+    d["ev"] = drop_note(d["ev"], ASR); d["rows"] = drop(d["rows"], "ASRUSDT")
+    d["ev"] += f"{(ASR-60000)*1000000}\tunit stopped\tsuccess, exited 0\n{(ASR-30000)*1000000}\tstart\tpid 1\tcommit f3b11dabf2e15e9c712e6a6883ddfd2090667ad8\n"
+@mut("09-restart-and-the-send-kept")
+def _(d):
+    d["ev"] += f"{(ASR-60000)*1000000}\tunit stopped\tsuccess, exited 0\n{(ASR-30000)*1000000}\tstart\tpid 1\tcommit f3b11dabf2e15e9c712e6a6883ddfd2090667ad8\n"
+@mut("10-own-stop-exit")
+def _(d): d["rows"] = "".join(l.replace("\tlimit", "\town stop").replace("\tmarket stop", "\town stop") if "C98USDT" in l else l for l in d["rows"].splitlines(True))
+@mut("11-restart-exit-SUN")
+def _(d): d["rows"] = "".join(l.replace("market colour", "market restart") if "SUNUSDT" in l else l for l in d["rows"].splitlines(True))
+@mut("12-restart-exit-replay-has-no-exit")
+def _(d):
+    d["rows"] = "".join(l.replace("market colour", "market restart") if "SUNUSDT" in l else l for l in d["rows"].splitlines(True))
+    d["bot"] = "".join(l for l in d["bot"].splitlines(True) if not ("SUNUSDT" in l and "market colour" in l))
+@mut("13-late")
+def _(d):
+    d["ev"] = drop_note(d["ev"], OG) + notes(OG, 358, 159500000, 5, "Err(Late)"); d["rows"] = drop(d["rows"], "OGUSDT")
+@mut("14-oldstep-one-step-off")
+def _(d): d["rows"] = "".join((l.rstrip("\n") + "oldstep\n").replace("1.59500000", "1.59600000") if "OGUSDT" in l else l for l in d["rows"].splitlines(True))
+@mut("15-oldstep-same-price")
+def _(d): d["rows"] = "".join((l.rstrip("\n") + "oldstep\n") if "OGUSDT" in l else l for l in d["rows"].splitlines(True))
+@mut("16-held-by-the-hands")
+def _(d): d["rows"] += row("OGUSDT", "held", OG+1, "1.59500000", "12.50000000", OG, "clock")
+@mut("17-refused-by-the-exchange")
+def _(d): d["rows"] += row("OGUSDT", "refused", OG+3, "1.59500000", "12.50000000", OG, "-5022")
+@mut("18-half-filled")
+def _(d): d["rows"] = "".join(l.replace("132750.00000000", "60000.00000000") if "SKLUSDT" in l and "\tsend\t" not in l else l for l in d["rows"].splitlines(True))
+@mut("19-start-moved-240-minutes")
+def _(d):
+    # the last start 20 minutes before the two last MAGMA sends, the sends gone: a long 20 - 26 minutes after a start
+    d["ev"] = drop_note(d["ev"], MAG); d["rows"] = drop(d["rows"], "MAGMAUSDT", str(MAG))
+@mut("20-other-side")
+def _(d): d["rows"] = "".join(l.replace("OGUSDT\t1", "OGUSDT\t-1") if "OGUSDT" in l else l for l in d["rows"].splitlines(True))
+@mut("21-extra-long-in-warm-up")
+def _(d):
+    t = 1798750559051
+    d["ev"] = d["ev"].replace("sig_ms: 1798750559051, reference: 622000, extreme: 585300, sent: Err(Blind)", "sig_ms: 1798750559051, reference: 622000, extreme: 585300, sent: Ok(OrderId(78))")
+    d["ev"] += f"{(t+119)*1000000}\tnote\tSized {{ id: OrderId(78), full: 2000000000, sent: 2000000000, beside_book: None, brake: Full }}\n"
+    d["rows"] += row("DRIFTUSDT", "send", t, "0.00585500", "3415.00000000", t)
+@mut("22-sent-twice")
+def _(d):
+    l = [x for x in d["rows"].splitlines(True) if "OGUSDT" in x and "\tsend\t" in x][0]; d["rows"] += l
+@mut("23-sent-twice-two-orders")
+def _(d):
+    d["ev"] += notes(OG, 358, 159500000, 79)
+    d["rows"] += row("OGUSDT", "send", OG, "1.59500000", "12.50000000", OG) + row("OGUSDT", "fill", OG+5, "1.59500000", "12.50000000", OG)
+@mut("24-late-with-no-coin-held")
+def _(d):
+    muts["13-late"]; d.update(muts["13-late"]); d["ev"] = re.sub(r"(?<!_)minutes: \d+", "minutes: 0", d["ev"])
+@mut("25-oldstep-send-the-replay-refused")
+def _(d):
+    t = 1798751864056
+    d["ev"] = d["ev"].replace(f"sig_ms: {t}, reference: 1072600, extreme: 981200, sent: Err(NotOurs)", f"sig_ms: {t}, reference: 1072600, extreme: 981200, sent: Ok(OrderId(78))")
+    d["ev"] += f"{(t+119)*1000000}\tnote\tSized {{ id: OrderId(78), full: 2000000000, sent: 2000000000, beside_book: None, brake: Full }}\n"
+    d["rows"] += row("C98USDT", "send", t, "0.00981300", "2038.00000000", t, "oldstep")
+@mut("26-missing-both-with-no-coin-held")
+def _(d):
+    d.update(muts["05-missing-both"]); d["ev"] = re.sub(r"(?<!_)minutes: \d+", "minutes: 0", d["ev"])
+def go(name):
+    d, p = muts[name], f"{O}/{name}"
+    shutil.rmtree(p, ignore_errors=True); os.makedirs(p)
+    for k, f in dict(ev="events.log", ev2="events2.log", rows="rows.tsv", bot="bot.tsv", eng="engine.tsv").items():
+        open(f"{p}/{f}", "w", encoding="utf-8").write(d[k])
+    open(f"{p}/count.tsv", "w").write("".join(rd(f"{M}/count.tsv").splitlines(True)[:2]))
+    a = [B, "live", "--day", D, "--sends", "--events", f"{p}/events.log", f"{p}/events2.log", "--rows", f"{p}/rows.tsv", "--ticks", "--store", S,
+         "--books", *BOOKS, "--replay", f"{p}/bot.tsv", "--engine", f"{p}/engine.tsv", "--archive", "--count", f"{p}/count.tsv", "--money",
+         "--order-usd", "20", "--builds", os.path.dirname(os.path.abspath(__file__)) + "/builds.tsv"]
+    r = subprocess.run(a, env=dict(os.environ, TK1129_DRY_DAY=D), capture_output=True, text=True)
+    open(f"{p}/live.txt", "w").write(r.stdout + ("\nSTDERR " + r.stderr if r.stderr else "") + f"\nexit {r.returncode}\n")
+    return name
+with ThreadPoolExecutor(int(os.environ.get("N", "1"))) as ex: list(ex.map(go, sorted(muts)))
+b = rd(f"{O}/00-base/live.txt").splitlines()
+import difflib
+for name in sorted(muts):
+    t = rd(f"{O}/{name}/live.txt").splitlines()
+    print(f"\n##### {name}")
+    if name == "00-base":
+        print("\n".join(l for l in t if l.startswith(("==", "backtest sends", "orders", "lines of", "unexplained", "exit", "STEP", "total")))); continue
+    for l in difflib.unified_diff(b, t, lineterm="", n=0):
+        if not l.startswith(("---", "+++", "@@")): print(l[:260])
