@@ -33,12 +33,7 @@ files() { local f; for f in "$@"; do ls $T/lots-${f}_*-4ms.tsv.zst $T/sends-${f}
 $BIN/alpha-rows --threads 4 --extra --one-deposit $BLOWS --rows $O/rows.txt $(files 2026-02-01 2026-08-01 2026-10-01 2026-12-19) > $O/out/year.tsv 2> $O/year.err || { tail -20 $O/year.err; exit 1; }
 $BIN/alpha-rows --threads 4 --extra --trades $BLOWS --rows $O/rows-day.txt $(files 2026-12-19) > $O/out/day.tsv 2> $O/day.err || { tail -20 $O/day.err; exit 1; }
 echo "wall rows $(( $(date +%s) - s )) s"; s=$(date +%s)
-# versions 1 - 4 by the page's counter from 1 February, under the launch brake: the size plan's files of all three ranges, then
-# `dec28 year` (whole, December to `last`, `last` alone, every month) -> out/v<b>-year.tsv
-N=/data/tk1125/newdays; Q=/tmp/tk1125-site/site; FJ=/tmp/tk1125-po/fj/new4; AS=/tmp/tk1125-exam2/B/new
-rm -rf $O/size; ram 16
-(cd $day_W && $BIN/alpha-look assembly --bars $day_W/m42 --size --size-flight 4 --site 4 3 2 1 --quotes $Q/quotes-fj.tsv $Q/quotes-augsep.tsv $S/all/quotes-oct.tsv \
-  --range $N/2026-02-01_2026-07-31 2026-02-01 2026-07-31 $FJ 0 0 0 --range /data/tk1125/augsep 2026-08-01 2026-09-30 $AS 0 0 0 \
-  --range $R 2026-10-01 $L $S/all 0 0 0 --tape $STORE --threads 4 --out $O/size) > $O/size.log 2>&1 || { tail -8 $O/size.log; exit 1; }
-for b in 1 2 3 4; do half=0.5; [ $b = 4 ] && half=0.3333333333333333; $BIN/dec28 year $FD $LD v$b $O/size/$b $half $O/out; done
+# versions 1 - 4 by the page's counter (`versions.sh`) -> out/v<b>-year.tsv
+# NO_VERSIONS=1: `day.sh` has counted them already
+[ -n "${NO_VERSIONS:-}" ] || W=$DAY bash $GLUE/versions.sh $F $L
 echo "wall rows-versions $(( $(date +%s) - s )) s"; echo ROWS-DONE

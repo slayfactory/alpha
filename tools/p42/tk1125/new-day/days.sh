@@ -22,3 +22,27 @@ month_blocks() { # <from> <to>
   done
   echo "$out"
 }
+# the old context's coin numbers for the engine's blocks, which it reads a month at a time: the months it holds linked, a month
+# after its last one (January 2027) as an empty table - no number of its own yet; a month missing inside it stays missing and
+# stops the list
+ids_root() { # <old root> <out> <blocks>
+  local m last
+  last=$(ls "$1" | grep -E '^20[0-9]{2}-[0-9]{2}$' | tail -1)
+  rm -rf "${2:?}"; mkdir -p "$2"
+  for m in $(tr ',' '\n' <<<"$3" | cut -d: -f1); do
+    if [[ -d $1/$m ]]; then ln -s "$1/$m" "$2/$m"
+    elif [[ -n $last && $m > $last ]]; then mkdir "$2/$m"; printf 'coin\tsym\n' > "$2/$m/windows.tsv"
+    fi
+  done
+}
+# the page's `--store` list with a new day's store: the stores that are no day of the chain stay, and the last two days' stores
+stores_line() { # <the unit's list> <the new day's store>
+  local s keep=() days=()
+  for s in $(tr ',' ' ' <<<"$1"); do
+    [[ $s != "$2" ]] || continue
+    if [[ $s == */tk1125-day*/store ]]; then days+=("$s"); else keep+=("$s"); fi
+  done
+  days+=("$2")
+  [ ${#days[@]} -le 2 ] || days=("${days[@]: -2}")
+  (IFS=,; s="${keep[*]}"; echo "${s:+$s,}${days[*]}")
+}

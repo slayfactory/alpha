@@ -10,14 +10,19 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 DAY = 86_400_000
-*LISTS, OUT, LAST = sys.argv[1:]
 FROM = 20727 * DAY  # 1.10.2026 00:00 UTC
-TO = ((datetime.date.fromisoformat(LAST) - datetime.date(1970, 1, 1)).days + 1) * DAY - 1
-assert FROM < TO < int(time.time() * 1000) // DAY * DAY, "no day after yesterday UTC (В-400)"
+
+
+def span(last):
+    """(last millisecond of `last`, the klines asked at once): every day from 1 October. The exchange cuts an answer at
+    `limit` without a word, so the limit is the number of days, not a constant (99 held until 7.01.2027 only)."""
+    days = (datetime.date.fromisoformat(last) - datetime.date(1970, 1, 1)).days + 1 - FROM // DAY
+    assert 0 < days <= 1500, f"{days} days: one request holds 1500"
+    return FROM + days * DAY - 1, days
 
 
 def one(sym):
-    q = urllib.parse.urlencode({"symbol": sym, "interval": "1d", "startTime": FROM, "endTime": TO, "limit": 99})
+    q = urllib.parse.urlencode({"symbol": sym, "interval": "1d", "startTime": FROM, "endTime": TO, "limit": LIMIT})
     for left in range(5, -1, -1):
         try:
             with urllib.request.urlopen("https://fapi.binance.com/fapi/v1/klines?" + q, timeout=30) as r:
@@ -29,11 +34,20 @@ def one(sym):
             time.sleep(3)
 
 
-names = sorted({s for p in LISTS for s in open(p, encoding="utf-8").read().split()})
-with ThreadPoolExecutor(4) as pool:
-    rows = [r for got in pool.map(one, names) for r in got]
-with open(OUT, "w", encoding="utf-8") as f:
-    f.write("sym\tday\topen\thigh\tlow\tclose\n")
-    for r in sorted(rows):
-        f.write("\t".join(map(str, r)) + "\n")
-print(f"names {len(names)}, with klines {len({r[0] for r in rows})}, rows {len(rows)}")
+def main(argv):
+    global TO, LIMIT
+    *lists, out, last = argv
+    TO, LIMIT = span(last)
+    assert TO < int(time.time() * 1000) // DAY * DAY, "no day after yesterday UTC (В-400)"
+    names = sorted({s for p in lists for s in open(p, encoding="utf-8").read().split()})
+    with ThreadPoolExecutor(4) as pool:
+        rows = [r for got in pool.map(one, names) for r in got]
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("sym\tday\topen\thigh\tlow\tclose\n")
+        for r in sorted(rows):
+            f.write("\t".join(map(str, r)) + "\n")
+    print(f"names {len(names)}, with klines {len({r[0] for r in rows})}, rows {len(rows)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -25,8 +25,15 @@ Tokyo `drill/` and `leave/` are pulled and not shown. The bot's machine gets not
 - Another publication of `index.html` (the site's chain) must keep the link `<a href="bot.html">Бот</a>` and the phone layout
   (the `max-width:800px` block, the button «Настройки»): both are in
   `tools/p42/tk1125/macd_site/index.html` on this branch.
-- A compared day: `ln -s <day.sh's OUT> /root/bot-page/cmp/<dry|tokyo|live>/<DATE>`; it is marked «предварительно» until a
-  file `/root/bot-page/cmp/<source>/<DATE>.final` exists. Linked now: `dry/2026-12-31` -> `/root/tk1129-gt/day31-cmp`.
+- A compared day is a step of the new-day chain (`tools/p42/tk1125/new-day/bot_day.sh`, run by `day.sh` beside the count when
+  the bot has a record of the day): the day's own tables, `bot/replay/day.sh` for live and dry, then `page_link.sh <source> <OUT>
+  <DATE> <run dir>` for each: `ln -s` into `/root/bot-page/cmp/<source>/<DATE>`, the day's `store` added to the reader's `--store`,
+  the last two days' stores kept, the reader restarted (the unit before: `/root/bot-page/bot-page.service.pre-<DATE>-<time>`, one a change). Without
+  the store a busy coin's chart waits on the exchange's pages (one MAGMAUSDT chart took 9 minutes on 2.01; with the day's store
+  all nine of the day came in 4 s).
+- A compared day is marked «предварительно» until a file `/root/bot-page/cmp/<source>/<DATE>.final` exists. Linked:
+  `dry/2026-12-31` -> `/root/tk1129-gt/day31-cmp`; `dry/2027-01-01`, `live/2027-01-01` -> `/root/tk1129-day/<source>-2027-01-01`.
+- A claimed hole of a record is proven only with `ARCHIVE=<dir of the coins' aggTrades CSV>` for `day.sh` (the chain does not fetch it).
 
 ## A trade's chart
 

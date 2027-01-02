@@ -23,7 +23,7 @@ GRIDMO=0:125,250:187,500:0,750:62
 block() {
   R=$1
   case $R in
-    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=$LAST; SINCE=1797638400000; LOOK=$BUILD/bin/alpha-look
+    dec) N=$DAY/range; TICKS=$DAY/store; FROM=${DD_FROM:-2026-12-19}; TO=$LAST; SINCE=1797638400000; LOOK=$BUILD/bin/alpha-look
       # the walkers of the 29.12 day run: they may open the tape of that day
       WALK=$BUILD/bin/alpha-wickentry; QWALK=$WALK; TAPE="--tape $DAY/store"; CHARGE=$DAY/pass/new/sn ;;
     as) N=$AS; TICKS=/data/p42-tk599/tick-store; FROM=2026-08-01; TO=2026-09-30; SINCE=0; LOOK=$OWN

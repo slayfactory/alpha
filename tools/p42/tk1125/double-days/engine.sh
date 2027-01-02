@@ -26,9 +26,9 @@ mkdir -p $W
 block() {
   R=$1
   case $R in
-    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=$LAST; BLOCKS=$(month_blocks 2026-12-19 $LAST)
+    dec) N=$DAY/range; TICKS=$DAY/store; FROM=${DD_FROM:-2026-12-19}; TO=$LAST; BLOCKS=$(month_blocks $FROM $LAST)
       LOOK=$BUILD/bin/alpha-look; QUOTES=$DAY/pass/all/store; LIST=$DAY/pass/list1.tsv
-      STORED=$DAY/pass/$(cat $DAY/pass/last); SINCE=1797638400000 ;;
+      STORED=$DAY/pass/$(cat $DAY/pass/last); SINCE=${DD_SINCE:-1797638400000} ;;
     as) N=$AS; TICKS=/data/p42-tk599/tick-store; FROM=2026-08-01; TO=2026-09-30
       BLOCKS=2026-08:2026-08-01:2026-08-31,2026-09:2026-09-01:2026-09-30
       LOOK=$EXAM/bin/alpha-look; QUOTES=$EXAM/B/new/store; LIST=$EXAM/B/list3.tsv
