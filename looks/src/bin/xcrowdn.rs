@@ -40,16 +40,21 @@ fn paced(all: &[(i64, usize, usize)], most: usize, coins: usize, capped: bool) -
         let Some((moment, low)) = last.get_mut(coin) else {
             continue;
         };
-        let level = usize::from(n >= HIGH);
-        let half = [most.div_ceil(2), most / 2];
-        let full = capped && (used[level] >= half[level] || in_hour >= (most / 12).max(1));
-        let turned = level == 0 && t - *low < HOUR_MS;
+        let high = n >= HIGH;
+        let [sent_low, sent_high] = &mut used;
+        let (sent, half) = if high {
+            (sent_high, most / 2)
+        } else {
+            (sent_low, most.div_ceil(2))
+        };
+        let full = capped && (*sent >= half || in_hour >= (most / 12).max(1));
+        let turned = !high && t - *low < HOUR_MS;
         if full || turned || t - any < 1_000 || t - *moment < 60_000 {
             continue;
         }
         (any, *moment) = (t, t);
-        *low = if level == 0 { t } else { NEVER };
-        used[level] += 1;
+        *low = if high { NEVER } else { t };
+        *sent += 1;
         in_hour += 1;
     }
     used
