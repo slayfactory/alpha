@@ -1,8 +1,10 @@
 # TK-1129: dummies — the exchange's wait, measured for nothing
 
-**What.** At a stick the bot does not trade, an order that cannot fill: `LIMIT IOC`, the smallest size (5 $ or the coin's
+**What.** At a stick the bot does not trade, an order made not to fill: `LIMIT IOC`, the smallest size (5 $ or the coin's
 minimum, on its step), 3 % from the last print. Falling stick: SELL SHORT above. Rising: BUY LONG below. Id `d<run>-<n>`,
 by the order connection that is not the entry's, after every act of the core has left. In no ledger, brake or row.
+It **can** fill (the verifier's tape of crowd moments: 36 of 6 020 at 3 % away, 0.6 %, 0.6 - 0.7 a day at `crowd_dummies 200`; 14 of 6 020
+at 5 %).
 
 **Turn on:** settings line `dummies N` (1 - 300 a UTC day; the day's sent ones are counted again after a restart). No line = off.
 
@@ -11,7 +13,8 @@ by the order connection that is not the entry's, after every act of the core has
 `entries shut`, `order limit` (150 in 10 s, 600 a minute), `no second connection`, `no price or too big` (over 25 $), `too many unanswered`.
 A real order that comes within 1 s *after* a dummy is not held: nothing waits for a dummy.
 
-**Safety.** Any fill: market sale at once, alarm `DummyFilled`, dummies off. Two refusals in a row: `DummiesOff`.
+**Safety.** Any fill: market sale at once, alarm `DummyFilled`, dummies off (a crowd dummy's fill: only the crowd kind, until the
+next UTC day). Two refusals in a row: `DummiesOff`.
 A refused sale: `DummyStuck`. Off lasts until the program starts again (an automatic restart too).
 The guard is told the coin in the pulse before the write. Until a dummy's end is known
 (10 s at most), and for 10 s after one that filled, a position of its coin and side is the dummy's: sold at once, not told to the core; a word that nothing is held is always the core's. A refusal of a dummy shuts no entry, a held one makes no connection suspect.
@@ -78,18 +81,34 @@ sent or cancelled while the exchange asks for a pause (429, 418).
 
 ## Crowd dummies (`crowd_dummies N`, 1 - 200 a UTC day; no line = off)
 
-**What.** The same dummy, without a stick: a pool coin whose raw prints stamped in the last 10 ms (its own included) reach 715 (295 aggregates at 0.413) or 1 600 (660). Sold above after a fall of those 10 ms, bought below after a rise.
-**Levels.** Half of N each; a coin that had a low one takes only a high one for an hour. One a coin in 60 s (a stick's dummy counts), one in all in 1 s, N / 12 an hour. A stick's own dummy and a real order go first; every other "not sent" and safety rule is the dummies'.
-**Files.** `dummies-DATE.tsv`, moment `crowd`, and with the setting a last column `prints_10ms` on every line. Cost: +19 - 33 ns a print (srv, 500 coins, four runs), one check when off.
-**Read:** `alpha-bot-replay dummies` (kind `crowd`). A band = `prints_10ms` 715 - 1 599 or 1 600 and more; share of waits over 3 ms.
-**Enough per band:** 42 dummies tell "under 1 of 4 over 3 ms" (15 or fewer) from "over half" (16 or more), 5 % error either way; at 10 % error 26 (10 or more).
+**What.** The same dummy, without a stick: a pool coin whose prints stamped in the last 10 ms (its own included) reach 295 or 661, in
+the door's unit: prints in a row of the coin with one stamp, one price and one taking side are one (raw prints are not: 715 of them
+were 218). Sold above after a fall of those 10 ms, bought below after a rise.
+**Levels.** Half of N each; a coin that had a low one takes only a high one for an hour. One a coin in 60 s (a stick's dummy counts),
+one in all in 1 s, N / 12 an hour, **6 a coin a UTC day at each level** (one coin made 76 % of the high ones on busy days). A stick's
+own dummy and a real order go first; every other "not sent" and safety rule is the dummies'.
+**A fill** (it happens, above): sold at once by market, alarm `DummyFilled`, no more **crowd** dummies until the next UTC day; sticks'
+and trigger dummies go on. The day's sent ones, the coin's six and a fill are read again from the record after a restart.
+**Distance.** 3 %, as the others. 5 % inside the exchange's price band was wanted; the bot does not keep `PERCENT_PRICE` of
+`exchangeInfo`, so it stays 3 %.
+**The moment.** The dummy goes on the rising edge, some 4 ms before the peak, while 38 - 55 % of real stick orders come after a larger
+crowd: a dummy's wait is a lower bound.
+**Files.** `dummies-DATE.tsv`, moment `crowd`, and with the setting a last column `aggs_10ms` on every line (the count above). Cost: +22 - 28 ns
+a counted print, 5 - 6 ns a joined one (srv, 500 coins, four runs), one check when off.
+**Read:** `alpha-bot-replay dummies`: kind `crowd` has its own two rows by `aggs_10ms`, `aggs 295-660` and `aggs 661+`; read the share
+of waits over 3 ms.
+**Enough per band:** 42 dummies tell "under 1 of 4 over 3 ms" (15 or fewer) from "over half" (16 or more), 5 % error either way; at 10 %
+error 26 (10 or more). **The count is read by coin**: one coin's dummies are not independent readings.
 `xlive` (branch `t3/tk1129-live-door`) calls a `crowd` line `dummy-stick`: give it its own kind before reading that door.
 
-**How many a day** (stored aggregates 7 - 13.12.2026, 519 coins, levels 295 / 661, the bot's paces; `looks/src/bin/xcrowdn.rs`): at N = 200 about 122 a day, both bands pass 42 in two days.
+**How many a day** (stored aggregates 7 - 13.12.2026, 522 coins, levels 295 / 661, the bot's paces and the coin's six, no 0.5 % band
+rule at 3 %; `looks/src/bin/xcrowdn.rs`):
 
 | N | low a day | high a day | sent a day |
 |---|---|---|---|
 | 24 | 12 | 11 | 23 |
-| 100 | 50 | 23 | 73 |
-| 200 | 100 | 22 (12 - 42) | 122 |
-| no day or hour cap | 130 | 21 | 151 |
+| 100 | 50 | 16 | 66 |
+| 200 | 84 | 15 (8 - 27) | 99 |
+| no day or hour cap | 84 | 15 | 99 |
+
+At N = 200 the low band passes 42 in a day, the high one in three.
