@@ -11,7 +11,7 @@ cd "$1"
       if ($16>0 && $17>0) print "E", "triggered", $1, $16, $17, $25
       if ($19>0 && $20>0) print "E", "expired", $1, $19, $20, $25 }' trigger-dummies-*.tsv
   awk -F'\t' 'FNR>1 && $13>0 { print "E", "new", $1, $13, $14, "own-stop" }' own-stops-*.tsv
-} | awk '
+} | gawk '
 $1=="P"{n++; c[n]=$2; t[n]=$3; h[n]=$4; next}
 { kind=$2; coin=$3; T=$4; heard=$5; r=$6; m=0; split("",a); best=""
   for(i=1;i<=n;i++) if(c[i]==coin && t[i]>=T-50 && t[i]<=T+50){ a[++m]=(h[i]-t[i]*1000000)/1e6; if(t[i]==T && (best=="" || h[i]<best)) best=h[i] }

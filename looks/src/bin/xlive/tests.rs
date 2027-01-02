@@ -79,6 +79,33 @@ fn a_dummy_of_a_made_tape_reads_its_door_and_its_crowd() -> Result<()> {
     Ok(())
 }
 
+/// The record with `crowd_dummies` has a column more; its moment is a kind of its own and still an entry's door.
+#[test]
+fn a_crowd_dummy_is_not_a_sticks() -> Result<()> {
+    let dir = std::env::temp_dir().join(format!("xlive-crowd-{}", std::process::id()));
+    made(&dir)?;
+    std::fs::write(
+        dir.join("live/dummies-2027-01-02.tsv"),
+        format!(
+            "coin\tside\tmoment\twhy\tsig_ms\tsent_ns\toffset_ns\tack_ms\tstream_ms\tanswer_ns\tconn\tstatus\tcode\taggs_10ms\n\
+             XUSDT\tSHORT\tcrowd\t-\t{T}\t{}\t0\t{}\t0\t1\t1\texpired\t0\t300\n",
+            (T + 3) * 1_000_000,
+            T + 6,
+        ),
+    )?;
+    read(&dir, &dir.join("out"))?;
+    let orders = Tsv::of(&std::fs::read_to_string(dir.join("out/orders.tsv"))?);
+    let kinds: Vec<&str> = orders.rows.iter().map(|r| orders.word(r, "kind")).collect();
+    assert_eq!(kinds, ["dummy-crowd"]);
+    let door = std::fs::read_to_string(dir.join("out/door.tsv"))?;
+    assert!(
+        door.contains("entry\t0-10\t<10k\t1\t6\t6\t6\t6\n"),
+        "{door}"
+    );
+    std::fs::remove_dir_all(&dir)?;
+    Ok(())
+}
+
 #[test]
 fn the_worst_third_and_the_years_units() {
     assert_eq!(spread(vec![9, 1, 2, 3, 4, 5]), "6\t4\t9\t9\t9");

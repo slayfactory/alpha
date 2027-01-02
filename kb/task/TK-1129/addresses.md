@@ -7,10 +7,10 @@ Owner: «вытащить попробовать максимальный про
 taken as they come (what the bot holds): **0.08 ms earlier on all prints, 0.16 ms on prints of a blow** (mean of the first copy).
 **Order road: hold the quickest of a dozen `ws-fapi` connections by `ping`**: 0.09 ms less round trip, about 0.04 ms one way (model).
 
-| $ a year (model: measured ms × the rates per ms) | ms | V4 \| C, from 294 | V4 \| C, from 660 |
+| $ a year (model: measured ms × the rates per ms; from 660: 919 \| 1 798 $ a ms, `money-by-ms/rows-660.tsv`, year, `ms3-lim-*+to29` less `hm-lim-*+to29`) | ms | V4 \| C, from 294 | V4 \| C, from 660 |
 |---|---|---|---|
-| feed, open 12 keep 2 (blow gain; all prints) | 0.16 (0.08) | 69 \| 172 (33 \| 83) | 105 \| 265 (50 \| 127) |
-| order road | 0.04 | 18 \| 45 | 28 \| 70 |
+| feed, open 12 keep 2 (blow gain; all prints) | 0.16 (0.08) | 69 \| 172 (33 \| 83) | 150 \| 293 (72 \| 140) |
+| order road | 0.04 | 18 \| 45 | 39 \| 76 |
 
 The caveat that changes the decision: one 15-minute run (2 January 2027, 03:53 - 04:08 UTC, Tokyo), 10 coins a connection. Whether a
 connection stays quick with all the bot's coins and over a day is not measured. The thesis (0.2 - 0.5 ms all day) is not reached:
@@ -49,9 +49,9 @@ the record does not part the address from the coin set.
 
 ## The smallest change in the bot (not made)
 
-At the start and at a reconnect open 12 price connections with 10 coins of middle turnover; for 2 min take each one's mean of (arrival −
-earliest arrival of the same trade id), kernel stamps; keep the 2 best (1 beside a living one), close the rest, subscribe the kept to
-the other coins. Orders: the same with `ping`, keep the least p50. To test next: a connection stays quick once it takes all the coins.
+At the start and at a reconnect open 12 price connections with 10 coins of middle turnover; for 2 min take each one's mean of (arrival − earliest
+arrival of the trade id, kernel stamps); keep the quickest, then the one that adds most beside it (least mean of the two lines' first copy: the measured
+rule, not the two best means; 1 beside a living one), subscribe the kept to the other coins. Orders: `ping`, least p50. Next: does it stay quick with all coins?
 
 ## Load on the live machine
 

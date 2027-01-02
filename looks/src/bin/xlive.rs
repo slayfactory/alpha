@@ -240,10 +240,10 @@ fn dummy_orders(live: &Path, tape: &mut Tape, out: &mut Vec<Order>) -> Result<()
             let stream = f.number(r, "stream_ms");
             out.push(Order {
                 date: date.clone(),
-                kind: if f.word(r, "moment") == "bounce" {
-                    "dummy-bounce"
-                } else {
-                    "dummy-stick"
+                kind: match f.word(r, "moment") {
+                    "bounce" => "dummy-bounce",
+                    "crowd" => "dummy-crowd",
+                    _ => "dummy-stick",
                 },
                 coin: coin.to_owned(),
                 side: f.word(r, "side").to_owned(),
@@ -579,8 +579,8 @@ fn door(orders: &[Order]) -> String {
         .chain(["unknown"])
         .collect();
     for (what, kinds) in [
-        ("entry", ["dummy-stick", "dummy-bounce"]),
-        ("exit", ["trigger-fire", "own-stop-fire"]),
+        ("entry", &["dummy-stick", "dummy-bounce", "dummy-crowd"][..]),
+        ("exit", &["trigger-fire", "own-stop-fire"][..]),
     ] {
         for &c in &coins {
             for &m in &markets {

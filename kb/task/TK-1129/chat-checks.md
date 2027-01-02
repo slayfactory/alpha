@@ -1,5 +1,5 @@
 # TK-1129: five leads of the developers' chats (SRC-010 rows 3, 6, 10, 11, 12), 2.01.2027
-Owner: «надо разобрать выяснить что нам может помочь хоть где то». Live files: srv `/root/bot-page/run/`, 1.01 - 2.01 04:08 UTC, read only.
+Owner: «надо разобрать выяснить что нам может помочь хоть где то». Live files: srv `/root/bot-page/run/`, 1.01 - 2.01 04:08 UTC (the take and colour exit of § 1: 04:33), read only.
 **Found: in one burst (2.01 00:13 UTC) the public feed was 0.5 - 0.6 s behind our own account stream; lots' losses come in runs in February - July only.**
 ## 1. Which exit and failure paths have run (code against records)
 Live = the bot trading (1 - 2.01). Drill = drill or probe on the real exchange. Made = tests on the made exchange only.
@@ -8,7 +8,8 @@ Live = the bot trading (1 - 2.01). Drill = drill or probe on the real exchange. 
 | entry post-only, cancelled after its 1 s life / refused (-5022) | live / drill | PLAY, JELLYJELLY / step (iv) |
 | the bot's own limit sale at the stop's level | live | MAGMA, 1.01 14:08 |
 | own stop on the exchange: placed, cancelled / triggered and filled | live / drill | `own-stops-`, `own-limit-000321`, `own-market-000427` |
-| a stop not filled, then market; take; colour exit; all lines silent | made | `live/tests/dry.rs`, `join.rs`; the take is a plain limit |
+| take (a plain limit); colour exit | live | MAGMA's second lot, 2.01 04:33 UTC, `rows-2027-01-02.tsv`: 2 coins `take`, 4 `market colour` |
+| a stop not filled, then market; all lines silent | made | `live/tests/dry.rs`, `join.rs` |
 | spare stop 10 % (close-all): placed and cancelled / fires | drill, live / made | step (ix); `guard/tests/whole.rs` |
 | safety program sells a held lot | made | `guard.log`: 14 × `Fired(Silence)`, no lot known open |
 | restart with a lot open: sold by market / with lists failing | drill / made | `leave/rows-`, `market restart` |
@@ -17,10 +18,33 @@ Live = the bot trading (1 - 2.01). Drill = drill or probe on the real exchange. 
 | one feed line lost and made again / both lines of orders or feed | live / made | `events-` / `join.rs`, `lines.rs` |
 
 No listed path is without any test. **The three that could cost most and never ran on the exchange** (cost of a run: model, fees on 5 - 20 $):
-1. The safety program selling a held lot (all lots depend on it). Run: program armed by a running bot, buy ≈ 6 $ by hand of a coin the bot left out (XRP): it should sell and stop the bot. About 0.01 $; no code.
+1. The safety program selling a held lot (all lots depend on it). Run: the table below, **the bot stopped first**: with the bot alive the bot itself sells what it did not buy (made exchange: 788 ms, 10 of 10). About 0.01 $ and 20 minutes without entries; no code.
 2. A stop that is reached and not filled, then market (a gap in a storm). Run: a drill flag that puts the limit out of reach. About 0.02 $; a few lines in `drill/own.rs`.
 3. The 10 % spare stop firing (the only cover of a dead machine). 10 % cannot be forced: a drill flag that lays the same close-all 3 ticks under. About 0.02 $.
-## 2. Account stream against public prints (`tools/p42/tk1129/chat-private.sh`)
+### Path 1's run
+
+With the bot alive the guard stays silent (it wants the strange coin in two reads a second apart): the bot says `Foreign` and
+`Differs`, shuts entries and goes on. If the bot's questions are slow the guard may fire `Unknown` instead and sell **every**
+position, the bot's lots too. Stopped, on the made exchange: `Fired(Silence)`, `Flat`, the hand's coin sold by the guard 7.9 s
+after the buy, 2 of 2.
+
+| step | do | must be seen |
+|---|---|---|
+| 0 | the exchange's page: no position, no order. With a lot open, wait | flat |
+| 1 | as root `systemctl stop bot-live`; leave `bot-guard` running | `guard.log`: `guard: Fired(Silence)`, then `guard: Flat` |
+| 2 | by hand, same sub-account: XRPUSDT, hedge mode, open LONG, **market**, 8.4 XRP ≈ 6 $ (0.7214 $ at 04:27 UTC; least order 5 $); no stop, no limit | the position stands |
+| 3 | wait, touch nothing | gone within about 10 s; order history: SELL, LONG, market, the same quantity, client id `g<13 digits>-1`; a second `guard: Flat` (by the code); no `guard: Failing` |
+| 4 | still there after 20 s: close it by hand | that is the finding; keep `guard.log` |
+| 5 | [live.md](live.md), «The restart with the list», step 6 (stop `bot-guard`) and step 8 (start it with the mark cleared) | `guard: the mark is cleared` |
+| 6 | start `bot-live` **once** with `--accept-trades-not-in-the-state-file` | no `NotOurs`, no `Foreign`; entries after 17 min 20 s |
+
+- Without the flag in step 6 the start ends with `NotOurs` (the two XRP trades are newer than the state's mark). Take the flag
+  out again after that start.
+- XRP stands in the live «left out» list and the bot knows it. Not one of the five contracts with Chinese names: whether the
+  guard's request can carry such a name is not checked.
+- It does not run `Fired(Unknown)` on the exchange: with the bot alive that is reached only when the bot is slower than the guard.
+
+## 2. Account stream against public prints (`tools/p42/tk1129/chat-private.sh`, needs `gawk`; srv has none)
 Measured on the bot's clock, order events of trigger dummies and own stops against the public print of the same exchange ms.
 | feed | pairs | account stream minus public print, ms |
 |---|---|---|
@@ -47,7 +71,8 @@ Door 4 / 11 ms, engine's exits, one deposit a span with the launch brake (its $ 
 | after 4 | 59.4 ± 7.0 | 50.6 ± 4.9 | 42.7 ± 12.5 | 52.1 ± 7.8 |
 | a loss closed in the last hour / none | 46.2 / 37.5 | 38.1 / 33.9 | 37.5 / 46.7 | 47.7 / 47.5 |
 
-Pause of 1 h after k losses in a row: $ | largest fall $ (mean of the grids, lots removed, the deposit not dealt anew).
+Pause of 1 h after k losses in a row: $ | largest fall $ (mean of the grids, lots removed, the deposit not dealt anew; the pause
+acts at the fill here, while a live bot decides at the send).
 | k | v4 Feb - Jul | C Feb - Jul | v4 Oct - 18 Dec | C Oct - 18 Dec |
 |---|---|---|---|---|
 | none | 3096 \| 36 | 6368 \| 38 | 738 \| 40 | 880 \| 39 |

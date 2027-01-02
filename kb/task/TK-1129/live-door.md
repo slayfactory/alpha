@@ -5,10 +5,15 @@ Repeat items 1 - 2 later (srv, no key): `bash /root/tk1129-door/src/tools/p42/tk
 
 ## Answer
 
-**The door fitted on the live dummies is the door the year is already counted with (4 ms up to 294 prints of the coin in the 10 ms
-before, 11 above), so the year stays 5 517 $ (version 4) | 9 955 $ (C): the thesis («the live wait is shorter») is not confirmed
-on 29 dummies. The storm seconds, where the long waits sit (mostly our hearing of the print, not the queue), are worth only
-229 $ a year of version 4 and 344 $ of C (4a) - the most the split lines can win back.**
+**The door fitted on the live dummies does not move the one the year is counted with (4 ms up to 294 prints of the coin in the
+10 ms before, 11 above), so the year stays 4 615 $ (version 4) | 8 334 $ (C) by the engine's exits (5 517 | 9 955 $ by the
+reader's kinder ones): the thesis («the live wait is shorter») is not confirmed on 29 dummies. Above 294: 4 orders, 6 / 6 / 11 /
+46 ms, middle 6 - 11: too few to fit; 11 ms is kept, not found. The storm seconds, where the long waits sit (mostly our hearing
+of the print, not the queue): storm alone 229 | 344 $ a year (4a, engine's exits); the busy seconds' late share is not counted.**
+
+One real entry, read another way (bounds, not a stamp; [first-trade.md](first-trade.md)): on 2.01 04:33:46 UTC, in a crowd of
+1 146 raw prints, it stood in the book between 9 and 17 ms after its signal. A fifth order of the group above 294; with it the
+middle of five is 9 - 11 ms.
 
 **E** = the exchange's stamp of our order - the stamp of the print that made us send (news + inside + road + queue), the span
 of the engine's entry delay. Both stamps are whole ms. **Measured** = 29 dummies (1 - 2.01), not one entry: the bot's files hold
@@ -30,7 +35,7 @@ line in the signal's second. Every cell: `live-door/door.tsv`.
 - Four orders predate the line record (market unknown): E 2, 6, 3, 4. Over 294 has four orders, none over 655 prints.
 - **Exits** (conditional order, touch -> its stamp): 0 - 1 ms, n = 4, no storm second. Placing it (another road): 7 - 30 ms, 123 - 445 in storms.
 - **Storm orders:** E 235 = news 91 + send -> stamp 143 (ACU); 323 = 101 + 220 (LIT); 421, 446 = news 420, 446; 46 = 28 + 18 (RIVER); 4. Queue long in 3 of 6.
-- Usual seconds, send -> stamp over 2 ms: 3.5, 3.6, 8.3. Probe (no signal): 72 of 74 `order.place` within 2 ms, two at 19 and 23.
+- Usual seconds, send -> stamp over 2 ms: 2.5 (XAI), 3.5, 3.6, 8.3. Probe (no signal): 72 of 74 `order.place` within 2 ms, two at 19 and 23.
 
 ## Against the hand count of the 28 cold dummies
 
@@ -41,7 +46,7 @@ against 3.0 / 7.8 / 3.1; prints 1 141 / 916 / 1 111 raw (535 / 655 / 355 aggrega
 
 6 381 distinct (coin, ms) of the stored 4 ms sends (round 3: 6 776 sends, not traced). Both counts exact on the tick store (the signal's
 calendar second, prints after it included); the market bounds are turned into store prints by **k = 0.36** (aggregate / raw 0.41 of the
-live windows, p10 - p90 0.25 - 0.66, x the pool's share 0.87). **k is the weak number**, not checked on a whole second: storm is 3 - 13 %.
+live windows, p10 - p90 0.25 - 0.66, x the pool's share 0.87). **k is the weak number**, not checked on a whole second: storm is 2.9 - 13.8 %.
 
 | share of signals, % | under 10k | 10k - 30k | storm | all |
 |---|---|---|---|---|
@@ -50,7 +55,7 @@ live windows, p10 - p90 0.25 - 0.66, x the pool's share 0.87). **k is the weak n
 | 84 - 294 | 22.8 | 4.6 | 1.1 | 28.6 |
 | over 294 | 22.6 | 14.4 | 1.1 | 38.2 |
 | **all, k = 0.36** | **67.5** | **24.4** | **7.9** | 100 |
-| all, k = 0.22 | 43.1 | 42.9 | 14.0 | 100 |
+| all, k = 0.22 | 43.1 | 42.9 | 13.8 | 100 |
 | all, k = 0.575 | 82.9 | 14.0 | 2.9 | 100 |
 
 ## The year by the live door (item 4)
@@ -91,9 +96,9 @@ $ by month of exit, limit stop (hard-all's February - October spans and every fa
 
 ## 4a - 4b. What the storm seconds are worth (year, door 4 / 11 ms, the engine's exits)
 
-**Storm seconds (k = 0.36) are worth 229 $ a year of version 4 (39 - 389 $ by k) and 344 $ of C (130 - 716): the ceiling of the split lines;
+**Storm seconds (k = 0.36) are worth 229 $ a year of version 4 (39 - 389 $ by k) and 344 $ of C (130 - 716): storm alone, the busy seconds' late share is not counted;
 with those signals not sent the year is 4 386 $ and 7 990 $** (limit stop; own sale: 3 262 and 6 248 $). Each row: its own deposit with only that
-group removed, so $ do not add up across rows. The base is **4 615 $, not 5 517**: engine's exits (`xdoor anchor`, branch `t3/tk1129-late-exits`, uncommitted there).
+group removed, so $ do not add up across rows. The base is **4 615 $, not 5 517**: engine's exits (`xdoor anchor`, on master).
 
 | limit stop: version 4, then C | all | long | short |
 |---|---|---|---|
@@ -112,6 +117,8 @@ group removed, so $ do not add up across rows. The base is **4 615 $, not 5 517*
 
 - 0 lots unmatched; `live-door/cut-rows.tsv`. «Not sent» = the live bot's rule for news over 16 ms late (`main_loop.rs` `late_ms`): 5 of 6
   storm dummies were later; a storm signal heard in time is sent, so that row is the lower end.
+- The busy seconds (10k - 30k) have late ones too: 3 of their 7 dummies heard the print over 16 ms late (CETUS 55.2, INX 56.7,
+  ZKP 20.9 ms). That group is worth 908 $ (version 4) and 1 195 $ (C) by the table above; its late share is not counted.
 
 ## Not checked
 
