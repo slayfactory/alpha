@@ -53,6 +53,7 @@ fn plan(busy: &[i64]) -> Plan {
     Plan {
         arms: arms(),
         busy: busy.iter().copied().collect(),
+        door: DOOR,
     }
 }
 

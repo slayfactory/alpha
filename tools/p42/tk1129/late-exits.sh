@@ -1,12 +1,11 @@
 #!/bin/bash
 # Glue: TK-1129 `kb/task/TK-1129/late-exits.md`, srv: `xdoor late` one month a piece over round 3's inputs (the engine's stored lot
 # tables and the stored tick tapes, no engine pass), every arm dealt by `alpha-rows` (one deposit, launch brake) and the control
-# against round 3's own lot tables. Computes nothing itself. usage: late-exits.sh run|rows
+# against round 3's own lot tables. No `--blows`: these rows have no `beside=`, and reading the order lists costs 30 s a row. Computes nothing itself. usage: late-exits.sh run|rows
 set -euo pipefail
 export LC_ALL=C
 W=/root/tk1129-xq2; O=$W/late; K=$W/r2/keep; X=${X:-/dev/shm/tk1125-dec31/tgt/release/xdoor}
-T=/dev/shm/tk1125-day31/rows/tables; DD=/tmp/tk1125-dset
-B="--blows $DD/fj/v --blows $DD/oct/v --blows /tmp/tk1125-rl/dd/as/v --blows /dev/shm/tk1125-day31/rows/dd/dec/v"
+T=/dev/shm/tk1125-day31/rows/tables
 STORE=/data/p42-tk599/tick-store,/dev/shm/tk1125-day29/store,/dev/shm/tk1125-day31/store
 
 # piece <month> <first epoch day> <last> [kept exact 11 ms pass]
@@ -45,7 +44,7 @@ deal() {
   local files=""
   for p in "$@"; do files="$files $(ls $O/p$p/$a/lots-*.tsv.zst 2>/dev/null || true)"; done
   printf 'V %s: v4 road=4\n' $a > $d/$a.rows
-  /dev/shm/tk1125-dec31/bin/alpha-rows --threads 2 --extra --one-deposit $B --rows $d/$a.rows $files > $d/$a.tsv 2> $d/$a.err
+  /dev/shm/tk1125-dec31/bin/alpha-rows --threads 2 --extra --one-deposit --rows $d/$a.rows $files > $d/$a.tsv 2> $d/$a.err
 }
 
 rows() {

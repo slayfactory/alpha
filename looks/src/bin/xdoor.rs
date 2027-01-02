@@ -5,6 +5,7 @@
 //! `alpha-rows` in OUT/<set>-<arm>/, OUT/usd-<piece>.tsv (a send's $ by arm) and OUT/count-<piece>.tsv. E4 / E11 = version 4's
 //! engine lot tables at entry 4 / 11 ms (E11 only where the exact pass exists).
 //! `xdoor late ...` and `xdoor late-sum ...` - the same lots with late news and its cures (`xdoor/late.rs`).
+//! `xdoor money ...` - the money of version 4 and C by segment and by lever, the door as arguments (`xdoor/money.rs`).
 //! `xdoor top ARM USD...` - the ten sends that make most of ARM's difference from our own sale, and the sum without them.
 //!
 //! One order waits by the crowd: 4 ms while the coin has at most 294 prints in the 10 ms before it, 11 ms above.
@@ -33,6 +34,8 @@ use xtape::{
 
 #[path = "xdoor/late.rs"]
 mod late;
+#[path = "xdoor/money.rs"]
+mod money;
 
 /// The MACD of the order's life (spec 12.1).
 const LIFE_MACD: (u32, u32, u32) = (6, 52, 21);
@@ -81,12 +84,37 @@ fn prints(tape: &Tape, t: i64) -> usize {
     tape.at(t + 1) - tape.at(t - 9)
 }
 
-fn door(tape: &Tape, t: i64) -> i64 {
-    if prints(tape, t) > CROWD {
-        11
-    } else {
-        4
+/// The crowd's door: an order waits `calm` ms, `crowd` with more than `prints` of the coin in the 10 ms before it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Door {
+    calm: i64,
+    crowd: i64,
+    prints: usize,
+}
+
+/// Round 3's door.
+const DOOR: Door = Door {
+    calm: 4,
+    crowd: 11,
+    prints: CROWD,
+};
+
+impl Door {
+    fn crowded(self, tape: &Tape, t: i64) -> bool {
+        prints(tape, t) > self.prints
     }
+
+    fn wait(self, tape: &Tape, t: i64) -> i64 {
+        if self.crowded(tape, t) {
+            self.crowd
+        } else {
+            self.calm
+        }
+    }
+}
+
+fn door(tape: &Tape, t: i64) -> i64 {
+    DOOR.wait(tape, t)
 }
 
 /// The price has come 2 % back from the extreme `x`.
@@ -833,12 +861,18 @@ fn run(a: &[String]) -> Result<()> {
         exact: !eleven.is_empty(),
         late: None,
     };
-    each(&job, &coins, threads, &out_dir)
+    let one = |coin: &str, out: &mut Out| job.coin(coin, out);
+    each((first, last), &coins, threads, &out_dir, one)
 }
 
 /// Every coin of a piece on `threads` threads, then its files.
-fn each(job: &Job, coins: &[&str], threads: usize, out_dir: &Path) -> Result<()> {
-    let (first, last) = (job.first, job.last);
+fn each(
+    (first, last): (i64, i64),
+    coins: &[&str],
+    threads: usize,
+    out_dir: &Path,
+    one: impl Fn(&str, &mut Out) + Sync,
+) -> Result<()> {
     let (next, all) = (AtomicUsize::new(0), Mutex::new(Vec::<(usize, Out)>::new()));
     std::thread::scope(|scope| {
         for _ in 0..threads.max(1) {
@@ -846,7 +880,7 @@ fn each(job: &Job, coins: &[&str], threads: usize, out_dir: &Path) -> Result<()>
                 let n = next.fetch_add(1, Ordering::Relaxed);
                 let Some(coin) = coins.get(n) else { break };
                 let mut out = Out::default();
-                job.coin(coin, &mut out);
+                one(coin, &mut out);
                 if let Ok(mut v) = all.lock() {
                     v.push((n, out));
                 }
@@ -992,10 +1026,12 @@ fn main() -> Result<()> {
         Some((mode, rest)) if mode == "run" => run(rest),
         Some((mode, rest)) if mode == "late" => late::run(rest),
         Some((mode, rest)) if mode == "late-sum" => late::sum(rest),
+        Some((mode, rest)) if mode == "money" => money::run(rest),
+        Some((mode, rest)) if mode == "money-count" => money::sum(rest),
         Some((mode, rest)) if mode == "top" => {
             let (arm, files) = rest.split_first().context("xdoor top ARM USD...")?;
             top(arm, files)
         }
-        _ => bail!("xdoor run|late|late-sum|top ..."),
+        _ => bail!("xdoor run|late|late-sum|money|money-count|top ..."),
     }
 }

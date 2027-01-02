@@ -21,8 +21,8 @@ use alpha_rows::table::{Exit, Lot, Stream, Table};
 use anyhow::{bail, Context, Result};
 
 use super::{
-    date_of_day, dollars, door, each, engine, span, stops, Bounce, Entry, Job, Out, Sale, Stick,
-    DAY_MS, GRIDS, MAKER, REST_MS, TAKER, WORD_MS,
+    date_of_day, dollars, each, engine, span, stops, Bounce, Door, Entry, Job, Out, Sale, Stick,
+    DAY_MS, DOOR, GRIDS, MAKER, REST_MS, TAKER, WORD_MS,
 };
 
 #[cfg(test)]
@@ -39,7 +39,7 @@ const AT_ONCE: [i64; 3] = [0, 1_000, 5_000];
 const REST: [i64; 2] = [1_000, 10_000];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Cure {
+pub(super) enum Cure {
     Nothing,
     NoEntry,
     Entry,
@@ -47,14 +47,16 @@ enum Cure {
     Sell(i64),
     /// the MACD's sale as a limit resting this long
     Rest(i64),
+    /// no lateness of the stop: it stands from the start and its rest is sold at the calm door
+    Free,
 }
 
-struct Late {
-    name: String,
-    exchange: bool,
-    ms: i64,
-    busy_only: bool,
-    cure: Cure,
+pub(super) struct Late {
+    pub name: String,
+    pub exchange: bool,
+    pub ms: i64,
+    pub busy_only: bool,
+    pub cure: Cure,
 }
 
 fn arms() -> Vec<Late> {
@@ -135,7 +137,7 @@ impl Made {
 }
 
 /// A lot's exit and what it met.
-struct Left {
+pub(super) struct Left {
     exit: Exit,
     stopped: bool,
     rejected: bool,
@@ -144,12 +146,13 @@ struct Left {
 
 /// The arms and the busy minutes (UTC ms / 60 000).
 pub struct Plan {
-    arms: Vec<Late>,
-    busy: HashSet<i64>,
+    pub(super) arms: Vec<Late>,
+    pub(super) busy: HashSet<i64>,
+    pub(super) door: Door,
 }
 
 /// The minutes with sends on `BUSY_COINS` coins and more, by the 4 ms lots of every stream.
-fn busy_minutes<'a>(lots: impl Iterator<Item = &'a Lot>) -> HashSet<i64> {
+pub(super) fn busy_minutes<'a>(lots: impl Iterator<Item = &'a Lot>) -> HashSet<i64> {
     let mut by: HashMap<i64, HashSet<&str>> = HashMap::new();
     for l in lots.filter(|l| l.stream == Stream::V4 || l.wait() <= STICK_LIFE_MS) {
         by.entry(l.send.div_euclid(MINUTE_MS))
@@ -191,7 +194,12 @@ impl Plan {
         let (share, last) = sale.limit(level, arrive, until);
         let (mut when, mut rest) = (last, 0.0);
         if share < 1.0 {
-            let (t, price) = sale.market(until + door(sale.tape, send), 1.0 - share);
+            let way = if a.cure == Cure::Free {
+                self.door.calm
+            } else {
+                self.door.wait(sale.tape, send)
+            };
+            let (t, price) = sale.market(until + way, 1.0 - share);
             when = t;
             rest = sale.net(price, TAKER);
         }
@@ -205,16 +213,16 @@ impl Plan {
     /// Our own market sale of a touch at `t` (today's stop), not sent before the fill's news nor before `first`.
     fn own_stop(&self, a: &Late, sale: &Sale, first: i64) -> (Exit, bool) {
         let (tape, e) = (sale.tape, sale.e);
-        let told = e.fill + door(tape, e.fill) + self.late(a, e.fill);
+        let told = e.fill + self.door.wait(tape, e.fill) + self.late(a, e.fill);
         let send = first.max(told);
-        self.stop(a, sale, send + door(tape, send))
+        self.stop(a, sale, send + self.door.wait(tape, send))
     }
 
     /// The MACD colour's decision as we hear of it.
     fn colour_sale(&self, a: &Late, sale: &Sale) -> Left {
         let (tape, decide) = (sale.tape, sale.decide);
         let send = decide + self.late(a, decide);
-        let arrive = send + door(tape, send);
+        let arrive = send + self.door.wait(tape, send);
         if let Cure::Rest(r) = a.cure {
             if self.late(a, decide) > 0 {
                 return self.rest(a, sale, arrive, r);
@@ -266,7 +274,7 @@ impl Plan {
             }
             None => {
                 let send = until + self.late(a, until);
-                let (t, p) = sale.market(send + door(tape, send), 1.0 - share);
+                let (t, p) = sale.market(send + self.door.wait(tape, send), 1.0 - share);
                 let net = made + (1.0 - share) * sale.net(p, TAKER);
                 left(t, net, false, false)
             }
@@ -277,10 +285,9 @@ impl Plan {
     fn left(&self, a: &Late, sale: &Sale) -> Left {
         let (tape, e, level) = (sale.tape, sale.e, sale.level());
         // the stop goes behind the entry; touched before the fill it is rejected
-        let early = a
-            .exchange
+        let early = (a.exchange && a.cure != Cure::Free)
             .then(|| {
-                let stands = e.send + door(tape, e.send);
+                let stands = e.send + self.door.wait(tape, e.send);
                 (tape.at(stands)..tape.at(e.fill))
                     .find(|&i| f64::from(e.sd) * (tape.px(i) - level) <= level * 1e-12)
             })
@@ -348,14 +355,14 @@ impl Plan {
             return None;
         }
         let heard = from + a.ms + m;
-        let arrive = heard + door(sale.tape, heard);
+        let arrive = heard + self.door.wait(sale.tape, heard);
         (arrive < gone).then_some(arrive)
     }
 
-    fn lot(&self, a: &Late, sale: &Sale, coin: &str, grid: u32) -> (Lot, Left) {
+    pub(super) fn lot(&self, a: &Late, sale: &Sale, coin: &str, grid: u32) -> (Lot, Left) {
         let (tape, e) = (sale.tape, sale.e);
         let left = self.left(a, sale);
-        let from = e.fill + 2 * door(tape, e.fill) + self.late(a, e.fill);
+        let from = e.fill + 2 * self.door.wait(tape, e.fill) + self.late(a, e.fill);
         let (price, share, quals) = sale.take(from, left.exit.t);
         let lot = Lot {
             stream: Stream::V4,
@@ -457,7 +464,7 @@ impl Plan {
         }
         for a in self.arms.iter().filter(|a| a.cure == Cure::Entry) {
             let send = v.t + a.ms;
-            let Some(mut e) = st.model(v, send + door(st.tape, send)) else {
+            let Some(mut e) = st.model(v, send + self.door.wait(st.tape, send)) else {
                 continue;
             };
             e.send = send;
@@ -514,6 +521,7 @@ pub fn run(a: &[String]) -> Result<()> {
     let plan = Plan {
         arms: arms(),
         busy: busy_minutes(lots.iter()),
+        door: DOOR,
     };
     println!("busy minutes\t{}", plan.busy.len());
     let engine = engine(four, eleven)?;
@@ -526,7 +534,9 @@ pub fn run(a: &[String]) -> Result<()> {
         exact: !eleven.is_empty(),
         late: Some(&plan),
     };
-    each(&job, &coins, threads.parse()?, &PathBuf::from(out))
+    let span = (job.first, job.last);
+    let one = |coin: &str, out: &mut Out| job.coin(coin, out);
+    each(span, &coins, threads.parse()?, &PathBuf::from(out), one)
 }
 
 /// (arm, span, side) -> sends, and what they made
