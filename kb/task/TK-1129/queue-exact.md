@@ -2,6 +2,11 @@
 
 ## Round 3 (2.01.2027, H-648): the stop standing on the exchange, over the whole seen year, every order waiting by the crowd
 
+**The verifier's reading** (`docs/research/reviews/tk1129-verifier-2027-01-02-queue-exact.md`): the numbers repeat; the smaller fall is the
+firmer half (sends that lose over 10 $: 34 -> 10), the gain in $ is not separable from zero (raw +170 $ [-67; +408] a year, the brake makes
+most of the 472 $), and all of it comes from 692 lots whose level is touched under 3 ms after the entry's arrival, a case no live stop has met.
+Where rounds 1 and 2 below say «runs on», «not counted» or «Next: the other seven months», this round has counted them.
+
 **A limit stop on the exchange that acts 1 ms after the touching print makes 5 537 $ at a 7.29 % largest fall (risk / reward 1.97)
 against 5 065 $ at 8.93 % (1.82) of our own sale (today's bot), 1 February - 31 December 2026.** By month of exit it pays more in 9
 of 11 months (June: 775 against 802 $; September: 233 against 242) and its fall is smaller in all 11. Backtest, one 500 $ deposit
@@ -52,7 +57,7 @@ stay»: the lots are the same (2 129 against 2 136), the money and the fall both
   still loses to our market sale of the rest after 100 ms (3 476 $) and to our own sale (3 272 $). Read once: 850 $ against 990 $
   (limit +1) and 738 $ (own sale).
 - **The gain needs a fast exchange.** Acting +9 ms the limit stop gives 5 238 $ on the year (own 5 065) and nothing on February -
-  July (3 258 against 3 272); tonight's live triggers were +1 ms (314 prints) and +9 ms (storm).
+  July (3 258 against 3 272). How many ms a touched stop takes in a crowd is not measured yet.
 - **A market stop +1 ms does not pay on the year**: 4 956 against 5 065 $ (fall 8.39 against 8.93 %); it pays on 1.10 - 18.12
   (842 against 738 $).
 - **With the code's rules** (stop sent behind the entry, rejected if the level is touched before the fill, then our sale; 144 of
@@ -78,7 +83,8 @@ stay»: the lots are the same (2 129 against 2 136), the money and the fall both
 ### The ten lots that make most of the difference
 
 Raw lot $ (the size as sent, mean of four grids, **no deposit growth and no brake**, so not the $ of the tables). Limit +1 minus own
-sale over the year: **+170 $** on 2 301 sends; the ten largest differences give +28 $, **without them +142 $**. By span (all / the ten
+sale over the year: **+170 $** on 2 301 sends; the ten largest differences of both signs give +28 $, **without them +142 $**; the ten best for the stop alone
+give +180 $, more than the whole. By span (all / the ten
 / without): February - July +91 / +30 / +61; August - September **-51** / -8 / -43; 1.10 - 18.12 +128 / +93 / +35; after 18.12 +2 /
 +4 / -1.
 
