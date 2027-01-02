@@ -392,7 +392,7 @@ impl Money<'_> {
             lot.stream = l.stream;
             push(out, "ctl-walk", &lot);
         }
-        // the same send with the limit stop: what the anchor reads the engine against
+        // the same send with the limit stop (the anchor itself reads the engine against `ctl-walk`, our own sale)
         let lim = Late {
             name: "lim".to_owned(),
             exchange: true,

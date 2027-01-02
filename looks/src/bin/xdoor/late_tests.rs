@@ -102,6 +102,7 @@ fn wick() -> Tape {
         (2_003, 99.5, true),
         (2_020, 99.5, true),
         (2_200, 97.0, true),
+        (2_201, 98.5, true),
         (2_400, 96.0, true),
         (3_100, 90.0, true),
     ])
@@ -249,4 +250,118 @@ fn a_sends_lots_add_up_by_span_and_side() {
     );
     assert!((made.unfilled.worst + 1.5).abs() < 1e-12);
     assert!(by.contains_key(&("ex65b".to_owned(), "year", "all")));
+}
+
+/// A lot filled the ms its order arrived: the stop can stand after the fill.
+fn quick(send: i64, wait: i64) -> Entry {
+    Entry {
+        send,
+        arrive: send + wait,
+        fill: send + wait,
+        ..entry()
+    }
+}
+
+#[test]
+fn the_exchange_stop_stands_9_ms_after_the_signal_on_both_passes() {
+    let p = plan(&[]);
+    let a = arm(true, 0, Cure::Nothing);
+    // signal at 900: send 900 and wait 4, or the exact pass's send 903 and wait 8
+    for e in [quick(900, 4), quick(903, 8)] {
+        for (at, pays_the_level) in [(909, false), (910, true), (912, true)] {
+            if at < e.fill {
+                continue;
+            }
+            let t = tape(&[
+                (900, 100.0, true),
+                (at, 98.9, true),
+                (at + 30, 99.5, true),
+                (at + 40, 99.5, true),
+            ]);
+            let s = sale(&t, &e, 60_000);
+            let (lot, _) = p.lot(&a, &s, "a", 0);
+            assert_eq!(lot.market.t == AT_LEVEL, pays_the_level, "{} {at}", e.send);
+        }
+    }
+}
+
+#[test]
+fn a_far_stop_stands_at_its_distance_and_is_refused_once_through() {
+    let p = plan(&[]);
+    let e = entry();
+    let a = arm(
+        true,
+        0,
+        Cure::Far(Far {
+            bps: 100,
+            silent: 1_000,
+        }),
+    );
+    // 1 % beyond 99.0 is 98.01: 98.5 does not reach it, 98.0 does
+    let t = tape(&[
+        (1_000, 100.0, true),
+        (2_000, 98.9, true),
+        (2_100, 98.5, true),
+        (2_110, 99.5, true),
+        (2_300, 98.0, true),
+        (2_310, 99.5, true),
+        (3_200, 99.5, true),
+    ]);
+    let s = sale(&t, &e, 60_000);
+    let got = p.left(&a, &s);
+    assert!(
+        got.flag == AT_LEVEL && got.exit.t >= 2_300,
+        "{}",
+        got.exit.t
+    );
+    // through the far level before we hold the lot: no such stop, our own sale alone
+    let t = tape(&[
+        (950, 97.5, true),
+        (1_000, 100.0, true),
+        (2_000, 98.9, true),
+        (2_300, 97.0, true),
+        (2_310, 99.5, true),
+        (3_200, 99.5, true),
+    ]);
+    // the fill is the second print
+    let e = Entry { from: 1, ..entry() };
+    let s = sale(&t, &e, 60_000);
+    let got = p.left(&a, &s);
+    assert!(got.flag == 0 && got.exit.t >= 3_000, "{}", got.exit.t);
+}
+
+#[test]
+fn a_dead_line_holds_back_the_rest_of_an_unfilled_stop_too() {
+    // the stop fires into a market under the level: our rest waits for our program, and the price comes back meanwhile
+    let t = tape(&[
+        (1_000, 100.0, true),
+        (2_000, 98.9, true),
+        (2_001, 98.0, true),
+        (2_200, 97.0, true),
+        (2_500, 99.2, false),
+        (3_200, 96.0, true),
+        (3_300, 96.0, true),
+    ]);
+    let e = entry();
+    let s = sale(&t, &e, 60_000);
+    let p = plan(&[]);
+    let on = p.left(&arm(true, 0, Cure::Far(Far { bps: 0, silent: 0 })), &s);
+    let dead = p.left(
+        &arm(
+            true,
+            0,
+            Cure::Far(Far {
+                bps: 0,
+                silent: 1_000,
+            }),
+        ),
+        &s,
+    );
+    assert!(on.exit.t < 3_000, "{}", on.exit.t);
+    assert!(
+        dead.exit.t >= 3_000 || dead.flag == AT_LEVEL,
+        "{}",
+        dead.exit.t
+    );
+    assert!(dead.exit.net > on.exit.net);
 }
