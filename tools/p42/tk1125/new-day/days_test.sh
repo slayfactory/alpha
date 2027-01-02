@@ -21,5 +21,6 @@ is "$(day_tag 2027-01-01)" 20270101 "tag of 2027"
 is "$(month_blocks 2026-12-01 2026-12-31)" 2026-12:2026-12-01:2026-12-31 "one month"
 is "$(month_blocks 2026-12-19 2027-01-01)" 2026-12:2026-12-19:2026-12-31,2027-01:2027-01-01:2027-01-01 "two months"
 is "$(( $(date -u -d 2027-01-01 +%s) / 86400 - $(date -u -d 2026-12-31 +%s) / 86400 ))" 1 "dayno over the turn"
+(cd "$(dirname "$0")" && PYTHONDONTWRITEBYTECODE=1 python3 daily_test.py) || bad=1
 [ $bad = 0 ] && echo "days: all cases pass"
 exit $bad

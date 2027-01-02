@@ -33,7 +33,8 @@ step gate run.sh gate
 step merge run.sh merge
 # the minute bars need the merged lots alone: beside the walk
 beside walk run.sh bars bars.sh
-step count count.sh
+# the versions' table needs the walk and the bars alone: beside the count
+beside count count.sh versions versions.sh
 step read read.sh
 step export export.sh
 # the bot's left-out coins, counted on the last new day (TK-1129)
