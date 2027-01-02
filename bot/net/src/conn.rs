@@ -274,6 +274,19 @@ impl Conn {
         Conn::open_at(addr, host, path, config, stamps)
     }
 
+    /// [`Conn::open`] to none of the addresses `not`, while the name has another.
+    pub fn open_avoiding(
+        host: &str,
+        port: u16,
+        path: &str,
+        config: Arc<ClientConfig>,
+        stamps: bool,
+        not: &[SocketAddr],
+    ) -> io::Result<Conn> {
+        let addr = crate::addr::of_avoiding(host, port, not)?;
+        Conn::open_at(addr, host, path, config, stamps)
+    }
+
     /// [`Conn::open`] to an address the caller has chosen.
     pub fn open_at(
         addr: SocketAddr,

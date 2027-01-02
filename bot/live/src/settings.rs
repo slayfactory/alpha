@@ -67,6 +67,9 @@ pub struct Settings {
     /// The living list of left-out coins (В-409); without it the program's own names alone are left out.
     pub quiet_list: Option<PathBuf>,
     pub lines: Lines,
+    /// `lines_pick N`: candidates a line is chosen from (`kb/task/TK-1129/lines.md` § 6); 0 = the key is absent, lines as they
+    /// come.
+    pub lines_pick: u8,
 }
 
 fn host(value: &str) -> Option<Host> {
@@ -77,7 +80,7 @@ fn host(value: &str) -> Option<Host> {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        const KEYS: [&str; 17] = [
+        const KEYS: [&str; 18] = [
             "order_usd",
             "max_out_usd",
             "api",
@@ -95,8 +98,9 @@ impl Settings {
             "trigger_dummies",
             "own_stop",
             "crowd_dummies",
+            "lines_pick",
         ];
-        let mut values: [Option<&str>; 17] = [None; 17];
+        let mut values: [Option<&str>; 18] = [None; 18];
         for line in text.lines().map(str::trim) {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -113,7 +117,7 @@ impl Settings {
                 return Err(format!("settings: {key} twice"));
             }
         }
-        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies, triggers, own, crowds] =
+        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies, triggers, own, crowds, pick] =
             values;
         let own_stop = match own {
             None | Some("off") => None,
@@ -204,6 +208,12 @@ impl Settings {
                 .map_err(|_| "settings: crowd_dummies is not a number".to_string())?;
             within("crowd_dummies", v, 1, i64::from(CROWD_CEILING))
         })?;
+        let pick = pick.map_or(Ok(0), |v| {
+            let v = v
+                .parse()
+                .map_err(|_| "settings: lines_pick is not a number".to_string())?;
+            within("lines_pick", v, 0, i64::from(crate::pick::MOST))
+        })?;
         let address = |key: &str, value: Option<&str>| {
             value
                 .and_then(host)
@@ -222,6 +232,7 @@ impl Settings {
             clock_rtt_ms,
             quiet_list: quiet.map(Into::into),
             lines,
+            lines_pick: u8::try_from(pick).map_err(|_| "settings: lines_pick")?,
             own_stop,
             dummies: u32::try_from(dummies).map_err(|_| "settings: dummies")?,
             crowd_dummies: u32::try_from(crowds).map_err(|_| "settings: crowd_dummies")?,
@@ -361,6 +372,13 @@ mod tests {
         ] {
             assert!(with(bad).is_err(), "{bad}");
         }
+        assert_eq!(
+            (s.lines_pick, with("lines_pick 0").unwrap().lines_pick),
+            (0, 0)
+        );
+        assert_eq!(with("lines_pick 24").unwrap().lines_pick, 24);
+        assert!(with("lines_pick 25").is_err() && with("lines_pick -1").is_err());
+        assert!(with("lines_pick twelve").is_err());
         assert_eq!(s.dummies, 0);
         assert_eq!(with("dummies 300").unwrap().dummies, 300);
         assert!(with("dummies 301").is_err());

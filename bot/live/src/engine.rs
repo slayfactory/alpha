@@ -12,6 +12,7 @@ use crate::ids::{Ids, Seen};
 use crate::line::{Line, Waiting};
 use crate::lines::{self, LineSec, Listen, Tally};
 use crate::parse::{self, Parsed, Symbols, MAX_COINS};
+use crate::pick::Tap;
 use crate::ring::Producer;
 use crate::sound::Sound;
 use crate::trades::Row;
@@ -53,6 +54,8 @@ const CENSUS_NS: i64 = 60_000_000_000;
 const SILENT_NS: i64 = 15_000_000_000;
 /// No word on any connection for this long: every one is replaced, and again after as long, until one talks.
 const DEAF_NS: i64 = 5_000_000_000;
+/// `lines_pick`: a place's new line is heard beside the old one this long before the old one goes.
+const MOVE_NS: i64 = 3_000_000_000;
 /// Prints the line lets go in one turn.
 const RELEASED: usize = 4_096;
 /// Reads of one connection in one turn: 256 KB of it ([`crate::conn`] takes 16 KB a read). With 64 a jam of 20 000 prints kept the
@@ -261,6 +264,12 @@ pub enum Cmd {
         slot: usize,
         conn: Box<Conn>,
     },
+    /// `lines_pick`: a quicker line for the slot. Both are read until the new one has been heard for a while; one that dies
+    /// meanwhile is let go and the old one stays.
+    Move {
+        slot: usize,
+        conn: Box<Conn>,
+    },
     /// The living list (В-409): the coin is left out of the pool, or is in it again.
     Out {
         coin: Coin,
@@ -334,6 +343,8 @@ struct Hub<C> {
     /// `+ours`: the groups the `ours` line carries alone, and each group's prints it brought first in this second.
     bare: u32,
     spare_firsts: [u32; SLOTS / 2],
+    /// `lines_pick`: the copies of a few coins' prints, written down for the chooser.
+    tap: Option<Tap>,
 }
 
 /// The thread's log as the hands write it.
@@ -483,6 +494,9 @@ impl<C: LiveCore> Hub<C> {
         let road = road.saturating_sub(t.t_ms.saturating_mul(NS_IN_MS));
         if let Some(n) = self.tally.get_mut(usize::from(slot)) {
             n.print(lines::us(road), lines::us(stamp.got_ns - stamp.rx_ns));
+        }
+        if let Some(tap) = self.tap.as_mut() {
+            tap.print(slot, t.coin, t.id, stamp.rx_ns);
         }
         if self.off.get(usize::from(t.coin)) == Some(&true) {
             return true;
@@ -774,6 +788,9 @@ struct Link {
     /// The replacement, until it has shown a print.
     next: Option<Box<Conn>>,
     heard_ns: i64,
+    /// `next` is a quicker line, not a replacement: when it first showed a print, 0 = not yet.
+    moving: bool,
+    shown_ns: i64,
 }
 
 pub struct Engine<C> {
@@ -798,6 +815,7 @@ pub struct Engine<C> {
     /// Silences after which the closes have been asked.
     silences: u64,
     line_full: u64,
+    move_ns: i64,
 }
 
 impl<C: LiveCore> Engine<C> {
@@ -841,6 +859,7 @@ impl<C: LiveCore> Engine<C> {
                 shut: 0,
                 bare: 0,
                 spare_firsts: [0; SLOTS / 2],
+                tap: None,
             },
             links: (0..conns).map(|_| Link::default()).collect(),
             cmds,
@@ -856,7 +875,20 @@ impl<C: LiveCore> Engine<C> {
             leaving: Vec::with_capacity(MAX_COINS),
             silences: 0,
             line_full: 0,
+            move_ns: MOVE_NS,
         }
+    }
+
+    /// `lines_pick`.
+    pub fn with_tap(mut self, tap: Tap) -> Engine<C> {
+        self.hub.tap = Some(tap);
+        self
+    }
+
+    /// The overlap of a move ([`MOVE_NS`]; the tests shorten it).
+    pub fn with_move_ns(mut self, ns: i64) -> Engine<C> {
+        self.move_ns = ns;
+        self
     }
 
     /// The dry run: the prints wait in this line ([`crate::line`]).
@@ -1015,7 +1047,28 @@ impl<C: LiveCore> Engine<C> {
                         Self::link_event(&mut self.hub, slot, LinkWhat::Up, now);
                     } else {
                         l.next = Some(conn);
+                        l.moving = false;
                     }
+                }
+            }
+            Cmd::Move { slot, conn } => {
+                let waits = self
+                    .links
+                    .get(slot)
+                    .map(|l| (l.now.is_none(), l.next.is_some()));
+                match waits {
+                    // no line stands: it is the line
+                    Some((true, false)) => self.command(Cmd::Link { slot, conn }),
+                    Some((false, false)) => {
+                        if let Some(l) = self.links.get_mut(slot) {
+                            let mut conn = conn;
+                            conn.take_read();
+                            l.next = Some(conn);
+                            (l.moving, l.shown_ns) = (true, 0);
+                        }
+                    }
+                    // a replacement is on its way: it goes first, and this one is let go
+                    _ => {}
                 }
             }
         }
@@ -1127,24 +1180,38 @@ impl<C: LiveCore> Engine<C> {
             let hub = &mut self.hub;
             if let Some(next) = link.next.as_mut() {
                 let mut ready = false;
-                let r = next.poll(|p, s| ready |= hub.message(slot as u8, p, s));
-                if matches!(r, Ok(true)) {
+                let mut r = next.poll(|p, s| ready |= hub.message(slot as u8, p, s));
+                let mut came = matches!(r, Ok(true));
+                // a moving line is read as a standing one is: it is to be level with the old one at the end
+                for _ in 1..READS {
+                    if !(link.moving && matches!(r, Ok(true))) {
+                        break;
+                    }
+                    r = next.poll(|p, s| ready |= hub.message(slot as u8, p, s));
+                    came |= matches!(r, Ok(true));
+                }
+                if came {
                     any = true;
                     self.word_ns = now_ns();
                 }
                 // a print and the end of the connection in one read: dead already
-                if ready && r.is_ok() {
+                if r.is_err() {
+                    link.next = None;
+                    // a quicker line that dies on the way takes nothing with it
+                    if !std::mem::take(&mut link.moving) {
+                        hub.shared.want.fetch_or(1 << slot, Relaxed);
+                    }
+                } else if ready && !link.moving {
                     link.now = link.next.take();
                     link.heard_ns = now_ns();
                     Self::link_event(hub, slot, LinkWhat::Replaced, link.heard_ns);
-                } else if r.is_err() {
-                    link.next = None;
-                    hub.shared.want.fetch_or(1 << slot, Relaxed);
+                } else if ready && link.shown_ns == 0 {
+                    link.shown_ns = now_ns();
                 }
             }
             // Until it has no more: the next connection says the same prints, and its copies of all of them are not to stand
             // before the end of what this one has said.
-            let (mut came, mut lost) = (false, None);
+            let (mut came, mut lost, mut drained) = (false, None, false);
             if let Some(c) = link.now.as_mut() {
                 for _ in 0..READS {
                     match c.poll(|p, s| {
@@ -1158,6 +1225,7 @@ impl<C: LiveCore> Engine<C> {
                                     std::hint::black_box(parse::frame(p, &hub.sym));
                                 });
                             }
+                            drained = true;
                             break;
                         }
                         Err(e) => {
@@ -1177,8 +1245,24 @@ impl<C: LiveCore> Engine<C> {
             }
             if let Some(e) = lost {
                 link.now = link.next.take();
-                hub.shared.want.fetch_or(1 << slot, Relaxed);
+                // a quicker line on its way stands in at once: no other is asked for
+                if !(std::mem::take(&mut link.moving) && link.now.is_some()) {
+                    hub.shared.want.fetch_or(1 << slot, Relaxed);
+                }
                 Self::link_event(hub, slot, LinkWhat::Lost(Why::of(&e)), now_ns());
+            }
+            // the old line down: only after the new one was heard beside it, and with nothing of the old one left unread
+            if link.moving && link.next.is_some() && link.shown_ns > 0 {
+                let over = now_ns() - link.shown_ns;
+                if over >= self.move_ns && (drained || over >= 10 * self.move_ns) {
+                    link.moving = false;
+                    link.now = link.next.take();
+                    link.heard_ns = now_ns();
+                    if let Some(c) = link.now.as_mut() {
+                        c.take_read();
+                    }
+                    Self::link_event(hub, slot, LinkWhat::Replaced, link.heard_ns);
+                }
             }
         }
         // before any act of the clock: a cut group's coins are silent for want of a line, not of trades
@@ -1214,10 +1298,21 @@ impl<C: LiveCore> Engine<C> {
                 .links
                 .iter()
                 .any(|l| l.now.is_some() && now - l.heard_ns < 1_000 * NS_IN_MS);
+            if let Some(tap) = &self.hub.tap {
+                for (slot, l) in self.links.iter().enumerate() {
+                    tap.stands(slot, l.now.as_ref().map(|c| c.peer()));
+                }
+            }
             for (slot, l) in self.links.iter_mut().enumerate() {
                 if talking && l.now.is_some() && now - l.heard_ns > SILENT_NS {
                     l.now = None;
-                    self.hub.shared.want.fetch_or(1 << slot, Relaxed);
+                    if std::mem::take(&mut l.moving) {
+                        l.now = l.next.take();
+                        l.heard_ns = now;
+                    }
+                    if l.now.is_none() {
+                        self.hub.shared.want.fetch_or(1 << slot, Relaxed);
+                    }
                     Self::link_event(&mut self.hub, slot, LinkWhat::Silent, now);
                 }
             }

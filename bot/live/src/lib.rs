@@ -20,6 +20,7 @@ pub mod lines;
 pub mod live;
 pub mod pack;
 pub mod parse;
+pub mod pick;
 pub mod pool;
 pub mod preflight;
 pub mod prepare;

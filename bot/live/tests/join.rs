@@ -23,7 +23,7 @@ use alpha_bot_hands::{Hands, Trouble};
 use alpha_bot_live::clock::now_ns;
 use alpha_bot_live::conn::Conn;
 use alpha_bot_live::core::{Core, Dry, LiveCore};
-use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
+use alpha_bot_live::engine::{Cmd, Engine, LinkWhat, Rec, Shared};
 use alpha_bot_live::live::{Keep, Live, OnDisk, Waited};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::{ring, Consumer};
@@ -384,6 +384,8 @@ fn frame_of(name: &str, id: u64, t: i64, px: Px, taker_buy: bool) -> Vec<u8> {
 /// What the thread's log told.
 #[derive(Default)]
 struct Told {
+    /// Lines replaced or moved.
+    replaced: u32,
     prints: u64,
     closed: u64,
     alarms: Vec<Trouble>,
@@ -456,6 +458,8 @@ impl<C: LiveCore> World<C> {
         let (producer, log) = ring::<Rec>(1 << 12);
         let (cmds, rx) = sync_channel(8);
         let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, lines, false);
+        // a moved line takes its place at its first print (`lines_pick`)
+        engine = engine.with_move_ns(0);
         if split {
             engine = engine.with_split([(0, 0), (1, 1)]);
         }
@@ -550,6 +554,10 @@ impl<C: LiveCore> World<C> {
                 Rec::Alarm { what, .. } => self.told.alarms.push(what),
                 Rec::Own { shot, .. } => self.told.own_ends.push(shot.status),
                 Rec::Group { group, shut, .. } => self.told.groups.push((group, shut)),
+                Rec::Link {
+                    what: LinkWhat::Replaced,
+                    ..
+                } => self.told.replaced += 1,
                 Rec::Row(r) => {
                     if r.flags == "market restart" {
                         self.told.restart_rows.push((r.what, r.qty));
@@ -874,6 +882,40 @@ fn limit(secs: u64) -> Sender<()> {
         }
     });
     done
+}
+
+/// `lines_pick`: the line is moved to another with a lot open. No print is lost, the lot is led to its end on the new line with
+/// the same orders, and the first thread allocates nothing.
+#[test]
+fn a_line_moved_with_a_lot_open_loses_no_print_and_the_trade_ends_the_same() {
+    made_key::both(a_line_moved_with_a_lot_open_loses_no_print_and_the_trade_ends_the_same_with);
+}
+
+fn a_line_moved_with_a_lot_open_loses_no_print_and_the_trade_ends_the_same_with() {
+    let (mut w, _) = live();
+    let h = w.open_the_lot();
+    assert!(w.held(), "{:?}", w.orders());
+    let (conn, says) = w.server.connect();
+    let given = w.cmds.send(Cmd::Move {
+        slot: 0,
+        conn: Box::new(conn),
+    });
+    assert!(given.is_ok());
+    // both lines say every print until the old one is down
+    w.twin = Some(says);
+    for _ in 0..3 {
+        if w.told.replaced == 0 {
+            w.ms(&[(p(104_338), true)]);
+        }
+    }
+    assert_eq!(w.told.replaced, 1);
+    w.feed = w.twin.take();
+    w.end_the_trade(h);
+    assert_eq!(ASKED.get(), 0, "allocations on the first thread");
+    w.assert_flat_and_unfired();
+    let kinds: Vec<_> = w.orders().iter().map(|o| (o.0, o.1)).collect();
+    assert_eq!(kinds, [(false, false), (false, true), (true, true)]);
+    assert_eq!(w.shared.want.load(Relaxed), 0);
 }
 
 /// `own_stop` with `lines split 2`: both lines of the held coin's group die. Its stops stay on the exchange and nothing is sold,

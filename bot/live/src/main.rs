@@ -28,6 +28,7 @@ use alpha_bot_live::join::Join;
 use alpha_bot_live::line;
 use alpha_bot_live::live::{Live, OnDisk};
 use alpha_bot_live::parse::{fixed, Symbols};
+use alpha_bot_live::pick::{self, Chooser};
 use alpha_bot_live::pool::{Pool, Took};
 use alpha_bot_live::preflight::{self, SELL_FLAG};
 use alpha_bot_live::prepare::{Prepare, PACE_MS};
@@ -35,7 +36,7 @@ use alpha_bot_live::ring::{ring, Producer};
 use alpha_bot_live::risk;
 use alpha_bot_live::settings::{Lines, Settings, CLOCK_RTT_MS, REAL_FLAG};
 use alpha_bot_live::slow::{
-    day_trades, every, heard, list, offset, small_market_lot, Contract, Quiet, Slow,
+    day_trades, every, heard, list, offset, small_market_lot, Contract, Picking, Quiet, Slow,
 };
 use alpha_bot_live::warm::Warm;
 use alpha_bot_wire::{Coins, Writer};
@@ -146,7 +147,7 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
             Line::Off,
             None,
             None,
-            settings.map_or_else(Lines::default, |s| s.lines),
+            settings.map_or_else(Default::default, |s| (s.lines, s.lines_pick)),
         );
     }
     // Off unless asked for: a host far from the exchange sends nothing under it.
@@ -160,7 +161,9 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
     // nothing is held at a dry run's start
     let quiet = settings.as_ref().and_then(|s| s.quiet_list.clone());
     let quiet = quiet.map(|file| (file, BTreeSet::new()));
-    let lines = settings.as_ref().map_or_else(Lines::default, |s| s.lines);
+    let lines = settings
+        .as_ref()
+        .map_or_else(Default::default, |s| (s.lines, s.lines_pick));
     let size = settings.map_or_else(Default::default, |s| s.size());
     let core = |coins| Ok(Dry::sized(coins, risk, late_ms, size));
     let line = Line::Held(a.number("--hold-ms")?.unwrap_or(HOLD_MS));
@@ -517,6 +520,8 @@ struct Feed {
     line: Line,
     off: Option<Vec<u16>>,
     groups: Option<Vec<(u16, u8)>>,
+    /// `lines_pick`.
+    tap: Option<pick::Tap>,
 }
 
 /// The threads of a run around `core`: the feed, the log, the past of the coins. `past` = none for the feed alone, else
@@ -537,7 +542,8 @@ fn drive<C: LiveCore + Send + 'static>(
     // the living list's file and the coins held at the start (В-409)
     quiet: Option<(PathBuf, BTreeSet<u16>)>,
     // the settings' `lines`
-    lines: Lines,
+    // the settings' `lines` and `lines_pick`
+    (lines, pick): (Lines, u8),
 ) -> Result<(), Box<dyn Error>> {
     let (dir, spin, cpu, minutes) = (&o.dir, o.spin, o.cpu, o.minutes);
     // a split stands on two connections a group, whatever `--conns` says
@@ -636,6 +642,26 @@ fn drive<C: LiveCore + Send + 'static>(
             disk.run(consumer, &done)
         })?;
     let core = core(names.len() + SPARE)?;
+    // `lines_pick`: a thread of its own compares candidates with what stands
+    let (tap, picking) = if pick > 0 {
+        let (tap, flags, tapped) = pick::tap();
+        let (asks, asked) = channel();
+        let (outcome, outcomes) = channel();
+        let chooser = Chooser {
+            address: address.clone(),
+            flags: flags.clone(),
+            tapped,
+            shared: shared.clone(),
+            measure: pick::MEASURE,
+        };
+        std::thread::Builder::new()
+            .name("bot-pick".into())
+            .spawn(move || chooser.run(asked, outcome))?;
+        let picking = Picking::new(usize::from(pick), flags, asks, outcomes);
+        (Some(tap), Some(picking))
+    } else {
+        (None, None)
+    };
     let engine = first_thread(
         sym,
         core,
@@ -647,6 +673,7 @@ fn drive<C: LiveCore + Send + 'static>(
             line,
             off,
             groups: of,
+            tap,
         },
     )?;
     let (started, cpu_at_start) = (now_ns(), process_cpu_ns());
@@ -698,6 +725,7 @@ fn drive<C: LiveCore + Send + 'static>(
         cmds: cmd_tx,
         disk_names: name_tx,
         quiet,
+        picking,
         best: Default::default(),
         record: dir.clone(),
     };
@@ -800,7 +828,12 @@ fn first_thread<C: LiveCore + Send + 'static>(
     shared: &Arc<Shared>,
     cmds: Receiver<Cmd>,
     (conns, spin, cpu): (usize, bool, Option<usize>),
-    Feed { line, off, groups }: Feed,
+    Feed {
+        line,
+        off,
+        groups,
+        tap,
+    }: Feed,
 ) -> std::io::Result<std::thread::JoinHandle<std::io::Result<()>>> {
     // The core's memory is asked for here, before the start; the thread owns it to the end.
     let mut engine = Engine::new(sym, core, ring, shared.clone(), cmds, conns, spin);
@@ -812,6 +845,9 @@ fn first_thread<C: LiveCore + Send + 'static>(
     }
     if let Some(groups) = groups {
         engine = engine.with_split(groups);
+    }
+    if let Some(tap) = tap {
+        engine = engine.with_tap(tap);
     }
     let guard = StopOnExit(shared.clone());
     std::thread::Builder::new()

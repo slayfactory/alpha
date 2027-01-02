@@ -16,16 +16,17 @@ use crate::http::Client;
 use crate::lines::Socket;
 use crate::pack;
 use crate::parse::fixed;
+use crate::pick::{self, Ask, Flags, Move, Outcome, Place};
 use crate::pool::{Pool, Took, READ_EVERY_MS};
 use crate::sound::{keep, Trip};
 use alpha_bot::types::{left_out, usd_of, Px, Qty, Usd, E8};
 use std::cell::Cell;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::io;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering::Relaxed;
-use std::sync::mpsc::{Sender, SyncSender};
+use std::sync::mpsc::{Receiver, Sender, SyncSender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -218,13 +219,22 @@ fn trades_of(body: &[u8]) -> io::Result<HashMap<String, u64>> {
 
 /// A connection with the raw-trade stream of every name, ready to be read; not to the address `not` while there is another.
 pub fn link(address: &Address, names: &[String], not: Option<SocketAddr>) -> io::Result<Box<Conn>> {
+    link_avoiding(address, names, not.as_slice())
+}
+
+/// [`link`], to none of the addresses `not` while there is another.
+pub fn link_avoiding(
+    address: &Address,
+    names: &[String],
+    not: &[SocketAddr],
+) -> io::Result<Box<Conn>> {
     if names.len() > MAX_STREAMS {
         return Err(io::Error::other(format!(
             "{} coins do not fit one connection of {MAX_STREAMS} streams: split them",
             names.len()
         )));
     }
-    let mut conn = Box::new(Conn::open_apart(
+    let mut conn = Box::new(Conn::open_avoiding(
         &address.stream.0,
         address.stream.1,
         "/public/stream",
@@ -238,12 +248,16 @@ pub fn link(address: &Address, names: &[String], not: Option<SocketAddr>) -> io:
 
 /// Asks for the raw-trade stream of every name on an open connection to `/public/stream`.
 pub fn subscribe(conn: &mut Conn, names: &[String]) -> io::Result<()> {
+    streams(conn, "SUBSCRIBE", names)
+}
+
+fn streams(conn: &mut Conn, method: &str, names: &[String]) -> io::Result<()> {
     for (i, chunk) in names.chunks(BATCH).enumerate() {
         let params: Vec<String> = chunk
             .iter()
             .map(|s| format!("{}@trade", s.to_lowercase()))
             .collect();
-        let message = serde_json::json!({"method": "SUBSCRIBE", "params": params, "id": i + 1});
+        let message = serde_json::json!({"method": method, "params": params, "id": i + 1});
         conn.send_text(&message.to_string())?;
         // Prints of the batches already asked for come meanwhile: read and dropped, the other connection carries them.
         let until = Instant::now() + BATCH_PAUSE;
@@ -263,6 +277,43 @@ pub fn subscribe(conn: &mut Conn, names: &[String]) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// `lines_pick`, the slow thread's side: when to compare, and the lines the chooser gave, moved one a turn.
+pub struct Picking {
+    candidates: usize,
+    flags: Arc<Flags>,
+    asks: Sender<Ask>,
+    outcomes: Receiver<Outcome>,
+    /// A bit for each slot whose line was made anew since the last comparison: a new line is one taken as it comes, whatever
+    /// made it (the start, a loss, another list of names, its age).
+    wanted: u32,
+    busy: bool,
+    asked_at: Option<Instant>,
+    waiting: VecDeque<Move>,
+    /// The address each slot's newest opened connection stands on, moved lines too.
+    newest: [Option<SocketAddr>; 16],
+}
+
+impl Picking {
+    pub fn new(
+        candidates: usize,
+        flags: Arc<Flags>,
+        asks: Sender<Ask>,
+        outcomes: Receiver<Outcome>,
+    ) -> Picking {
+        Picking {
+            candidates,
+            flags,
+            asks,
+            outcomes,
+            wanted: 0,
+            busy: false,
+            asked_at: None,
+            waiting: VecDeque::new(),
+            newest: [None; 16],
+        }
+    }
 }
 
 /// The living list and what the first thread has been told of it.
@@ -333,6 +384,8 @@ pub struct Slow {
     pub disk_names: Sender<Word>,
     /// The living list of left-out coins; `None` = the settings name none.
     pub quiet: Option<Quiet>,
+    /// `lines_pick`; `None` = lines as they come.
+    pub picking: Option<Picking>,
     /// The offset in use, by the round trip it was read on.
     pub best: Cell<Option<Trip>>,
     /// The record's directory.
@@ -367,39 +420,203 @@ impl Slow {
         })
     }
 
-    fn open(&mut self, slot: usize) -> bool {
-        let group = self
-            .split
-            .as_ref()
-            .filter(|_| slot / 2 < self.conns / 2)
-            .map(|g| g.pick(&self.names, (slot / 2) as u8));
+    /// The group a slot carries, of a split.
+    fn group_of_slot(&self, slot: usize) -> Option<u8> {
+        self.split.as_ref()?;
+        (slot / 2 < self.conns / 2).then_some((slot / 2) as u8)
+    }
+
+    /// What the line of a slot asks for.
+    fn names_of(&self, slot: usize) -> Vec<String> {
+        if let (Some(groups), Some(g)) = (self.split.as_ref(), self.group_of_slot(slot)) {
+            return groups.pick(&self.names, g);
+        }
         let full = self.full.as_ref().filter(|_| slot == 0);
-        let names = group.as_ref().or(full).unwrap_or(&self.names);
+        full.unwrap_or(&self.names).clone()
+    }
+
+    /// `lines_pick`: the addresses a new line of the slot keeps off, those of the lines that carry the same coins: where
+    /// they stand now, and where their newest connection went.
+    fn held_apart(&self, slot: usize) -> Vec<SocketAddr> {
+        let Some(p) = &self.picking else {
+            return Vec::new();
+        };
+        let group = self.group_of_slot(slot);
+        if self.split.is_some() && group.is_none() {
+            return Vec::new();
+        }
+        let mates =
+            (0..self.conns).filter(|&other| other != slot && self.group_of_slot(other) == group);
+        mates
+            .flat_map(|other| {
+                let newest = p.newest.get(other).copied().flatten();
+                [p.flags.stands(other), newest]
+            })
+            .flatten()
+            .collect()
+    }
+
+    /// The socket of a new line, for the disk thread: before the first thread has the line, which it knows by the first second
+    /// written of it.
+    fn tell_socket(&mut self, slot: usize, conn: &Conn) {
+        if let Some(peer) = self.peers.get_mut(slot) {
+            *peer = Some(conn.peer());
+        }
+        if let Some(newest) = self.picking.as_mut().and_then(|p| p.newest.get_mut(slot)) {
+            *newest = Some(conn.peer());
+        }
+        match conn.second() {
+            Ok(sock) => {
+                let _ = self.disk_names.send(Word::Socket(Socket {
+                    slot: u8::try_from(slot).unwrap_or(u8::MAX),
+                    port: conn.port(),
+                    address: conn.peer(),
+                    sock,
+                }));
+            }
+            Err(e) => eprintln!("connection {slot}: no second handle: {e}"),
+        }
+    }
+
+    fn open(&mut self, slot: usize) -> bool {
+        let names = self.names_of(slot);
         // a group's two lines on two addresses
-        let twin = group.as_ref().and_then(|_| *self.peers.get(slot ^ 1)?);
-        match link(&self.address, names, twin) {
+        let twin = self.group_of_slot(slot).and_then(|_| {
+            let peer = self.peers.get(slot ^ 1)?;
+            *peer
+        });
+        let apart = match self.picking {
+            Some(_) => self.held_apart(slot),
+            None => twin.into_iter().collect(),
+        };
+        match link_avoiding(&self.address, &names, &apart) {
             Ok(conn) => {
-                if let Some(peer) = self.peers.get_mut(slot) {
-                    *peer = Some(conn.peer());
-                }
-                // before the first thread has the line: the disk thread knows it by the first second written of it
-                match conn.second() {
-                    Ok(sock) => {
-                        let _ = self.disk_names.send(Word::Socket(Socket {
-                            slot: u8::try_from(slot).unwrap_or(u8::MAX),
-                            port: conn.port(),
-                            address: conn.peer(),
-                            sock,
-                        }));
-                    }
-                    Err(e) => eprintln!("connection {slot}: no second handle: {e}"),
-                }
+                self.tell_socket(slot, &conn);
                 self.cmds.send(Cmd::Link { slot, conn }).is_ok()
             }
             Err(e) => {
                 eprintln!("connection {slot}: {e}");
                 false
             }
+        }
+    }
+
+    /// The places as a comparison fills them: of a split the line that carries all, then each group's first line, then the
+    /// second; else the slots in their order. A bit of a place's `coins` = it carries that compared coin.
+    fn places(&self, coins: &[(u16, String)], wanted: u32) -> Vec<Place> {
+        let mut slots: Vec<usize> = (0..self.conns).collect();
+        if self.split.is_some() {
+            slots.sort_by_key(|&s| (self.group_of_slot(s).is_some(), s % 2, s));
+        }
+        slots
+            .into_iter()
+            .map(|slot| {
+                let names = self.names_of(slot);
+                let bits = coins.iter().enumerate().fold(0u16, |bits, (i, c)| {
+                    bits | u16::from(names.contains(&c.1)) << i
+                });
+                Place {
+                    slot: slot as u8,
+                    coins: bits,
+                    wanted: wanted & (1 << slot) != 0,
+                }
+            })
+            .collect()
+    }
+
+    /// The compared coins that are in the pool now.
+    fn compared(&self) -> Vec<(u16, String)> {
+        let Ok(table) = self.contracts.lock() else {
+            return Vec::new();
+        };
+        let names = pick::COINS
+            .iter()
+            .filter(|n| self.names.iter().any(|m| m == *n));
+        names
+            .filter_map(|&n| {
+                let at = table.iter().position(|c| c.name == n)?;
+                Some((u16::try_from(at).ok()?, n.to_string()))
+            })
+            .collect()
+    }
+
+    /// `lines_pick`, once a turn: ask for a comparison when lines are new and one is due, take its outcome, move one line.
+    fn picking(&mut self, born: &mut [Option<Instant>]) {
+        let Some(p) = self.picking.as_mut() else {
+            return;
+        };
+        let mut words = Vec::new();
+        if let Ok(outcome) = p.outcomes.try_recv() {
+            p.busy = false;
+            words = outcome.words;
+            p.waiting.extend(outcome.moves);
+        }
+        // every line stands: the comparison is of lines beside each other
+        let stand = born.iter().all(Option::is_some);
+        let due = p.asked_at.is_none_or(|at| at.elapsed() >= pick::EVERY);
+        let ask = (p.wanted != 0 && stand && due && !p.busy && p.waiting.is_empty()).then(|| {
+            let few = match p.asked_at {
+                None => p.candidates,
+                Some(_) => p.candidates.min(pick::AFTER_LOSS),
+            };
+            (p.wanted, few)
+        });
+        let next = p.waiting.pop_front();
+        for w in words {
+            self.say("pick", w);
+        }
+        if let Some((wanted, candidates)) = ask {
+            let coins = self.compared();
+            let places = self.places(&coins, wanted);
+            if let Some(p) = self.picking.as_mut() {
+                (p.wanted, p.busy, p.asked_at) = (0, true, Some(Instant::now()));
+                let _ = p.asks.send(Ask {
+                    places,
+                    coins,
+                    candidates,
+                });
+            }
+        }
+        if let Some(m) = next {
+            self.move_line(m, born);
+        }
+    }
+
+    /// A compared line is asked for its place's coins and handed to the first thread, which reads it beside the old one before
+    /// the old one goes. The clock and the other connections wait while it is asked.
+    fn move_line(&mut self, mut m: Move, born: &mut [Option<Instant>]) {
+        let slot = m.slot;
+        // a line of the slot is being made anew: it goes first
+        if self.shared.want.load(Relaxed) & (1 << slot) != 0 {
+            return;
+        }
+        if self.held_apart(slot).contains(&m.conn.peer()) {
+            self.say(
+                "pick",
+                format!("line {slot} stays: a twin has the address meanwhile"),
+            );
+            return;
+        }
+        let names = self.names_of(slot);
+        let more: Vec<String> = names
+            .iter()
+            .filter(|n| !m.have.contains(n))
+            .cloned()
+            .collect();
+        m.have.retain(|n| !names.contains(n));
+        let asked = subscribe(&mut m.conn, &more)
+            .and_then(|()| streams(&mut m.conn, "UNSUBSCRIBE", &m.have));
+        if let Err(e) = asked {
+            self.say(
+                "pick",
+                format!("line {slot} stays: the new one failed: {e}"),
+            );
+            return;
+        }
+        self.tell_socket(slot, &m.conn);
+        let sent = self.cmds.send(Cmd::Move { slot, conn: m.conn });
+        if let (Ok(()), Some(born)) = (sent, born.get_mut(slot)) {
+            *born = Some(Instant::now());
         }
     }
 
@@ -692,6 +909,9 @@ impl Slow {
                 if want & (1 << slot) != 0 || born.is_some_and(|b| b.elapsed() > age) {
                     if self.open(slot) {
                         *born = Some(Instant::now());
+                        if let Some(p) = self.picking.as_mut() {
+                            p.wanted |= 1 << slot;
+                        }
                     } else {
                         self.shared.want.fetch_or(1 << slot, Relaxed);
                         std::thread::sleep(Duration::from_secs(1));
@@ -716,6 +936,7 @@ impl Slow {
             if anew != 0 {
                 self.shared.want.fetch_or(anew, Relaxed);
             }
+            self.picking(&mut born);
             std::thread::sleep(Duration::from_millis(100));
         }
     }
@@ -863,6 +1084,7 @@ mod tests {
             cmds,
             disk_names,
             quiet: Some(quiet),
+            picking: None,
             best: Default::default(),
             record: dir,
         };

@@ -8,7 +8,7 @@
 use alpha_bot::types::{Coin, Event, Out, Timed};
 use alpha_bot_live::conn::Conn;
 use alpha_bot_live::core::{Core, LiveCore};
-use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
+use alpha_bot_live::engine::{Cmd, Engine, LinkWhat, Rec, Shared};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::{ring, Consumer};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -21,6 +21,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const COINS: usize = 8;
+/// The overlap of a moved line here.
+const MOVE: Duration = Duration::from_millis(300);
 
 /// What the core was given: prints and words of gaps.
 #[derive(Default)]
@@ -143,7 +145,8 @@ impl World {
             conns,
             false,
         )
-        .with_split(of);
+        .with_split(of)
+        .with_move_ns(MOVE.as_nanos() as i64);
         let mut world = World {
             groups,
             ours,
@@ -389,4 +392,84 @@ fn with_ours_the_first_shares_of_the_three_add_up_to_one() {
         assert!(of(4).is_none_or(|l| l.first_all == total));
     }
     assert_eq!(u64::from(all), w.ids.iter().sum::<u64>());
+}
+
+/// The slots the log says were replaced.
+fn replaced(log: &[Rec]) -> Vec<u8> {
+    log.iter()
+        .filter_map(|r| match *r {
+            Rec::Link {
+                slot,
+                what: LinkWhat::Replaced,
+                ..
+            } => Some(slot),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `lines_pick`: slot 0's line moved to another. Returns the old line's sender, the new one now standing in the world.
+fn move_line_0(w: &mut World) -> Sender<Vec<u8>> {
+    let (conn, says) = line();
+    assert!(w.cmds.send(Cmd::Move { slot: 0, conn }).is_ok());
+    w.says[0].replace(says).unwrap()
+}
+
+#[test]
+fn a_moved_line_is_heard_beside_the_old_one_before_the_old_one_goes() {
+    let mut w = World::lines(2, true);
+    w.say(&ALL, 50);
+    w.settle();
+    let old = move_line_0(&mut w);
+    // both say the print; and one that the old line alone brings is still taken
+    w.say(&ALL, 50);
+    w.ids[0] += 1;
+    old.send(trade(0, w.ids[0])).unwrap();
+    w.settle();
+    assert_eq!(replaced(&drain(&mut w)), [0u8; 0], "the old line stands");
+    std::thread::sleep(MOVE);
+    w.say(&ALL, 50);
+    w.settle();
+    assert_eq!(replaced(&drain(&mut w)), [0]);
+    // the old one is down; the new one alone brings a print
+    w.say_on(0, 2);
+    w.settle();
+    w.heard_once();
+    assert_eq!(w.engine.core().gaps, []);
+    assert_eq!(w.shared.want.load(Relaxed), 0, "no line is asked for");
+}
+
+#[test]
+fn a_new_line_that_dies_on_the_way_leaves_the_old_one_standing() {
+    let mut w = World::new(2);
+    w.say(&ALL, 50);
+    w.settle();
+    let old = move_line_0(&mut w);
+    w.settle();
+    w.says[0] = Some(old);
+    w.say(&ALL, 50);
+    std::thread::sleep(MOVE);
+    w.settle();
+    w.say(&ALL, 50);
+    w.settle();
+    w.heard_once();
+    assert_eq!(replaced(&drain(&mut w)), [0u8; 0]);
+    assert_eq!(w.shared.want.load(Relaxed), 0);
+}
+
+#[test]
+fn an_old_line_that_dies_during_a_move_is_replaced_by_the_new_one_at_once() {
+    let mut w = World::new(2);
+    w.say(&ALL, 50);
+    w.settle();
+    let old = move_line_0(&mut w);
+    w.say(&ALL, 50);
+    w.settle();
+    drop(old);
+    w.settle();
+    w.say(&ALL, 50);
+    w.settle();
+    w.heard_once();
+    assert_eq!(w.engine.core().gaps, []);
+    assert_eq!(w.shared.want.load(Relaxed), 0);
 }

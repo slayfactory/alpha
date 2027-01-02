@@ -7,6 +7,7 @@ use alpha_bot_live::core::{Dry, LiveCore, NoCore};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::line::Line;
 use alpha_bot_live::parse::Symbols;
+use alpha_bot_live::pick;
 use alpha_bot_live::ring::ring;
 use alpha_bot_live::ws;
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -201,6 +202,12 @@ fn run<C: LiveCore>(core: C, line: Option<Line>, conns: usize) {
     let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, conns, false);
     if split {
         engine = engine.with_split((0..COINS).map(|c| (c as u16, 0)));
+    }
+    // `lines_pick`: every print of the turn is written down
+    let (tap, flags, _tapped) = pick::tap();
+    flags.listen(&(0..COINS as u16).collect::<Vec<_>>());
+    if split {
+        engine = engine.with_tap(tap);
     }
     if let Some(line) = line {
         engine = engine.with_line(line);

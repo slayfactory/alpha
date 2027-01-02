@@ -27,14 +27,15 @@ struct Kept {
 }
 
 impl Kept {
-    /// An address not given lately; when all were, the one given longest ago. `not` is passed over while there is another.
-    fn take(&mut self, not: Option<SocketAddr>) -> Option<SocketAddr> {
+    /// An address not given lately; when all were, the one given longest ago. Those of `not` are passed over while there is
+    /// another.
+    fn take(&mut self, not: &[SocketAddr]) -> Option<SocketAddr> {
         let given = &self.given;
         let last = |a: &SocketAddr| given.iter().rposition(|g| g == a);
         let a = *self
             .addrs
             .iter()
-            .min_by_key(|a| (Some(**a) == not, last(a).map_or(0, |at| at + 1)))?;
+            .min_by_key(|a| (not.contains(a), last(a).map_or(0, |at| at + 1)))?;
         self.given.retain(|g| *g != a);
         if self.given.len() == APART {
             self.given.remove(0);
@@ -72,6 +73,11 @@ pub fn of(host: &str, port: u16) -> io::Result<SocketAddr> {
 
 /// [`of`], not `not` while the name has another address: a line's twin stands elsewhere.
 pub fn of_apart(host: &str, port: u16, not: Option<SocketAddr>) -> io::Result<SocketAddr> {
+    of_avoiding(host, port, not.as_slice())
+}
+
+/// [`of`], none of `not` while the name has another address.
+pub fn of_avoiding(host: &str, port: u16, not: &[SocketAddr]) -> io::Result<SocketAddr> {
     if let Some(k) = kept().iter_mut().find(|k| is(k, host, port)) {
         if !k.asking && k.at.elapsed() >= AGAIN {
             k.asking = true;
