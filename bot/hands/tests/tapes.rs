@@ -3996,10 +3996,6 @@ fn a_crowd_dummy_that_fills_is_sold_and_ends_only_the_crowd_ones_for_the_day() {
     // a stick's goes on
     dummy(&mut h, 2, Side::Long, AT_100);
     assert_eq!(h.sent(0).len(), sent + 1, "{:?}", whys(&h));
-    h.skip(86_400_000);
-    h.calm();
-    crowd(&mut h, 1, 661);
-    assert_eq!(h.sent(0).len(), sent + 2, "{:?}", whys(&h));
 }
 
 #[test]
@@ -4016,10 +4012,6 @@ fn six_crowd_dummies_a_coin_a_day_at_each_level() {
     assert_eq!(crowded(&mut h), [(0, 295)]);
     crowd(&mut h, 1, 661);
     assert_eq!(crowded(&mut h), [(1, 661)]);
-    h.skip(86_400_000);
-    h.calm();
-    crowd(&mut h, 0, 661);
-    assert_eq!(crowded(&mut h), [(0, 661)]);
 }
 
 #[test]

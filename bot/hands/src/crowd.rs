@@ -344,6 +344,30 @@ mod tests {
         assert_eq!(c.count(Coin(1)), 1);
     }
 
+    #[test]
+    fn a_fill_and_a_coins_six_last_until_the_next_utc_day() {
+        let mut c = Crowd::new(200, 2);
+        let at = |ns: Ns| Tick { at: ns, mono: ns };
+        let mut now = DAY_NS;
+        for (coin, t) in [(0, 1), (1, 2)] {
+            for i in 0..HIGH {
+                c.print(Coin(coin), t, 100, i % 2 == 0);
+            }
+        }
+        for _ in 0..COIN_DAY {
+            assert!(c.due(Coin(0), at(now)));
+            c.taken(Coin(0), at(now));
+            c.sent(Coin(0), at(now));
+            now += COIN_NS;
+        }
+        assert!(!c.due(Coin(0), at(now)), "the coin's six");
+        assert!(c.due(Coin(1), at(now)), "another coin");
+        c.has_filled();
+        assert!(!c.due(Coin(1), at(now)), "a fill");
+        now += DAY_NS;
+        assert!(c.due(Coin(0), at(now)) && c.due(Coin(1), at(now)));
+    }
+
     /// The count's price on the hot path, ns a print: `cargo test --release -p alpha-bot-hands crowd -- --ignored --nocapture`.
     #[test]
     #[ignore = "a measurement, not a check"]
