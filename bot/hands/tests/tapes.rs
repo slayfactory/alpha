@@ -3974,10 +3974,10 @@ fn a_crowd_dummy_that_fills_is_sold_and_ends_the_crowd_ones_too() {
     h.stream(event(&client, "TRADE", "FILLED", [1, 1, 1], 5, 205));
     h.api(1, ok("d1", result(&client, "FILLED", 1, 1, 205)));
     h.step(5);
-    let sales = h.sent(0);
+    let sale = last_text(&h, 0);
     assert!(
-        sales.iter().any(|t| t.ends_with(&format!("dc{RUN}-1"))),
-        "{sales:?}"
+        sale.contains(&format!("dc{RUN}-1")) && sale.contains(r#""type":"MARKET""#),
+        "{sale}"
     );
     assert_eq!(h.alarms().iter().map(|a| a.1).collect::<Vec<_>>(), {
         vec![Trouble::DummyFilled(Coin(0))]

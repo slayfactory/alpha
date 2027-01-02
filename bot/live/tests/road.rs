@@ -659,7 +659,9 @@ fn through_live(most: u32, crowd: u32, dir: &str) -> (u32, Vec<(&'static str, Op
         out.clear();
     }
     let sent = Instant::now();
-    while sent.elapsed() < Duration::from_millis(700) {
+    // a sent dummy with no answer is written down after three seconds
+    let wait = if crowd > 0 { 3_500 } else { 700 };
+    while sent.elapsed() < Duration::from_millis(wait) {
         live.clock(true, 0);
         live.turn(wall_ns(), &mut heard);
         std::thread::sleep(Duration::from_millis(1));
