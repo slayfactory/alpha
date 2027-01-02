@@ -9,15 +9,15 @@ Live = the bot trading (1 - 2.01). Drill = drill or probe on the real exchange. 
 | the bot's own limit sale at the stop's level | live | MAGMA, 1.01 14:08 |
 | own stop on the exchange: placed, cancelled / triggered and filled | live / drill | `own-stops-`, `own-limit-000321`, `own-market-000427` |
 | take (a plain limit); colour exit | live | MAGMA's second lot, 2.01 04:33 UTC, `rows-2027-01-02.tsv`: 2 coins `take`, 4 `market colour` |
-| a stop not filled, then market; all lines silent | made | `live/tests/dry.rs`, `join.rs` |
-| spare stop 10 % (close-all): placed and cancelled / fires | drill, live / made | step (ix); `guard/tests/whole.rs` |
-| safety program sells a held lot | made | `guard.log`: 14 × `Fired(Silence)`, no lot known open |
+| a stop not filled, then market / all lines silent | drill long (2.01 05:37), short not reached / made | `exit-drill/` / `live/tests/dry.rs`, `join.rs` |
+| spare stop 10 % (close-all): placed and cancelled / fires | drill, live / drill short (3 ticks), long not reached | step (ix); `exit-drill/` |
+| safety program sells a held lot | drill (2.01, a hand's lot) | `guard.log`: `Fired(Silence)`, `Flat` |
 | restart with a lot open: sold by market / with lists failing | drill / made | `leave/rows-`, `market restart` |
 | -2022, -4116 / -2021 | drill answered, handling made / live on a trigger dummy only | probe / COAI |
 | -4130, -1021 and resend, -1008, 429, 418, lost reply, full disk | made | `hands/tests/tapes.rs`, `guard/tests` |
 | one feed line lost and made again / both lines of orders or feed | live / made | `events-` / `join.rs`, `lines.rs` |
 
-No listed path is without any test. **The three that could cost most and never ran on the exchange** (cost of a run: model, fees on 5 - 20 $):
+No listed path is without any test. **Run on the exchange 2.01 05:37 - 05:43 UTC** ([mechanics.md](mechanics.md), last section). Still open, the price did not come in 60 s: stop-unfilled short, spare-stop long. The three as listed before the run (cost of a run: model, fees on 5 - 20 $):
 1. The safety program selling a held lot (all lots depend on it). Run: the table below, **the bot stopped first**: with the bot alive the bot itself sells what it did not buy (made exchange: 788 ms, 10 of 10). About 0.01 $ and 20 minutes without entries; no code.
 2. A stop that is reached and not filled, then market (a gap in a storm). Run: a drill flag that puts the limit out of reach. About 0.02 $; a few lines in `drill/own.rs`.
 3. The 10 % spare stop firing (the only cover of a dead machine). 10 % cannot be forced: a drill flag that lays the same close-all 3 ticks under. About 0.02 $.
