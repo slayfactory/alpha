@@ -444,6 +444,34 @@ fn best(prints: &[&Print], links: usize, k: usize) -> Vec<usize> {
     held
 }
 
+/// Random draws of links, the same on every run.
+const DRAWS: usize = 500;
+
+/// `m` different links of `n`.
+fn draw(state: &mut u64, n: usize, m: usize) -> Vec<usize> {
+    let mut of: Vec<usize> = (0..n).collect();
+    let mut out = Vec::with_capacity(m);
+    while out.len() < m && !of.is_empty() {
+        *state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1);
+        out.push(of.swap_remove((*state >> 33) as usize % of.len()));
+    }
+    out
+}
+
+/// The three figures of the first copy, mean over the draws: `pick` chooses the links of a draw.
+fn over_draws(prints: &[&Print], mut pick: impl FnMut() -> Vec<usize>) -> [f64; 3] {
+    let mut sum = [0.0; 3];
+    for _ in 0..DRAWS {
+        let f = figures(first_of(prints, &pick()));
+        for (s, v) in sum.iter_mut().zip(f) {
+            *s += v;
+        }
+    }
+    sum.map(|s| s / DRAWS as f64)
+}
+
 fn read_feed(input: impl BufRead, out: &mut impl Write) -> Res<()> {
     let (at, prints) = read_prints(input, out)?;
     let n = at.len();
@@ -497,6 +525,38 @@ fn read_feed(input: impl BufRead, out: &mut impl Write) -> Res<()> {
                 "best {k} {held:?}: {} · blow {}",
                 row(figures(first_of(&rest, &held))),
                 row(figures(first_of(&rest_blow, &held)))
+            )?;
+        }
+        // what more copies give by themselves, and what a choice among a few opened gives
+        let mut state = 1;
+        for k in [1, 2, 3, 4, 6] {
+            let f = over_draws(&rest, || draw(&mut state, n, k));
+            let b = over_draws(&rest_blow, || draw(&mut state, n, k));
+            writeln!(out, "any {k}, unchosen: {} · blow {}", row(f), row(b))?;
+        }
+        for (open, keep) in [(4, 2), (6, 2), (8, 2), (12, 2), (8, 3)] {
+            let mut kept = |rest: &[&Print]| {
+                over_draws(rest, || {
+                    let of = draw(&mut state, n, open);
+                    let on: Vec<Print> = seen
+                        .iter()
+                        .map(|p| Print {
+                            at: p.at,
+                            late: of.iter().filter_map(|&i| p.late.get(i).copied()).collect(),
+                            blow: p.blow,
+                        })
+                        .collect();
+                    let on: Vec<&Print> = on.iter().collect();
+                    let held = best(&on, of.len(), keep);
+                    held.iter().filter_map(|&i| of.get(i).copied()).collect()
+                })
+            };
+            let (f, b) = (kept(&rest), kept(&rest_blow));
+            writeln!(
+                out,
+                "open {open}, keep {keep}: {} · blow {}",
+                row(f),
+                row(b)
             )?;
         }
     }
